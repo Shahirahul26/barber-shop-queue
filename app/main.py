@@ -20,8 +20,9 @@ import jwt
 
 import qrcode
 from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -375,6 +376,18 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="TrimTime API", version="0.3.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:4300",
+        "http://127.0.0.1:4300",
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 ANGULAR_INDEX = ANGULAR_DIR / "index.html"
@@ -420,6 +433,8 @@ def frontend_page(legacy_file: str) -> FileResponse:
 
 @app.get("/", include_in_schema=False)
 def landing_page():
+    if settings.api_only_docs:
+        return RedirectResponse(url="/docs")
     return frontend_page("landing.html")
 
 

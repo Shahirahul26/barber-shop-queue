@@ -25,6 +25,7 @@ class Settings:
     smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() in ("true", "1", "yes")
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
     fast2sms_api_key: str = os.getenv("FAST2SMS_API_KEY", "").strip()
+    api_only_docs: bool = os.getenv("API_ONLY_DOCS", "false").lower() in ("true", "1", "yes")
 
 
 settings = Settings()
