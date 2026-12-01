@@ -20,54 +20,83 @@ The current local configuration uses PostgreSQL database `barber` on
 `localhost:5432`, user `postgres`. The application reads the ignored `.env`
 file automatically; `.env.example` is only a safe template.
 
-## Run locally
+## Complete Local Setup (Backend + Angular Frontend)
+
+### Prerequisites
+
+- **Python:** 3.10 – 3.14
+- **Node.js:** `v22.22.3+` or `v24.15.0+` (required by Angular CLI 22.3; if your system has Node 20, use the `npx node@24.15.0` commands shown below)
+- **Package manager:** `npm` (included with Node.js) or `pnpm`
+
+### 1. Backend setup (FastAPI)
+
+From the project root:
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
+python -m venv virtual
+.\virtual\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000>. The demo shop is created automatically. Open the
-staff dashboard at <http://127.0.0.1:8000/staff>. Development credentials are
-`owner@example.com` and `ChangeMe123!`; production startup rejects this password.
+Copy `.env.example` to `.env` if you don't already have a `.env` file and configure `DATABASE_URL` (or leave SQLite for local testing) and SMTP settings.
 
-For a phone-based local QR demo, start Uvicorn with `--host 0.0.0.0`, open the
-staff dashboard through the computer's LAN address (for example,
-`http://192.168.1.20:8000/staff`), and scan the generated QR from the Shop
-Details tab. The phone and computer must be on the same Wi-Fi network.
+### 2. Angular frontend setup
 
-## Angular frontend
+FastAPI automatically checks for the compiled Angular bundle at `frontend/dist/trimtime/browser/index.html`.
+If that folder does not exist, FastAPI falls back to the legacy HTML/JS files in `app/static/`.
 
-The independent Angular workspace is in `frontend/`. Use Node.js 24.15 or later in
-the 24.x line and pnpm 11. Commands run the workspace's own Angular CLI.
-
-Start FastAPI on port 8000 using the instructions above. In a second terminal:
+To build Angular so `http://127.0.0.1:8000` serves the **Angular app**:
 
 ```powershell
 cd frontend
-pnpm install --frozen-lockfile
-pnpm start
+npm install
+npm run build
+cd ..
 ```
 
-Open <http://localhost:4300>. The Angular development server proxies API calls,
-WebSockets, shared assets, downloads, and the push service worker to FastAPI.
-TrimTime uses port 4300 by default to leave Angular’s usual port 4200 available.
-Use `pnpm start --port 4301` if port 4300 is already in use.
+> **If your system Node.js is older than v22.22.3 (e.g., Node v20.x):**
+> ```powershell
+> cd frontend
+> npm install
+> npx --yes node@24.15.0 ./node_modules/@angular/cli/bin/ng.js build
+> cd ..
+> ```
 
-For a same-origin production build, run `pnpm build` inside `frontend/` and
-then start or restart FastAPI. FastAPI serves the built app at the existing
-page URLs and keeps the API and asset URLs intact. A Python-only checkout
-without a frontend build serves the original pages. The Dockerfile builds
-Angular during the image build. Google sign-in must allow the browser origin
-used to open the frontend.
+### 3. Run the entire project
 
-The landing feedback carousel, presentation controls, visiting card, and video
-chapter navigation use Angular bindings and state. Customer, staff, and admin retain
-their existing DOM-driven controllers inside the Angular routes so the
-migration can preserve their workflows. Those controllers are the starting
-point for further conversion to typed Angular services, forms, and components.
+#### Option A: Single server (FastAPI serves Angular on port 8000)
+
+After running `npm run build` in `frontend/`:
+
+```powershell
+.\virtual\Scripts\Activate.ps1
+uvicorn app.main:app --reload
+```
+
+Open <http://127.0.0.1:8000>. FastAPI serves the compiled Angular application at `/`, `/customer`, `/staff`, `/admin`, `/demo`, `/visiting-card`, and `/presentation`.
+
+#### Option B: Separate Angular live-reload dev server (port 4300 + port 8000)
+
+Terminal 1 (Backend API):
+```powershell
+.\virtual\Scripts\Activate.ps1
+uvicorn app.main:app --reload --port 8000
+```
+
+Terminal 2 (Angular dev server):
+```powershell
+cd frontend
+npm start
+# Or if system Node is v20.x:
+# npx --yes node@24.15.0 ./node_modules/@angular/cli/bin/ng.js serve
+```
+
+Open <http://localhost:4300> (not `:8000`) to use the live-reloading Angular dev server. `proxy.conf.json` automatically proxies `/api/**`, `/static/**`, `/ws/**`, `/manifest.webmanifest`, `/sw.js`, and PDF routes to FastAPI on `127.0.0.1:8000`.
+
+### Default development credentials & LAN QR testing
+
+- **Platform Admin / Demo Shop:** `owner@example.com` / `ChangeMe123!` (production startup rejects this default password).
+- **Phone QR testing on local Wi-Fi:** Start Uvicorn with `--host 0.0.0.0`, open `http://<YOUR_LAN_IP>:8000/staff` (or `:4300`), and scan the generated QR code from the Shop Details tab.
 
 ## Test
 
