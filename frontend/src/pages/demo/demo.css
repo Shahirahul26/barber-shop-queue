@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@800;900&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #061511;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Cabinet Grotesk', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .video-shell {
+      background: #081c17;
+      border: 1.5px solid rgba(226, 247, 82, 0.28);
+      border-radius: 22px;
+      box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.8), 0 0 50px rgba(16, 185, 129, 0.14);
+      overflow: hidden;
+    }
+
+    .chapter-btn.active {
+      background: #e2f752;
+      color: #091e19;
+      border-color: #e2f752;
+      font-weight: 800;
+    }

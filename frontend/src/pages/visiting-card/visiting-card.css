@@ -1,0 +1,135 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@800;900&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #061511;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      margin: 0;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Cabinet Grotesk', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* 3D Flip Card Container */
+    .card-perspective {
+      perspective: 1200px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+    }
+
+    .card-inner {
+      width: 580px;
+      height: 330px;
+      position: relative;
+      margin: 0 auto;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transform-origin: center center;
+      transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+      cursor: pointer;
+      will-change: transform;
+    }
+
+    .card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 20px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #0a251e 0%, #0f3d32 50%, #165b4c 100%);
+      color: white;
+      padding: 32px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform: rotateY(0deg);
+    }
+
+    .card-back {
+      background: #faf8f5;
+      color: #0f172a;
+      transform: rotateY(180deg);
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #e2e8f0;
+    }
+
+    .front-glow {
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(226, 247, 82, 0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Print Setup */
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .card-perspective {
+        perspective: none;
+      }
+      .card-inner {
+        transform: none !important;
+        width: 3.5in !important;
+        height: 2in !important;
+        page-break-after: always;
+        margin: 20px auto;
+      }
+      .card-face {
+        position: static !important;
+        width: 100% !important;
+        height: 100% !important;
+        backface-visibility: visible !important;
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+      }
+      .card-back {
+        transform: none !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .card-inner {
+        width: 340px;
+        height: 200px;
+      }
+      .card-front, .card-back {
+        padding: 18px 20px;
+      }
+    }

@@ -1,0 +1,13 @@
+/* Preserve page layout and direct-child selectors used by the existing styles. */
+app-root,
+app-landing,
+app-customer,
+app-staff,
+app-admin,
+app-shop,
+app-terms,
+app-presentation,
+app-visiting-card,
+app-demo {
+  display: contents;
+}

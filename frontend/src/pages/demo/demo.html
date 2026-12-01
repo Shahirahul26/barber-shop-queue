@@ -1,0 +1,63 @@
+<!-- Top Navigation -->
+  <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between border-b border-white/10">
+    <a href="/" class="flex items-center gap-2 text-2xl font-black tracking-tight text-white">
+      <span class="text-[#e2f752]">TRIM</span>TIME
+      <span class="text-[0.68rem] font-bold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+        HD Video Demo
+      </span>
+    </a>
+    <div class="flex items-center gap-2.5">
+      <a href="/static/demo.mp4" download="TrimTime_Software_Demo.mp4" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+        <span>⬇</span> Download MP4
+      </a>
+      <a href="/visiting-card" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition">
+        🎴 Visiting Card
+      </a>
+      <a href="/staff" class="px-3.5 py-1.5 rounded-xl bg-[#e2f752] hover:bg-[#d4e942] text-[#091e19] text-xs font-extrabold transition shadow-sm">
+        Open Live Software →
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <div class="mb-5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold mb-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Real Software Screen Recording · With Audio Voiceover
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        Complete TrimTime Software Video Walkthrough
+      </h1>
+      <p class="text-slate-300 text-xs sm:text-sm mt-1">
+        Watch the actual software in action: Shop Registration & GPS Map, Admin Approval, Password & MPIN Login, Services, Team & Leaves, Walk-in Tokens, Live Queue, Appointments, Analytics, Settings, Wall QR & Logout.
+      </p>
+    </div>
+
+    <!-- Real HTML5 MP4 Video Player -->
+    <div class="video-shell mb-8">
+      <div class="bg-black">
+        <video #video id="demo-video" (timeupdate)="updateChapter(video.currentTime)" class="w-full max-h-[72vh] mx-auto block" controls playsinline preload="metadata" src="/static/demo.mp4?v=1">
+          Your browser does not support HTML5 video. <a href="/static/demo.mp4" download>Download demo.mp4</a>.
+        </video>
+      </div>
+
+      <!-- Clickable Chapters Bar -->
+      <div class="p-4 bg-[#05120f] border-t border-white/10">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Jump to Chapter</span>
+          <span id="active-chapter-label" class="text-xs font-bold text-[#e2f752]">{{ currentChapter().title }}</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="chapter-pills">
+          @for (chapter of chapters; track chapter.id) {
+            <button type="button"
+              class="chapter-btn px-3 py-1.5 rounded-lg border border-white/15 text-xs font-bold hover:border-[#e2f752]/60 transition"
+              [class.active]="chapter === currentChapter()"
+              [class.text-slate-300]="chapter !== currentChapter()"
+              (click)="seek(video, chapter)">{{ chapter.title }}</button>
+          }
+        </div>
+      </div>
+    </div>
+
+  </main>

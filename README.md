@@ -8,7 +8,7 @@ position. Staff use a protected dashboard to add walk-ins and advance the queue.
 
 - **Backend:** FastAPI, SQLAlchemy and SQLite locally
 - **Production database:** PostgreSQL on Supabase's free tier
-- **Frontend:** HTML, CSS and vanilla JavaScript PWA
+- **Frontend:** Angular 22.3 PWA with a FastAPI fallback for Python-only development
 - **Live updates:** FastAPI WebSockets
 - **Deployment:** Render/Koyeb-compatible FastAPI service or another free container
 - **Notifications:** standards-based Web Push with VAPID
@@ -37,6 +37,37 @@ For a phone-based local QR demo, start Uvicorn with `--host 0.0.0.0`, open the
 staff dashboard through the computer's LAN address (for example,
 `http://192.168.1.20:8000/staff`), and scan the generated QR from the Shop
 Details tab. The phone and computer must be on the same Wi-Fi network.
+
+## Angular frontend
+
+The independent Angular workspace is in `frontend/`. Use Node.js 24.15 or later in
+the 24.x line and pnpm 11. Commands run the workspace's own Angular CLI.
+
+Start FastAPI on port 8000 using the instructions above. In a second terminal:
+
+```powershell
+cd frontend
+pnpm install --frozen-lockfile
+pnpm start
+```
+
+Open <http://localhost:4300>. The Angular development server proxies API calls,
+WebSockets, shared assets, downloads, and the push service worker to FastAPI.
+TrimTime uses port 4300 by default to leave Angular’s usual port 4200 available.
+Use `pnpm start --port 4301` if port 4300 is already in use.
+
+For a same-origin production build, run `pnpm build` inside `frontend/` and
+then start or restart FastAPI. FastAPI serves the built app at the existing
+page URLs and keeps the API and asset URLs intact. A Python-only checkout
+without a frontend build serves the original pages. The Dockerfile builds
+Angular during the image build. Google sign-in must allow the browser origin
+used to open the frontend.
+
+The landing feedback carousel, presentation controls, visiting card, and video
+chapter navigation use Angular bindings and state. Customer, staff, and admin retain
+their existing DOM-driven controllers inside the Angular routes so the
+migration can preserve their workflows. Those controllers are the starting
+point for further conversion to typed Angular services, forms, and components.
 
 ## Test
 
@@ -97,6 +128,7 @@ app/
   realtime.py      WebSocket connection manager
   notifications.py Web Push milestone delivery
   static/           PWA HTML, CSS, JavaScript and manifest
+frontend/          Angular workspace and route components
 tests/
   test_queue.py     Queue API behaviour
 docs/

@@ -1,0 +1,218 @@
+/* Shop Landing Page Specializations */
+    .shop-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--lime);
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .shop-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef7ed;
+      color: var(--green);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      width: fit-content;
+      margin-bottom: 8px;
+      border: 1px solid #d4ebdc;
+    }
+    .terminal-shell {
+      position: relative;
+      z-index: 2;
+      width: min(440px, 92vw);
+      background: var(--ink);
+      border-radius: 24px;
+      padding: 12px;
+      box-shadow: 0 35px 70px rgba(16, 44, 39, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .terminal-screen {
+      background: var(--paper);
+      border-radius: 16px;
+      padding: 18px;
+      color: var(--ink);
+    }
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .terminal-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: 800 0.95rem "Manrope", sans-serif;
+    }
+    .terminal-brand span {
+      width: 24px;
+      height: 24px;
+      background: var(--ink);
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 900;
+    }
+    .terminal-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+    .terminal-live-badge i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+    .terminal-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .terminal-metric-box {
+      background: var(--cream);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .terminal-metric-box strong {
+      display: block;
+      font: 800 1.25rem "Manrope", sans-serif;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .terminal-metric-box span {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .chairs-section-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--green);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .chairs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chair-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+    .chair-row:hover {
+      border-color: var(--green);
+      box-shadow: 0 2px 8px rgba(16, 44, 39, 0.06);
+    }
+    .chair-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .chair-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #e8f1ec;
+      color: var(--green);
+      display: grid;
+      place-items: center;
+      font: 800 0.8rem "Manrope", sans-serif;
+    }
+    .chair-info strong {
+      display: block;
+      font: 700 0.85rem "Manrope", sans-serif;
+      color: var(--ink);
+    }
+    .chair-info small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .chair-status-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .chair-status-busy {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .chair-status-ready {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .chair-status-appt {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .terminal-quick-action {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--ink);
+      color: white;
+      border-radius: 10px;
+      font: 750 0.82rem "Manrope", sans-serif;
+    }
+    .terminal-quick-action span {
+      color: var(--lime);
+      font-weight: 800;
+    }
+    .card-mpin-link {
+      display: block;
+      text-align: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--green);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .card-mpin-link:hover {
+      text-decoration: underline;
+    }
+    .benefit-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--mint);
+      display: grid;
+      place-items: center;
+      font-size: 1.3rem;
+      margin-bottom: 16px;
+    }

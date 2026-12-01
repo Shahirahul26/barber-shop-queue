@@ -46,6 +46,7 @@ from .scheduling import barber_provides_services, calculate_available_slots_fast
 
 
 STATIC_DIR = Path(__file__).parent / "static"
+ANGULAR_DIR = STATIC_DIR.parent.parent / "frontend" / "dist" / "trimtime" / "browser"
 UPLOAD_DIR = STATIC_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 DEFAULT_BANNER = {"software_name": "TrimTime", "eyebrow": "TRIMTIME FOR SHOPS", "title": "Less waiting. More great cuts.", "message": "Keep every chair productive while customers follow their queue from anywhere.", "login_image_url": None}
@@ -376,6 +377,10 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="TrimTime API", version="0.3.0", lifespan=lifespan)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+ANGULAR_INDEX = ANGULAR_DIR / "index.html"
+SERVE_ANGULAR = ANGULAR_INDEX.is_file()
+if SERVE_ANGULAR:
+    app.mount("/frontend-assets", StaticFiles(directory=ANGULAR_DIR), name="frontend-assets")
 
 
 def load_entry(db: Session, entry_id: int) -> QueueEntry:
@@ -407,34 +412,40 @@ def require_staff_manager(staff: StaffUser, target: StaffUser) -> None:
     require_owner(staff)
 
 
+def frontend_page(legacy_file: str) -> FileResponse:
+    if SERVE_ANGULAR:
+        return FileResponse(ANGULAR_INDEX, headers={"Cache-Control": "no-cache"})
+    return FileResponse(STATIC_DIR / legacy_file)
+
+
 @app.get("/", include_in_schema=False)
 def landing_page():
-    return FileResponse(STATIC_DIR / "landing.html")
+    return frontend_page("landing.html")
 
 
 @app.get("/customer", include_in_schema=False)
 def customer_page():
-    return FileResponse(STATIC_DIR / "index.html")
+    return frontend_page("index.html")
 
 
 @app.get("/staff", include_in_schema=False)
 def staff_page():
-    return FileResponse(STATIC_DIR / "staff.html")
+    return frontend_page("staff.html")
 
 
 @app.get("/shop", include_in_schema=False)
 def shop_page():
-    return FileResponse(STATIC_DIR / "shop_landing.html")
+    return frontend_page("shop_landing.html")
 
 
 @app.get("/terms", include_in_schema=False)
 def terms_page():
-    return FileResponse(STATIC_DIR / "terms.html")
+    return frontend_page("terms.html")
 
 
 @app.get("/admin", include_in_schema=False)
 def admin_page():
-    return FileResponse(STATIC_DIR / "admin.html")
+    return frontend_page("admin.html")
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)
@@ -449,17 +460,17 @@ def service_worker():
 
 @app.get("/presentation", include_in_schema=False)
 def presentation_page():
-    return FileResponse(STATIC_DIR / "presentation.html")
+    return frontend_page("presentation.html")
 
 
 @app.get("/visiting-card", include_in_schema=False)
 def visiting_card_page():
-    return FileResponse(STATIC_DIR / "visiting-card.html")
+    return frontend_page("visiting-card.html")
 
 
 @app.get("/demo", include_in_schema=False)
 def demo_page():
-    return FileResponse(STATIC_DIR / "demo.html")
+    return frontend_page("demo.html")
 
 
 @app.get("/presentation/pdf", include_in_schema=False)
