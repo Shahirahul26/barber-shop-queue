@@ -157,31 +157,31 @@ def send_password_reset_email(recipient: str, reset_url: str) -> bool:
     try:
         _, _, _, _, from_email = _clean_credentials()
         message = EmailMessage()
-        message["Subject"] = "Reset your TrimTime password"
-        message["From"] = f"TrimTime <{from_email}>"
+        message["Subject"] = "Reset your GroomNize password"
+        message["From"] = f"GroomNize <{from_email}>"
         message["Sender"] = from_email
         message["Reply-To"] = from_email
         message["To"] = recipient
 
         plain_text = f"""Hello,
 
-Use this secure link to reset your TrimTime password. The link expires in 30 minutes:
+Use this secure link to reset your GroomNize password. The link expires in 30 minutes:
 
 {reset_url}
 
 If you did not request this, please ignore this email.
 
 Best regards,
-TrimTime Team
+GroomNize Team
 """
         html_text = f"""<!doctype html>
 <html>
 <head><meta charset="utf-8" /></head>
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;background:#0f172a;color:#f8fafc;padding:30px;margin:0;">
   <div style="max-width:480px;margin:0 auto;background:#1e293b;border-radius:16px;border:1px solid #334155;padding:32px;text-align:center;">
-    <div style="font-size:22px;font-weight:800;color:#38bdf8;letter-spacing:-0.5px;margin-bottom:20px;">TRIM<span style="color:#ffffff;">TIME</span></div>
+    <div style="font-size:22px;font-weight:800;color:#38bdf8;letter-spacing:-0.5px;margin-bottom:20px;">GROOM<span style="color:#ffffff;">NIZE</span></div>
     <h2 style="font-size:20px;color:#ffffff;margin:0 0 12px;">Reset Your Password</h2>
-    <p style="font-size:14px;color:#94a3b8;line-height:1.6;margin:0 0 24px;">Click the button below to choose a new password for your TrimTime account. This link expires in 30 minutes.</p>
+    <p style="font-size:14px;color:#94a3b8;line-height:1.6;margin:0 0 24px;">Click the button below to choose a new password for your GroomNize account. This link expires in 30 minutes.</p>
     <a href="{reset_url}" style="display:inline-block;padding:12px 28px;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;border-radius:10px;font-size:15px;">Reset Password</a>
     <p style="font-size:12px;color:#64748b;margin:28px 0 0;">If you did not request this reset, you can safely ignore this email.</p>
   </div>
@@ -207,22 +207,22 @@ def send_customer_otp_email(recipient: str, otp: str) -> bool:
         _, _, _, _, from_email = _clean_credentials()
 
         message = EmailMessage()
-        message["Subject"] = f"Your TrimTime Verification Code is {otp}"
-        message["From"] = f"TrimTime <{from_email}>"
+        message["Subject"] = f"Your GroomNize Verification Code is {otp}"
+        message["From"] = f"GroomNize <{from_email}>"
         message["Sender"] = from_email
         message["Reply-To"] = from_email
         message["To"] = recipient
 
         plain_text = f"""Hello,
 
-Your TrimTime verification code is: {otp}
+Your GroomNize verification code is: {otp}
 
 This code is valid for 10 minutes. Please enter it in the app to continue.
 
 If you did not request this code, please ignore this email.
 
 Best regards,
-TrimTime Team
+GroomNize Team
 """
         html_text = f"""<!doctype html>
 <html>
@@ -230,7 +230,7 @@ TrimTime Team
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;background-color:#0f172a;margin:0;padding:32px 16px;color:#f8fafc;">
   <div style="max-width:480px;margin:0 auto;background:#1e293b;border-radius:16px;border:1px solid #334155;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.3);">
     <div style="background:#090d16;padding:24px;text-align:center;border-bottom:1px solid #334155;">
-      <span style="font-size:24px;font-weight:900;letter-spacing:-0.5px;color:#38bdf8;">TRIM<span style="color:#ffffff;">TIME</span></span>
+      <span style="font-size:24px;font-weight:900;letter-spacing:-0.5px;color:#38bdf8;">GROOM<span style="color:#ffffff;">NIZE</span></span>
     </div>
     <div style="padding:32px 24px;text-align:center;">
       <h1 style="font-size:20px;font-weight:700;margin:0 0 10px;color:#ffffff;">Verify Your Email</h1>
@@ -242,7 +242,7 @@ TrimTime Team
       <p style="font-size:12px;color:#64748b;margin:16px 0 0;">If you didn't request this code, you can safely ignore this email.</p>
     </div>
     <div style="background:#090d16;padding:16px 24px;text-align:center;border-top:1px solid #334155;font-size:11px;color:#64748b;">
-      © {current_year} TrimTime · Skip the waiting room. Keep every chair moving.
+      © {current_year} GroomNize · Skip the waiting room. Keep every chair moving.
     </div>
   </div>
 </body>
@@ -310,12 +310,12 @@ def test_smtp_connection(test_recipient: str | None = None) -> dict[str, Any]:
     # Optional test email dispatch
     if test_recipient:
         msg = EmailMessage()
-        msg["Subject"] = "TrimTime SMTP Verification Test"
-        msg["From"] = f"TrimTime <{from_email}>"
+        msg["Subject"] = "GroomNize SMTP Verification Test"
+        msg["From"] = f"GroomNize <{from_email}>"
         msg["Sender"] = from_email
         msg["Reply-To"] = from_email
         msg["To"] = test_recipient
-        msg.set_content("Congratulations! Your TrimTime server SMTP configuration is operating successfully and ready to deliver OTPs.")
+        msg.set_content("Congratulations! Your GroomNize server SMTP configuration is operating successfully and ready to deliver OTPs.")
         ok, detail = _dispatch_smtp(msg, test_recipient, "Test Verification Email")
         results["test_email_sent"] = ok
         results["test_email_detail"] = detail

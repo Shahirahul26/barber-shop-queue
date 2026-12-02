@@ -60,7 +60,7 @@ export class DemoPage extends PageView {
     this.activeMode() === 'staff' ? '/static/demo.mp4' : '/static/customer_demo.mp4'
   );
   readonly downloadName = computed(() =>
-    this.activeMode() === 'staff' ? 'TrimTime_Staff_Demo.mp4' : 'TrimTime_Customer_Demo.mp4'
+    this.activeMode() === 'staff' ? 'GroomNize_Staff_Demo.mp4' : 'GroomNize_Customer_Demo.mp4'
   );
   readonly currentChapter = signal<DemoChapter>(this.staffChapters[0]);
 

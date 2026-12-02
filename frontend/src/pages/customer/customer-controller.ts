@@ -3,30 +3,30 @@
 function getInitialShopId() {
   const urlShop = Number(new URLSearchParams(location.search).get("shop"));
   if (urlShop) {
-    sessionStorage.setItem("trimtimeScannedShopId", String(urlShop));
-    sessionStorage.setItem("trimtimeActiveShopId", String(urlShop));
+    sessionStorage.setItem("groomnizeScannedShopId", String(urlShop));
+    sessionStorage.setItem("groomnizeActiveShopId", String(urlShop));
     return urlShop;
   }
-  sessionStorage.removeItem("trimtimeScannedShopId");
-  sessionStorage.removeItem("trimtimeActiveShopId");
+  sessionStorage.removeItem("groomnizeScannedShopId");
+  sessionStorage.removeItem("groomnizeActiveShopId");
   return null;
 }
 let shopId = getInitialShopId();
 let activeTicketShopId = null;
 let currentShop = null, socket = null, connectedSocketShopId = null, allShops = [];
 let currentCustomer = null, pendingIdentifier = "", pendingOtp = "", firstTimeCustomer = true, customerMpinMode = "setup", customerMpinVerification = "", resetCustomerMpin = false;
-let customerToken = sessionStorage.getItem("trimtimeCustomerToken");
-const customerDeviceId = localStorage.getItem("trimtimeCustomerDeviceId") || crypto.randomUUID();
-localStorage.setItem("trimtimeCustomerDeviceId", customerDeviceId);
-let activeToken = localStorage.getItem("trimtimeQueueToken");
+let customerToken = sessionStorage.getItem("groomnizeCustomerToken");
+const customerDeviceId = localStorage.getItem("groomnizeCustomerDeviceId") || crypto.randomUUID();
+localStorage.setItem("groomnizeCustomerDeviceId", customerDeviceId);
+let activeToken = localStorage.getItem("groomnizeQueueToken");
 let currentQueueEntry = null, activeQueueEntries = [];
-let activeAppointmentToken = localStorage.getItem("trimtimeAppointmentToken");
+let activeAppointmentToken = localStorage.getItem("groomnizeAppointmentToken");
 let lastPeopleAhead = null;
 let historyRatingTarget = null;
 let customerHistoryItems = [], activeAppointmentDetails = null, activeAppointments = [];
 const customerAuthMode = new URLSearchParams(location.search).get("auth");
 let customerHistoryDrafts = {};
-try { customerHistoryDrafts = JSON.parse(sessionStorage.getItem("trimtimeHistoryRatingDrafts") || "{}"); } catch { customerHistoryDrafts = {}; }
+try { customerHistoryDrafts = JSON.parse(sessionStorage.getItem("groomnizeHistoryRatingDrafts") || "{}"); } catch { customerHistoryDrafts = {}; }
 let customerNoticeTimer = null;
 function formatAppDate(value) {
   if (!value) return "";
@@ -121,7 +121,7 @@ function setCustomerAuthMode(mode) {
     // Sign In Mode: Check if device has saved email with MPIN
     document.querySelector("#customer-signup-step")?.classList.add("hidden");
     document.querySelector("#customer-signin-panel")?.classList.remove("hidden");
-    const savedEmail = localStorage.getItem("trimtimeCustomerEmail");
+    const savedEmail = localStorage.getItem("groomnizeCustomerEmail");
     if (savedEmail && customerDeviceId) {
       fetch("/api/customer-auth/check-device", {
         method: "POST",
@@ -166,13 +166,13 @@ async function api(path, options = {}) {
 
 function showCustomerApp(customer) {
   currentCustomer = customer;
-  const storedCustomerId = localStorage.getItem("trimtimeCustomerOwnerId");
+  const storedCustomerId = localStorage.getItem("groomnizeCustomerOwnerId");
   if (storedCustomerId !== String(customer.id)) {
-    localStorage.removeItem("trimtimeQueueToken"); localStorage.removeItem("trimtimeAppointmentToken"); localStorage.removeItem("trimtimeRatedAppointmentToken");
+    localStorage.removeItem("groomnizeQueueToken"); localStorage.removeItem("groomnizeAppointmentToken"); localStorage.removeItem("groomnizeRatedAppointmentToken");
     activeToken = null; activeAppointmentToken = null; activeAppointmentDetails = null; lastPeopleAhead = null;
     ticketPanel.classList.add("hidden"); document.querySelector("#appointment-ticket-panel").classList.add("hidden");
   }
-  localStorage.setItem("trimtimeCustomerOwnerId", String(customer.id));
+  localStorage.setItem("groomnizeCustomerOwnerId", String(customer.id));
   document.querySelector("#customer-auth")?.classList.add("hidden");
   document.querySelector("#customer-banner")?.classList.add("hidden");
   document.querySelector("#customer-auth-tabs-wrap")?.classList.add("hidden");
@@ -189,8 +189,8 @@ function showCustomerApp(customer) {
   const urlShop = Number(new URLSearchParams(location.search).get("shop"));
   if (!urlShop) {
     shopId = null;
-    sessionStorage.removeItem("trimtimeScannedShopId");
-    sessionStorage.removeItem("trimtimeActiveShopId");
+    sessionStorage.removeItem("groomnizeScannedShopId");
+    sessionStorage.removeItem("groomnizeActiveShopId");
   }
   loadShops().then(() => Promise.all([restoreActiveQueues(), restoreActiveAppointments()])).catch((reason) => showCustomerNotice(reason.message));
 }
@@ -201,9 +201,9 @@ function showCustomerNotice(message, success = false) {
   customerNoticeTimer = setTimeout(() => notice.classList.add("hidden"), 8000);
 }
 document.querySelector("#customer-logout")?.addEventListener("click", () => {
-  sessionStorage.removeItem("trimtimeCustomerToken");
-  sessionStorage.removeItem("trimtimeScannedShopId");
-  sessionStorage.removeItem("trimtimeActiveShopId");
+  sessionStorage.removeItem("groomnizeCustomerToken");
+  sessionStorage.removeItem("groomnizeScannedShopId");
+  sessionStorage.removeItem("groomnizeActiveShopId");
   customerToken = null;
   location.href = "/customer";
 });
@@ -258,7 +258,7 @@ async function loadCustomerHistory() {
 }
 
 function historyDraftKey(item) { return `${item.rating_type}:${item.public_token}`; }
-function persistHistoryDrafts() { sessionStorage.setItem("trimtimeHistoryRatingDrafts", JSON.stringify(customerHistoryDrafts)); }
+function persistHistoryDrafts() { sessionStorage.setItem("groomnizeHistoryRatingDrafts", JSON.stringify(customerHistoryDrafts)); }
 function historyStars(inputId, label, selected = 0) {
   return `<fieldset class="star-field"><legend>${label}</legend><input id="${inputId}" type="hidden" value="${selected || ""}" /><div class="star-rating" data-rating-input="${inputId}" aria-label="${label}">${[1,2,3,4,5].map((value) => `<button type="button" class="${value <= selected ? "selected" : ""}" aria-pressed="${value <= selected}" data-rating-value="${value}" aria-label="${value} star${value === 1 ? "" : "s"}">★</button>`).join("")}</div></fieldset>`;
 }
@@ -331,12 +331,12 @@ async function restoreCustomerSession() {
         return;
       }
     } catch {}
-    sessionStorage.removeItem("trimtimeCustomerToken");
+    sessionStorage.removeItem("groomnizeCustomerToken");
     customerToken = null;
   }
 
   // Device-level fast MPIN login if customer previously logged in on this device
-  const savedEmail = localStorage.getItem("trimtimeCustomerEmail");
+  const savedEmail = localStorage.getItem("groomnizeCustomerEmail");
   if (savedEmail && customerDeviceId && currentCustomerAuthMode !== "signup") {
     try {
       const check = await fetch("/api/customer-auth/check-device", {
@@ -430,7 +430,7 @@ function showCustomerMpin(mode, accountName = null) {
 const switchAccountBtn = document.querySelector("#switch-account-btn");
 if (switchAccountBtn) {
   switchAccountBtn.addEventListener("click", () => {
-    localStorage.removeItem("trimtimeCustomerEmail");
+    localStorage.removeItem("groomnizeCustomerEmail");
     pendingIdentifier = "";
     showOtpRequestSignIn();
     const identInput = document.querySelector("#customer-identifier");
@@ -543,8 +543,8 @@ async function completeOtpVerification(profile = {}) {
   if (!response.ok) throw new Error(formatApiError(body.detail));
   if (body.access_token) {
     customerToken = body.access_token;
-    sessionStorage.setItem("trimtimeCustomerToken", customerToken);
-    localStorage.setItem("trimtimeCustomerEmail", pendingIdentifier);
+    sessionStorage.setItem("groomnizeCustomerToken", customerToken);
+    localStorage.setItem("groomnizeCustomerEmail", pendingIdentifier);
     pendingSignupProfile = null;
     showCustomerApp(body.customer);
     return;
@@ -615,8 +615,8 @@ document.querySelector("#customer-mpin-form")?.addEventListener("submit", async 
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(formatApiError(body.detail));
     customerToken = body.access_token;
-    sessionStorage.setItem("trimtimeCustomerToken", customerToken);
-    localStorage.setItem("trimtimeCustomerEmail", pendingIdentifier);
+    sessionStorage.setItem("groomnizeCustomerToken", customerToken);
+    localStorage.setItem("groomnizeCustomerEmail", pendingIdentifier);
     showCustomerApp(body.customer);
   } catch (reason) {
     if (authError) authError.textContent = reason.message;
@@ -678,7 +678,7 @@ wireStarRatings();
 function updateScannedShopBadge() {
   const badge = document.querySelector("#scanned-shop-badge");
   if (!badge) return;
-  const scannedId = Number(sessionStorage.getItem("trimtimeScannedShopId"));
+  const scannedId = Number(sessionStorage.getItem("groomnizeScannedShopId"));
   const isScanned = Boolean(scannedId && shopId === scannedId);
   badge.classList.toggle("hidden", !isScanned);
 }
@@ -737,8 +737,8 @@ async function selectAndShowShop(targetShopId, options = {}) {
   const nextId = Number(targetShopId);
   if (!nextId) return;
   shopId = nextId;
-  sessionStorage.setItem("trimtimeActiveShopId", String(shopId));
-  localStorage.setItem("trimtimeLastShopId", String(shopId));
+  sessionStorage.setItem("groomnizeActiveShopId", String(shopId));
+  localStorage.setItem("groomnizeLastShopId", String(shopId));
   history.replaceState({}, "", `/customer?shop=${shopId}`);
   if (document.querySelector("#shop")) document.querySelector("#shop").value = shopId;
   if (document.querySelector("#shop-switcher")) document.querySelector("#shop-switcher").value = shopId;
@@ -816,7 +816,7 @@ function renderShopCards(shops, showAll = false) {
     const bookButtonHtml = item.appointments_enabled !== false
       ? `<button type="button" data-book-shop="${item.id}" class="secondary">Book appointment</button>`
       : "";
-    return `<article class="shop-market-card clickable-shop-card" data-shop-id="${item.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.name)} details">${item.photo_url ? `<img src="${item.photo_url}" alt="${escapeHtml(item.name)}" />` : '<div class="shop-card-placeholder">TRIMTIME</div>'}<div class="shop-market-content"><div class="shop-card-header"><div class="shop-card-title-wrap"><h3>${escapeHtml(item.name)}</h3>${formatShopGenderBadge(item.gender_type)}</div><span class="view-details-pill">View shop ›</span></div><p class="shop-rating-summary">${ratingSummary(item)}</p><p>${escapeHtml(item.address)}</p><small>${item.opens_at}–${item.closes_at} · ${item.waiting_count} waiting · ${item.estimated_wait_minutes} estimated minutes</small><p class="card-services">${(item.services || []).slice(0, 3).map((service) => `${escapeHtml(service.name)} ₹${service.price_rupees}`).join(" · ")}</p><div class="actions"><button type="button" data-open-shop="${item.id}">Join live queue</button>${bookButtonHtml}<a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener" class="card-direction-btn" title="Navigate with Google Maps" onclick="event.stopPropagation()">🧭 Directions</a></div></div></article>`;
+    return `<article class="shop-market-card clickable-shop-card" data-shop-id="${item.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.name)} details">${item.photo_url ? `<img src="${item.photo_url}" alt="${escapeHtml(item.name)}" />` : '<div class="shop-card-placeholder">GROOMNIZE</div>'}<div class="shop-market-content"><div class="shop-card-header"><div class="shop-card-title-wrap"><h3>${escapeHtml(item.name)}</h3>${formatShopGenderBadge(item.gender_type)}</div><span class="view-details-pill">View shop ›</span></div><p class="shop-rating-summary">${ratingSummary(item)}</p><p>${escapeHtml(item.address)}</p><small>${item.opens_at}–${item.closes_at} · ${item.waiting_count} waiting · ${item.estimated_wait_minutes} estimated minutes</small><p class="card-services">${(item.services || []).slice(0, 3).map((service) => `${escapeHtml(service.name)} ₹${service.price_rupees}`).join(" · ")}</p><div class="actions"><button type="button" data-open-shop="${item.id}">Join live queue</button>${bookButtonHtml}<a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener" class="card-direction-btn" title="Navigate with Google Maps" onclick="event.stopPropagation()">🧭 Directions</a></div></div></article>`;
   }).join("");
 
   cards.querySelectorAll(".clickable-shop-card").forEach((card) => {
@@ -863,14 +863,14 @@ async function loadShops() {
   const urlShop = Number(new URLSearchParams(location.search).get("shop"));
   if (urlShop && shops.some((s) => s.id === urlShop)) {
     shopId = urlShop;
-    sessionStorage.setItem("trimtimeScannedShopId", String(shopId));
-    sessionStorage.setItem("trimtimeActiveShopId", String(shopId));
+    sessionStorage.setItem("groomnizeScannedShopId", String(shopId));
+    sessionStorage.setItem("groomnizeActiveShopId", String(shopId));
     await selectAndShowShop(shopId);
   } else {
     // Customer did not scan any shop -> Show all listed shops directory!
     shopId = null;
-    sessionStorage.removeItem("trimtimeScannedShopId");
-    sessionStorage.removeItem("trimtimeActiveShopId");
+    sessionStorage.removeItem("groomnizeScannedShopId");
+    sessionStorage.removeItem("groomnizeActiveShopId");
     showAllShopsView(shops);
   }
 }
@@ -1069,8 +1069,8 @@ if (closeAppointmentBtn) {
 const backToAllShopsBtn = document.querySelector("#back-to-all-shops");
 if (backToAllShopsBtn) {
   backToAllShopsBtn.addEventListener("click", () => {
-    sessionStorage.removeItem("trimtimeScannedShopId");
-    sessionStorage.removeItem("trimtimeActiveShopId");
+    sessionStorage.removeItem("groomnizeScannedShopId");
+    sessionStorage.removeItem("groomnizeActiveShopId");
     history.replaceState({}, "", "/customer");
     showAllShopsView(allShops);
   });
@@ -1080,8 +1080,8 @@ if (topBrandLink) {
   topBrandLink.addEventListener("click", (event) => {
     if (currentCustomer && !document.querySelector("#customer-app").classList.contains("hidden")) {
       event.preventDefault();
-      sessionStorage.removeItem("trimtimeScannedShopId");
-      sessionStorage.removeItem("trimtimeActiveShopId");
+      sessionStorage.removeItem("groomnizeScannedShopId");
+      sessionStorage.removeItem("groomnizeActiveShopId");
       history.replaceState({}, "", "/customer");
       showAllShopsView(allShops);
     }
@@ -1418,9 +1418,9 @@ function startLiveWaitCountdown(entry) {
 
 async function sendAlert(entry) {
   if (entry.availability_message || !("Notification" in window) || Notification.permission !== "granted" || entry.people_ahead === lastPeopleAhead) return;
-  if (entry.people_ahead === 2) new Notification("TrimTime", { body: entry.ahead_label === "turns ahead" ? "Only two turns remain before you." : "Only two customers are ahead of you." });
-  if (entry.people_ahead === 0 && entry.status === "waiting") new Notification("TrimTime", { body: "You are next. Please reach the shop now." });
-  if (entry.status === "serving") new Notification("TrimTime", { body: "Your barber is ready." });
+  if (entry.people_ahead === 2) new Notification("GroomNize", { body: entry.ahead_label === "turns ahead" ? "Only two turns remain before you." : "Only two customers are ahead of you." });
+  if (entry.people_ahead === 0 && entry.status === "waiting") new Notification("GroomNize", { body: "You are next. Please reach the shop now." });
+  if (entry.status === "serving") new Notification("GroomNize", { body: "Your barber is ready." });
 }
 
 function renderQueueTicketsList(entries) {
@@ -1491,7 +1491,7 @@ function renderQueueTicketsList(entries) {
             body: JSON.stringify({ public_token: tokenToLeave })
           });
           if (activeToken === tokenToLeave) {
-            localStorage.removeItem("trimtimeQueueToken");
+            localStorage.removeItem("groomnizeQueueToken");
             activeToken = null;
           }
           await restoreActiveQueues();
@@ -1514,7 +1514,7 @@ function showTicket(entry) {
   if (!entry) return;
   sendAlert(entry);
   activeToken = entry.public_token;
-  localStorage.setItem("trimtimeQueueToken", activeToken);
+  localStorage.setItem("groomnizeQueueToken", activeToken);
   const existingIdx = activeQueueEntries.findIndex((e) => e.public_token === entry.public_token);
   if (existingIdx >= 0) {
     activeQueueEntries[existingIdx] = entry;
@@ -1540,17 +1540,17 @@ async function restoreActiveQueues() {
         list = [single];
       }
     } catch {
-      localStorage.removeItem("trimtimeQueueToken");
+      localStorage.removeItem("groomnizeQueueToken");
       activeToken = null;
     }
   }
   activeQueueEntries = list;
   if (list.length > 0) {
     activeToken = list[0].public_token;
-    localStorage.setItem("trimtimeQueueToken", activeToken);
+    localStorage.setItem("groomnizeQueueToken", activeToken);
   } else {
     activeToken = null;
-    localStorage.removeItem("trimtimeQueueToken");
+    localStorage.removeItem("groomnizeQueueToken");
   }
   renderQueueTicketsList(list);
 }
@@ -1598,7 +1598,7 @@ async function handleJoinQueueSubmit(event) {
     return;
   }
 
-  const activeTargetShopId = shopId || currentShop?.id || Number(document.querySelector("#shop")?.value) || Number(sessionStorage.getItem("trimtimeActiveShopId")) || Number(localStorage.getItem("trimtimeLastShopId")) || (allShops[0] ? allShops[0].id : null);
+  const activeTargetShopId = shopId || currentShop?.id || Number(document.querySelector("#shop")?.value) || Number(sessionStorage.getItem("groomnizeActiveShopId")) || Number(localStorage.getItem("groomnizeLastShopId")) || (allShops[0] ? allShops[0].id : null);
   if (!activeTargetShopId) {
     if (error) error.textContent = "Please select a barber shop first.";
     return;
@@ -1627,7 +1627,7 @@ async function handleJoinQueueSubmit(event) {
       })
     });
     activeToken = entry.public_token;
-    localStorage.setItem("trimtimeQueueToken", activeToken);
+    localStorage.setItem("groomnizeQueueToken", activeToken);
     joinPanel.classList.add("hidden");
     showTicket(entry);
     await restoreActiveQueues();
@@ -1724,7 +1724,7 @@ document.querySelector("#book-appointment")?.addEventListener("click", async () 
     });
 
     activeAppointmentToken = appointment.public_token;
-    localStorage.setItem("trimtimeAppointmentToken", activeAppointmentToken);
+    localStorage.setItem("groomnizeAppointmentToken", activeAppointmentToken);
     document.querySelector("#appointment-panel").classList.add("hidden");
     showAppointment(appointment);
     await restoreActiveAppointments();
@@ -1879,7 +1879,7 @@ function showAppointment(appointment) {
   if (!appointment) return;
   activeAppointmentDetails = appointment;
   activeAppointmentToken = appointment.public_token;
-  localStorage.setItem("trimtimeAppointmentToken", activeAppointmentToken);
+  localStorage.setItem("groomnizeAppointmentToken", activeAppointmentToken);
 
   const existingIdx = activeAppointments.findIndex((a) => a.public_token === appointment.public_token);
   if (existingIdx >= 0) {
@@ -1906,14 +1906,14 @@ async function restoreActiveAppointments() {
         list = [single];
       }
     } catch {
-      localStorage.removeItem("trimtimeAppointmentToken");
+      localStorage.removeItem("groomnizeAppointmentToken");
       activeAppointmentToken = null;
     }
   }
   activeAppointments = list;
   if (list.length > 0) {
     activeAppointmentToken = list[0].public_token;
-    localStorage.setItem("trimtimeAppointmentToken", activeAppointmentToken);
+    localStorage.setItem("groomnizeAppointmentToken", activeAppointmentToken);
     activeAppointmentDetails = list[0];
   } else {
     activeAppointmentDetails = null;
@@ -1933,7 +1933,7 @@ document.querySelector("#cancel-appointment")?.addEventListener("click", async (
 document.querySelector("#leave-queue")?.addEventListener("click", async () => {
   if (!activeToken) return;
   await api("/api/my-queue/cancel", { method: "POST", body: JSON.stringify({ public_token: activeToken }) });
-  localStorage.removeItem("trimtimeQueueToken");
+  localStorage.removeItem("groomnizeQueueToken");
   activeToken = null;
   hideOtherShopTicketBanner();
   ticketPanel.classList.add("hidden");
@@ -1949,7 +1949,7 @@ document.querySelector("#rating-form")?.addEventListener("submit", async (event)
     await api("/api/ratings", { method: "POST", body: JSON.stringify({ queue_public_token: activeToken, stars: Number(document.querySelector("#shop-rating").value), comment: document.querySelector("#shop-review").value.trim() || null, barber_stars: barberStars || null, barber_comment: null }) });
     event.target.classList.add("hidden"); result.textContent = "Thank you. Your feedback was submitted.";
     await loadShops();
-    localStorage.removeItem("trimtimeQueueToken"); activeToken = null;
+    localStorage.removeItem("groomnizeQueueToken"); activeToken = null;
   } catch (reason) { result.textContent = reason.message; }
 });
 

@@ -1,6 +1,6 @@
-# TrimTime – Barber Queue PWA
+# GroomNize – Barber Queue PWA
 
-TrimTime is a zero-cost-first MVP for managing barber-shop queues. Customers open
+GroomNize is a zero-cost-first MVP for managing barber-shop queues. Customers open
 the PWA from a shop QR code, inspect the live queue, join it, and track their
 position. Staff use a protected dashboard to add walk-ins and advance the queue.
 
@@ -42,7 +42,7 @@ Copy `.env.example` to `.env` if you don't already have a `.env` file and config
 
 ### 2. Angular frontend setup
 
-FastAPI automatically checks for the compiled Angular bundle at `frontend/dist/trimtime/browser/index.html`.
+FastAPI automatically checks for the compiled Angular bundle at `frontend/dist/groomnize/browser/index.html`.
 If that folder does not exist, FastAPI falls back to the legacy HTML/JS files in `app/static/`.
 
 To build Angular so `http://127.0.0.1:8000` serves the **Angular app**:

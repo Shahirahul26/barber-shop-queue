@@ -1,6 +1,6 @@
 {
-  "name": "TrimTime Barber Queue",
-  "short_name": "TrimTime",
+  "name": "GroomNize Barber Queue",
+  "short_name": "GroomNize",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f4f0e7",

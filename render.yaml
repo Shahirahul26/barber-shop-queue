@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: trimtime-api
+    name: groomnize-api
     runtime: docker
     plan: free
     healthCheckPath: /health

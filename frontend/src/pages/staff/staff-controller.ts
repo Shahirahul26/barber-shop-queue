@@ -6,12 +6,12 @@ new MutationObserver(() => {
   clearTimeout(errorTimer);
   if (error.textContent.trim()) errorTimer = setTimeout(() => { error.textContent = ""; }, 4000);
 }).observe(error, { childList: true, characterData: true, subtree: true });
-let accessToken = sessionStorage.getItem("trimtimeStaffToken");
-const staffDeviceId = localStorage.getItem("trimtimeStaffDeviceId") || crypto.randomUUID();
-localStorage.setItem("trimtimeStaffDeviceId", staffDeviceId);
-let shopId = Number(sessionStorage.getItem("trimtimeShopId")) || 1;
-let staffRole = sessionStorage.getItem("trimtimeStaffRole") || "owner";
-let staffBarberId = Number(sessionStorage.getItem("trimtimeBarberId")) || null;
+let accessToken = sessionStorage.getItem("groomnizeStaffToken");
+const staffDeviceId = localStorage.getItem("groomnizeStaffDeviceId") || crypto.randomUUID();
+localStorage.setItem("groomnizeStaffDeviceId", staffDeviceId);
+let shopId = Number(sessionStorage.getItem("groomnizeShopId")) || 1;
+let staffRole = sessionStorage.getItem("groomnizeStaffRole") || "owner";
+let staffBarberId = Number(sessionStorage.getItem("groomnizeBarberId")) || null;
 let shop = null, socket = null, analytics = null, requiresMpinSetup = false;
 const localToday = new Date().toLocaleDateString("en-CA");
 function dateInputDisplay(value) { const [year, month, day] = value.split("-"); return `${day}/${month}/${year}`; }
@@ -360,10 +360,10 @@ function setupGeoHelper({
 function acceptSession(session, identifier = "") {
   requiresMpinSetup = Boolean(session.requires_mpin_setup);
   accessToken = session.access_token; shopId = session.shop_id; staffRole = session.role; staffBarberId = session.barber_id;
-  sessionStorage.setItem("trimtimeStaffToken", accessToken); sessionStorage.setItem("trimtimeShopId", shopId); sessionStorage.setItem("trimtimeStaffRole", staffRole); sessionStorage.setItem("trimtimeBarberId", staffBarberId || ""); sessionStorage.setItem("trimtimeLoginIdentifier", identifier);
+  sessionStorage.setItem("groomnizeStaffToken", accessToken); sessionStorage.setItem("groomnizeShopId", shopId); sessionStorage.setItem("groomnizeStaffRole", staffRole); sessionStorage.setItem("groomnizeBarberId", staffBarberId || ""); sessionStorage.setItem("groomnizeLoginIdentifier", identifier);
   const savedIdentifier = identifier || session.staff_email || session.identifier;
   if (savedIdentifier) {
-    localStorage.setItem("trimtimeStaffIdentifier", savedIdentifier);
+    localStorage.setItem("groomnizeStaffIdentifier", savedIdentifier);
   }
   if (session.requires_mpin_setup && !session.must_change_password) { document.querySelector("#login-panel").classList.add("hidden"); document.querySelector("#staff-mpin-setup-panel").classList.remove("hidden"); return; }
   showBoard();
@@ -447,7 +447,7 @@ function showStaffPasswordLogin() {
   const passwordStep = document.querySelector("#staff-password-step");
   if (mpinStep) mpinStep.classList.add("hidden");
   if (passwordStep) passwordStep.classList.remove("hidden");
-  const savedIdentifier = localStorage.getItem("trimtimeStaffIdentifier");
+  const savedIdentifier = localStorage.getItem("groomnizeStaffIdentifier");
   const emailInput = document.querySelector("#email");
   if (emailInput && savedIdentifier && !emailInput.value) {
     emailInput.value = savedIdentifier;
@@ -458,7 +458,7 @@ function showStaffPasswordLogin() {
 }
 
 async function checkReturningStaffDevice() {
-  const savedIdentifier = localStorage.getItem("trimtimeStaffIdentifier");
+  const savedIdentifier = localStorage.getItem("groomnizeStaffIdentifier");
   if (!savedIdentifier || !staffDeviceId) return;
   try {
     const check = await fetch("/api/auth/check-device", {
@@ -509,7 +509,7 @@ document.querySelector("#staff-fast-mpin-form")?.addEventListener("submit", asyn
   const submitBtn = document.querySelector("#staff-fast-mpin-submit");
   const mpinInput = document.querySelector("#staff-fast-login-mpin");
   const mpin = mpinInput?.value.trim() || "";
-  const identifier = localStorage.getItem("trimtimeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim() || document.querySelector("#email")?.value.trim();
+  const identifier = localStorage.getItem("groomnizeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim() || document.querySelector("#email")?.value.trim();
 
   if (!identifier) {
     error.textContent = "Identifier missing. Please sign in with password.";
@@ -550,14 +550,14 @@ document.querySelector("#staff-fast-mpin-form")?.addEventListener("submit", asyn
 document.querySelector("#staff-switch-account-btn")?.addEventListener("click", showStaffPasswordLogin);
 document.querySelectorAll(".back-to-password-login").forEach((btn) => btn.addEventListener("click", showStaffPasswordLogin));
 document.querySelector("#staff-fast-forgot-mpin")?.addEventListener("click", () => {
-  const identifier = localStorage.getItem("trimtimeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim();
+  const identifier = localStorage.getItem("groomnizeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim();
   document.querySelector("#login-panel").classList.add("hidden");
   document.querySelector("#forgot-password-panel").classList.remove("hidden");
   if (identifier) document.querySelector("#forgot-identifier").value = identifier;
 });
 
 document.querySelector("#show-mpin-login").addEventListener("click", async () => {
-  const typedId = document.querySelector("#email")?.value.trim() || localStorage.getItem("trimtimeStaffIdentifier");
+  const typedId = document.querySelector("#email")?.value.trim() || localStorage.getItem("groomnizeStaffIdentifier");
   if (typedId) {
     try {
       const check = await fetch("/api/auth/check-device", {
@@ -653,7 +653,7 @@ async function showBoard() {
   document.querySelector("#staff-auth-tabs-wrap")?.classList.add("hidden");
   document.querySelector("#dashboard").classList.remove("hidden");
   resetDashboardTabs();
-  document.querySelector("#settings-forgot-identifier").value = sessionStorage.getItem("trimtimeLoginIdentifier") || "";
+  document.querySelector("#settings-forgot-identifier").value = sessionStorage.getItem("groomnizeLoginIdentifier") || "";
   document.querySelector("#pause-queue").classList.toggle("hidden", staffRole === "barber");
   document.querySelectorAll(".manager-only").forEach((item) => item.classList.toggle("hidden", !["owner", "manager"].includes(staffRole)));
   try { await refreshAll(); connectRealtime(); }

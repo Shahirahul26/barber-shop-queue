@@ -14,7 +14,7 @@ export class LandingBehavior extends PageView {
   private timer: ReturnType<typeof setInterval> | undefined;
   readonly feedback = signal<Feedback[]>([]);
   readonly index = signal(0);
-  readonly brand = signal('TrimTime');
+  readonly brand = signal('GroomNize');
   readonly year = new Date().getFullYear();
 
   protected override start(): void {

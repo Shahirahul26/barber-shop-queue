@@ -1,5 +1,5 @@
 """
-TrimTime SMTP Email Diagnostic Script
+GroomNize SMTP Email Diagnostic Script
 Run this script anytime to verify that SMTP email delivery is operational:
     python check_smtp.py
 """
@@ -9,7 +9,7 @@ from app.email_service import smtp_is_configured, test_smtp_connection
 
 def main():
     print("=" * 65)
-    print(" TrimTime SMTP Multi-Port Diagnostic Test")
+    print(" GroomNize SMTP Multi-Port Diagnostic Test")
     print("=" * 65)
     print(f"Host:         {settings.smtp_host}")
     print(f"Primary Port: {settings.smtp_port}")
@@ -33,7 +33,7 @@ def main():
 
     if res["test_email_sent"]:
         print(f"SUCCESS: Verification test email delivered to {settings.smtp_username}!")
-        print("Your TrimTime SMTP integration is working perfectly!")
+        print("Your GroomNize SMTP integration is working perfectly!")
         print("=" * 65)
         sys.exit(0)
     else:

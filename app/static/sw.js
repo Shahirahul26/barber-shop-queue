@@ -1,4 +1,4 @@
-const CACHE = "trimtime-v3";
+const CACHE = "groomnize-v3";
 const CORE_ASSETS = ["/", "/static/styles.css", "/static/app.js", "/manifest.webmanifest"];
 const PAGES = new Set(["/", "/customer", "/staff", "/admin", "/shop", "/terms", "/presentation", "/visiting-card", "/demo"]);
 const SHARED_ASSETS = new Set(["/static/styles.css", "/static/landing.css", "/manifest.webmanifest"]);
@@ -8,7 +8,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.delete("trimtime-v2").then(() => self.clients.claim()));
+  event.waitUntil(caches.delete("groomnize-v2").then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -42,7 +42,7 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  const data = event.data ? event.data.json() : { title: "TrimTime", body: "Your queue has changed.", url: "/" };
+  const data = event.data ? event.data.json() : { title: "GroomNize", body: "Your queue has changed.", url: "/" };
   event.waitUntil(self.registration.showNotification(data.title, { body: data.body, data: { url: data.url } }));
 });
 

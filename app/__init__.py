@@ -1,2 +1,2 @@
-"""TrimTime application package."""
+"""GroomNize application package."""
 

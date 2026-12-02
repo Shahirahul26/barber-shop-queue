@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-COPY --from=frontend-build /frontend/dist/trimtime/browser ./frontend/dist/trimtime/browser
+COPY --from=frontend-build /frontend/dist/groomnize/browser ./frontend/dist/groomnize/browser
 RUN chmod +x /app/start.sh
 EXPOSE 8000
 CMD ["/app/start.sh"]

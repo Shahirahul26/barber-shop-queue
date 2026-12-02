@@ -6,7 +6,7 @@
     "packageManager": "pnpm"
   },
   "projects": {
-    "trimtime": {
+    "groomnize": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -16,7 +16,7 @@
           "options": {
             "browser": "src/main.ts",
             "index": "src/index.html",
-            "outputPath": "dist/trimtime",
+            "outputPath": "dist/groomnize",
             "tsConfig": "tsconfig.json",
             "styles": [
               "src/styles.css"
@@ -42,7 +42,7 @@
           },
           "configurations": {
             "development": {
-              "buildTarget": "trimtime:build:development"
+              "buildTarget": "groomnize:build:development"
             }
           },
           "defaultConfiguration": "development"

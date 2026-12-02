@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Existing dashboard behavior, loaded after its Angular template renders.
-let adminToken = sessionStorage.getItem("trimtimeAdminToken");
+let adminToken = sessionStorage.getItem("groomnizeAdminToken");
 const error = document.querySelector("#admin-error"), success = document.querySelector("#admin-success");
 
 function formatApiError(detail) {
@@ -28,7 +28,7 @@ document.querySelector("#admin-login-form").addEventListener("submit", async (ev
     const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: value("#admin-email"), password: value("#admin-password") }) });
     const session = await response.json(); if (!response.ok) throw new Error(formatApiError(session.detail));
     if (!session.is_platform_admin) throw new Error("This account is not a platform administrator");
-    adminToken = session.access_token; sessionStorage.setItem("trimtimeAdminToken", adminToken); showAdmin();
+    adminToken = session.access_token; sessionStorage.setItem("groomnizeAdminToken", adminToken); showAdmin();
   } catch (reason) { error.textContent = reason.message; }
 });
 

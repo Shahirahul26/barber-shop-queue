@@ -58,7 +58,7 @@ class NumberedCanvas(canvas.Canvas):
         # Bottom footer bar
         self.setFont("Helvetica-Bold", 8)
         self.setFillColor(TEXT_MUTED)
-        self.drawString(36, 18, "TrimTime · The Win-Win Salon Queue & Operating System")
+        self.drawString(36, 18, "GroomNize · The Win-Win Salon Queue & Operating System")
         page_text = f"Slide {self._pageNumber} of {page_count}"
         self.drawRightString(806, 18, page_text)
         self.setStrokeColor(BORDER_LIGHT)
@@ -133,7 +133,7 @@ def build_presentation_pdf(output_path: Path):
     # ==========================================
     # SLIDE 1: Cover
     # ==========================================
-    story.append(Paragraph("TRIMTIME · SALON & BARBER OPERATING SYSTEM", badge_style))
+    story.append(Paragraph("GROOMNIZE · SALON & BARBER OPERATING SYSTEM", badge_style))
     story.append(Spacer(1, 15))
     story.append(Paragraph("Your Salon is Full.<br/><font color='#10b981'>Why Are You Still Losing Money?</font>", ParagraphStyle(
         "CoverTitle", fontName="Helvetica-Bold", fontSize=34, leading=40, textColor=DEEP_DARK, spaceAfter=14
@@ -232,10 +232,10 @@ def build_presentation_pdf(output_path: Path):
     # ==========================================
     story.append(Paragraph("03 · SALON OWNER ROI", badge_style))
     story.append(Paragraph("Turning Lost Minutes into Cash (+₹45k–₹75k/Month)", title_style))
-    story.append(Paragraph("Calculated financial gains for a typical 3-chair salon using TrimTime:", subtitle_style))
+    story.append(Paragraph("Calculated financial gains for a typical 3-chair salon using GroomNize:", subtitle_style))
 
     t4_data = [
-        ["Revenue Driver", "Without TrimTime", "With TrimTime", "Monthly Profit Impact"],
+        ["Revenue Driver", "Without GroomNize", "With GroomNize", "Monthly Profit Impact"],
         ["Walk-Away Recovery", "4 walk-ins lost/day (₹250 avg)", "Zero walkaways; tickets tracked", "+ ₹30,000 / month"],
         ["Dead Gap Monetization", "2 empty 25-min gaps/day/chair", "Short beard trims/cuts fitted", "+ ₹18,000 / month"],
         ["No-Show Reduction", "20% phone booking no-shows", "Cut to <5% via live reminder alerts", "+ ₹12,000 / month"],
@@ -302,13 +302,13 @@ def build_presentation_pdf(output_path: Path):
     # ==========================================
     story.append(Paragraph("05 · INNOVATION", badge_style))
     story.append(Paragraph("How We Monetize the Dead 25-Minute Chair Gap", title_style))
-    story.append(Paragraph("Appointments are great, but the 20–30 min idle gap between them is lost cash. TrimTime solves this automatically:", subtitle_style))
+    story.append(Paragraph("Appointments are great, but the 20–30 min idle gap between them is lost cash. GroomNize solves this automatically:", subtitle_style))
 
     gap_data = [
         ["10:30 AM (Current Cut Ends)", "⚡ 25-MINUTE USABLE GAP WINDOW", "11:00 AM (Next Appointment)"],
         [
             Paragraph("<b>Previous Cut Completed</b><br/>Barber marks cut complete. Chair is wiped down (5 min buffer).", card_body_style),
-            Paragraph("<b>⚡ FITS OPEN CHAIR GAP</b><br/><br/>TrimTime algorithm identifies that a 15-min Beard Trim or Quick Cut fits before 11:00 AM. <b>Badged in queue for instant claim! (+₹150)</b>", card_body_style),
+            Paragraph("<b>⚡ FITS OPEN CHAIR GAP</b><br/><br/>GroomNize algorithm identifies that a 15-min Beard Trim or Quick Cut fits before 11:00 AM. <b>Badged in queue for instant claim! (+₹150)</b>", card_body_style),
             Paragraph("<b>Next Booked Appointment</b><br/>Customer arrives on time. Zero overlap or delay.", card_body_style)
         ]
     ]
@@ -340,7 +340,7 @@ def build_presentation_pdf(output_path: Path):
     # ==========================================
     story.append(Paragraph("06 · EFFORTLESS FLOW", badge_style))
     story.append(Paragraph("So Simple, Anyone Can Use It in 5 Seconds", title_style))
-    story.append(Paragraph("If your barbers and customers know how to use WhatsApp, they already know how to use TrimTime.", subtitle_style))
+    story.append(Paragraph("If your barbers and customers know how to use WhatsApp, they already know how to use GroomNize.", subtitle_style))
 
     t7_data = [
         [
@@ -380,8 +380,8 @@ def build_presentation_pdf(output_path: Path):
                       "<b>OUR GUARANTEE:</b> If you don't save at least 5 walk-away customers this weekend, you pay nothing.", card_body_style),
             Paragraph("<b>GET STARTED TODAY:</b><br/><br/>"
                       "📞 <b>Phone / WhatsApp:</b> +91 98765 43210<br/><br/>"
-                      "🌐 <b>Live Web Demo:</b> trimtime.in / localhost:8000<br/><br/>"
-                      "📧 <b>Email:</b> get@trimtime.in<br/><br/>"
+                      "🌐 <b>Live Web Demo:</b> groomnize.in / localhost:8000<br/><br/>"
+                      "📧 <b>Email:</b> get@groomnize.in<br/><br/>"
                       "<i>Scan the QR code on the visiting card to test the live customer queue right now!</i>", card_body_style)
         ]
     ]
@@ -476,7 +476,7 @@ def build_visiting_card_pdf(output_path: Path):
     c.drawRightString(w - 14, 26, "📞 +91 98765 43210")
     c.setFont("Helvetica", 5)
     c.setFillColor(colors.HexColor("#a7f3d0"))
-    c.drawRightString(w - 14, 17, "🌐 trimtime.in · get@trimtime.in")
+    c.drawRightString(w - 14, 17, "🌐 groomnize.in · get@groomnize.in")
 
     c.showPage()
 
@@ -490,7 +490,7 @@ def build_visiting_card_pdf(output_path: Path):
     # Top Header
     c.setFont("Helvetica-Bold", 7.5)
     c.setFillColor(DARK_PINE)
-    c.drawString(14, h - 18, "WHY TRIMTIME?")
+    c.drawString(14, h - 18, "WHY GROOMNIZE?")
 
     c.setFillColor(MINT)
     c.setStrokeColor(colors.HexColor("#a7f3d0"))
@@ -548,7 +548,7 @@ def build_visiting_card_pdf(output_path: Path):
     c.drawString(50, 25, "Watch 60-sec demo on phone")
     c.setFont("Helvetica-Bold", 4.8)
     c.setFillColor(EMERALD)
-    c.drawString(50, 16, "trimtime.in/demo")
+    c.drawString(50, 16, "groomnize.in/demo")
 
     # Bottom Right CTA Button
     c.setFillColor(DARK_PINE)
@@ -566,5 +566,5 @@ def build_visiting_card_pdf(output_path: Path):
 
 
 if __name__ == "__main__":
-    build_presentation_pdf(STATIC_DIR / "TrimTime_Presentation.pdf")
-    build_visiting_card_pdf(STATIC_DIR / "TrimTime_Visiting_Card.pdf")
+    build_presentation_pdf(STATIC_DIR / "GroomNize_Presentation.pdf")
+    build_visiting_card_pdf(STATIC_DIR / "GroomNize_Visiting_Card.pdf")

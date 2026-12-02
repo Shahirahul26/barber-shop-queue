@@ -44,9 +44,9 @@ From the project directory:
 
     git init
     git add .
-    git commit -m "Build TrimTime phase 2"
+    git commit -m "Build GroomNize phase 2"
     git branch -M main
-    git remote add origin https://github.com/YOUR-NAME/trimtime.git
+    git remote add origin https://github.com/YOUR-NAME/groomnize.git
     git push -u origin main
 
 Confirm that .env, database files and the virtual environment are not committed.
@@ -65,7 +65,7 @@ Never paste secrets into render.yaml.
 | DATABASE_URL | Supabase Session Pooler URI |
 | ADMIN_EMAIL | Real shop-owner email |
 | ADMIN_PASSWORD | Unique initial password |
-| ALLOWED_HOSTS | Assigned host, such as trimtime-api.onrender.com |
+| ALLOWED_HOSTS | Assigned host, such as groomnize-api.onrender.com |
 | VAPID_PUBLIC_KEY | Generated public VAPID key |
 | VAPID_PRIVATE_KEY | Generated private VAPID key |
 | VAPID_SUBJECT | mailto:your-real-email@example.com |

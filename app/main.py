@@ -47,10 +47,10 @@ from .scheduling import barber_provides_services, calculate_available_slots_fast
 
 
 STATIC_DIR = Path(__file__).parent / "static"
-ANGULAR_DIR = STATIC_DIR.parent.parent / "frontend" / "dist" / "trimtime" / "browser"
+ANGULAR_DIR = STATIC_DIR.parent.parent / "frontend" / "dist" / "groomnize" / "browser"
 UPLOAD_DIR = STATIC_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
-DEFAULT_BANNER = {"software_name": "TrimTime", "eyebrow": "TRIMTIME FOR SHOPS", "title": "Less waiting. More great cuts.", "message": "Keep every chair productive while customers follow their queue from anywhere.", "login_image_url": None}
+DEFAULT_BANNER = {"software_name": "GroomNize", "eyebrow": "GROOMNIZE FOR SHOPS", "title": "Less waiting. More great cuts.", "message": "Keep every chair productive while customers follow their queue from anywhere.", "login_image_url": None}
 TRUSTED_DEVICE_DAYS = 90
 MPIN_MAX_ATTEMPTS = 5
 MPIN_LOCK_MINUTES = 15
@@ -375,7 +375,7 @@ async def lifespan(_: FastAPI):
             await promotion_task
 
 
-app = FastAPI(title="TrimTime API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="GroomNize API", version="0.3.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -493,12 +493,12 @@ def demo_page():
 
 @app.get("/presentation/pdf", include_in_schema=False)
 def presentation_pdf():
-    return FileResponse(STATIC_DIR / "TrimTime_Presentation.pdf", filename="TrimTime_Presentation.pdf", media_type="application/pdf")
+    return FileResponse(STATIC_DIR / "GroomNize_Presentation.pdf", filename="GroomNize_Presentation.pdf", media_type="application/pdf")
 
 
 @app.get("/visiting-card/pdf", include_in_schema=False)
 def visiting_card_pdf():
-    return FileResponse(STATIC_DIR / "TrimTime_Visiting_Card.pdf", filename="TrimTime_Visiting_Card.pdf", media_type="application/pdf")
+    return FileResponse(STATIC_DIR / "GroomNize_Visiting_Card.pdf", filename="GroomNize_Visiting_Card.pdf", media_type="application/pdf")
 
 
 @app.get("/api/platform/banner")
