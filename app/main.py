@@ -425,42 +425,45 @@ def require_staff_manager(staff: StaffUser, target: StaffUser) -> None:
     require_owner(staff)
 
 
-def frontend_page(legacy_file: str) -> FileResponse:
-    if SERVE_ANGULAR:
+def frontend_page() -> FileResponse | RedirectResponse:
+    if SERVE_ANGULAR and not settings.api_only_docs:
         return FileResponse(ANGULAR_INDEX, headers={"Cache-Control": "no-cache"})
-    return FileResponse(STATIC_DIR / legacy_file)
+    if settings.api_only_docs:
+        return RedirectResponse(url="/docs")
+    raise HTTPException(
+        status_code=404,
+        detail="Angular frontend is not built. Run 'npm run build' in frontend/ or open http://localhost:4300.",
+    )
 
 
 @app.get("/", include_in_schema=False)
 def landing_page():
-    if settings.api_only_docs:
-        return RedirectResponse(url="/docs")
-    return frontend_page("landing.html")
+    return frontend_page()
 
 
 @app.get("/customer", include_in_schema=False)
 def customer_page():
-    return frontend_page("index.html")
+    return frontend_page()
 
 
 @app.get("/staff", include_in_schema=False)
 def staff_page():
-    return frontend_page("staff.html")
+    return frontend_page()
 
 
 @app.get("/shop", include_in_schema=False)
 def shop_page():
-    return frontend_page("shop_landing.html")
+    return frontend_page()
 
 
 @app.get("/terms", include_in_schema=False)
 def terms_page():
-    return frontend_page("terms.html")
+    return frontend_page()
 
 
 @app.get("/admin", include_in_schema=False)
 def admin_page():
-    return frontend_page("admin.html")
+    return frontend_page()
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)
@@ -475,17 +478,17 @@ def service_worker():
 
 @app.get("/presentation", include_in_schema=False)
 def presentation_page():
-    return frontend_page("presentation.html")
+    return frontend_page()
 
 
 @app.get("/visiting-card", include_in_schema=False)
 def visiting_card_page():
-    return frontend_page("visiting-card.html")
+    return frontend_page()
 
 
 @app.get("/demo", include_in_schema=False)
 def demo_page():
-    return frontend_page("demo.html")
+    return frontend_page()
 
 
 @app.get("/presentation/pdf", include_in_schema=False)
