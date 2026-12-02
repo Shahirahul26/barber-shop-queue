@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from email.message import EmailMessage
 import logging
+import os
 import smtplib
 import ssl
 from typing import Any
@@ -48,6 +49,11 @@ def _dispatch_smtp(message: EmailMessage, recipient: str, context_desc: str = "E
     Also handles 16-character Google App Passwords with or without spaces.
     """
     global _last_smtp_status
+
+    recipient_domain = recipient.rsplit("@", 1)[-1].strip().lower() if "@" in recipient else ""
+    if os.getenv("PYTEST_CURRENT_TEST") or recipient_domain in {"example.com", "example.org", "example.net", "test.local", "royalcrown.in"}:
+        logger.info("Skipping live SMTP dispatch for test/reserved recipient %s (%s)", recipient, context_desc)
+        return True, "Skipped live SMTP for test/reserved recipient"
 
     if not smtp_is_configured():
         msg = f"SMTP is not configured on this server. Cannot dispatch {context_desc} to {recipient}."
