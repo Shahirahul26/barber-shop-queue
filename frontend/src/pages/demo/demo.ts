@@ -1,5 +1,11 @@
-import { Component, ViewEncapsulation, signal } from '@angular/core';
+import { Component, ViewEncapsulation, computed, signal } from '@angular/core';
 import { PageView } from '../../page-view';
+
+interface DemoChapter {
+  id: string;
+  title: string;
+  start: number;
+}
 
 @Component({
   selector: 'app-demo',
@@ -18,29 +24,65 @@ export class DemoPage extends PageView {
     });
   }
 
-  readonly chapters = [
+  readonly staffChapters: DemoChapter[] = [
     { id: 'register', title: '1. Register Shop & GPS', start: 0.0 },
-    { id: 'approval_login', title: '2. Admin Approval & Login', start: 32.17 },
-    { id: 'services', title: '3. Services (Add, Edit, Delete)', start: 52.58 },
-    { id: 'team', title: '4. Team, Availability, Leave & Invite', start: 76.41 },
-    { id: 'walkin', title: '5. Walk-In Token (Multi-Service)', start: 104.36 },
-    { id: 'queue', title: '6. Live Queue (Start, Done, Pause, Skip)', start: 125.59 },
-    { id: 'appointments', title: '7. Appointments', start: 146.38 },
-    { id: 'analytics', title: '8. Analytics & Transparency', start: 157.67 },
-    { id: 'settings', title: '9. Settings (MPIN, Password & Link)', start: 177.55 },
-    { id: 'shop_qr', title: '10. Shop Details, Photo & Wall QR', start: 191.91 },
-    { id: 'logout', title: '11. Logout', start: 210.64 },
+    { id: 'approval_login', title: '2. Admin Approval & Login', start: 23.33 },
+    { id: 'services', title: '3. Services (Add, Edit, Delete)', start: 41.14 },
+    { id: 'team', title: '4. Team, Availability, Leave & Invite', start: 59.5 },
+    { id: 'walkin', title: '5. Walk-In Token (Multi-Service)', start: 75.08 },
+    { id: 'queue', title: '6. Live Queue (Start, Done, Pause, Skip)', start: 89.89 },
+    { id: 'appointments', title: '7. Appointments', start: 101.94 },
+    { id: 'analytics', title: '8. Analytics & Transparency', start: 109.55 },
+    { id: 'settings', title: '9. Settings (MPIN, Password & Link)', start: 123.47 },
+    { id: 'shop_qr', title: '10. Shop Details, Photo & Wall QR', start: 132.4 },
+    { id: 'logout', title: '11. Logout', start: 145.08 },
   ];
-  readonly currentChapter = signal(this.chapters[0]);
 
-  seek(video: HTMLVideoElement, chapter: (typeof this.chapters)[number]): void {
+  readonly customerChapters: DemoChapter[] = [
+    { id: 'c_signup', title: '1. Customer Sign Up & OTP', start: 0.0 },
+    { id: 'c_browse', title: '2. Browse Shops & Gender Filter', start: 15.2 },
+    { id: 'c_shop', title: '3. Shop Details, Photo & Maps', start: 26.8 },
+    { id: 'c_join', title: '4. Join Live Queue (Multi-Service)', start: 37.24 },
+    { id: 'c_track', title: '5. Live Queue Tracking', start: 48.84 },
+    { id: 'c_appt', title: '6. Book Appointment (Self or Other)', start: 56.88 },
+    { id: 'c_profile', title: '7. My Profile & Service History', start: 69.05 },
+    { id: 'c_logout', title: '8. Logout', start: 76.66 },
+  ];
+
+  readonly activeMode = signal<'staff' | 'customer'>('staff');
+  readonly chapters = computed(() =>
+    this.activeMode() === 'staff' ? this.staffChapters : this.customerChapters
+  );
+  readonly videoSrc = computed(() =>
+    this.activeMode() === 'staff' ? '/static/demo.mp4?v=2' : '/static/customer_demo.mp4?v=1'
+  );
+  readonly downloadUrl = computed(() =>
+    this.activeMode() === 'staff' ? '/static/demo.mp4' : '/static/customer_demo.mp4'
+  );
+  readonly downloadName = computed(() =>
+    this.activeMode() === 'staff' ? 'TrimTime_Staff_Demo.mp4' : 'TrimTime_Customer_Demo.mp4'
+  );
+  readonly currentChapter = signal<DemoChapter>(this.staffChapters[0]);
+
+  switchMode(mode: 'staff' | 'customer', video: HTMLVideoElement): void {
+    if (this.activeMode() === mode) return;
+    this.activeMode.set(mode);
+    const list = this.chapters();
+    this.currentChapter.set(list[0]);
+    video.pause();
+    video.currentTime = 0;
+    video.load();
+  }
+
+  seek(video: HTMLVideoElement, chapter: DemoChapter): void {
     video.currentTime = chapter.start;
     this.currentChapter.set(chapter);
     void video.play().catch(() => {});
   }
 
   updateChapter(time: number): void {
-    const chapter = this.chapters.reduce((active, item) => time >= item.start ? item : active);
+    const list = this.chapters();
+    const chapter = list.reduce((active, item) => (time >= item.start ? item : active), list[0]);
     this.currentChapter.set(chapter);
   }
 }
