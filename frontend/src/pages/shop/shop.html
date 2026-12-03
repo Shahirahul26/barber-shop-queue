@@ -1,4 +1,4 @@
-<header class="site-header">
+<header class="site-header h-auto! flex-wrap gap-x-4 gap-y-2 py-3!">
     <a class="landing-brand" href="/shop" aria-label="GroomNize for Barber Shops"><span class="brand-mark">T</span><span class="brand-name">GroomNize</span><span class="shop-badge">FOR SHOPS</span></a>
     <nav aria-label="Shop navigation">
       <a href="#how-it-works">How it works</a>
@@ -6,7 +6,7 @@
       <a href="#benefits">Why GroomNize</a>
       <a href="#reviews">Shop reviews</a>
     </nav>
-    <div class="header-actions">
+    <div class="header-actions w-full flex-wrap gap-2! sm:w-auto">
       <a class="header-pdf-link" href="/presentation/pdf" download="GroomNize_Presentation.pdf" title="Download Free Pitch Deck & ROI Guide" style="padding:6px 12px; border-radius:999px; background:#eef7ed; color:#0f3d32; border:1px solid #c8e6d2; font-size:0.75rem; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;"><span>📥</span> Why GroomNize (PDF)</a>
       <a href="/demo" style="padding:6px 12px; border-radius:999px; background:#e2f752; color:#091e19; font-size:0.75rem; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:4px;"><span>▶</span> Demo Video</a>
       <a class="header-partner-pill" href="/customer" title="Looking for a haircut?">For Customers ↗</a>
@@ -15,8 +15,8 @@
   </header>
 
   <main>
-    <section class="landing-hero">
-      <div class="hero-copy">
+    <section class="landing-hero max-[900px]:grid-cols-1!">
+      <div class="hero-copy min-w-0 wrap-anywhere">
         <p class="landing-kicker"><span></span> CHAIR OS FOR MODERN BARBER SHOPS</p>
         <h1>Keep every chair moving.<br /><em>Zero waiting room chaos.</em></h1>
         <p class="hero-lede">The intelligent queue and appointment platform built specifically for barber shops. Put a live QR code at your mirror or desk, route clients dynamically across chairs, and eliminate waiting room crowding forever.</p>
@@ -51,9 +51,9 @@
         </div>
       </div>
 
-      <div class="hero-product" aria-label="GroomNize Chair OS Preview">
-        <div class="ambient-orb"></div>
-        <div class="terminal-shell">
+      <div class="hero-product min-w-0 grid-cols-1" aria-label="GroomNize Chair OS Preview">
+        <div class="ambient-orb max-w-full"></div>
+        <div class="terminal-shell w-full! max-w-[440px]">
           <div class="terminal-screen">
             <div class="terminal-header">
               <div class="terminal-brand"><span>T</span><strong>GroomNize Chair OS</strong></div>
@@ -118,14 +118,14 @@
           </div>
         </div>
 
-        <div class="floating-note note-one">
+        <div class="floating-note note-one max-sm:right-0!">
           <span>✓</span>
           <div>
             <strong>+35% Chair Turnover</strong>
             <small>Zero empty chair gaps</small>
           </div>
         </div>
-        <div class="floating-note note-two">
+        <div class="floating-note note-two max-sm:left-0!">
           <span>★</span>
           <div>
             <strong>4.9 Average Barber Rating</strong>
@@ -150,7 +150,7 @@
         <p>No expensive hardware or complex software. You can get your entire barber shop running on GroomNize in less than 5 minutes.</p>
       </div>
 
-      <div class="journey-grid">
+      <div class="journey-grid grid-cols-1! sm:grid-cols-2! xl:grid-cols-4!">
         <article>
           <span>01</span>
           <div class="step-icon">📋</div>
@@ -187,8 +187,8 @@
         <h2>Everything your barber shop needs to run at peak efficiency.</h2>
       </div>
 
-      <div class="feature-grid">
-        <article class="feature-large">
+      <div class="feature-grid grid-cols-1! md:grid-cols-2!">
+        <article class="feature-large row-auto! md:row-span-2!">
           <span class="feature-number">01</span>
           <h3>Intelligent Multi-Barber Queue Routing</h3>
           <p>GroomNize's algorithm balances walk-in customers across available barbers while strictly honoring specific barber requests and pre-booked appointments. When a barber chair opens, the next client is summoned instantly.</p>
@@ -232,7 +232,7 @@
       <div class="spotlight-card">
         <p class="landing-kicker">WHY SHOPS CHOOSE GROOMNIZE</p>
         <h2>More haircuts. Higher revenue. Happier clients.</h2>
-        <div class="spotlight-grid">
+        <div class="spotlight-grid grid-cols-1! sm:grid-cols-2! xl:grid-cols-4!">
           <div class="spotlight-item">
             <span class="spotlight-icon">📈</span>
             <h4>+20% to 35% Daily Revenue</h4>
@@ -266,7 +266,7 @@
         <h2>Trusted by top barber shops and grooming lounges.</h2>
       </div>
 
-      <div class="journey-grid">
+      <div class="journey-grid grid-cols-1! sm:grid-cols-2! xl:grid-cols-4!">
         <article style="grid-column: span 2;">
           <div class="feedback-stars">★★★★★</div>
           <blockquote style="font: 700 1.25rem/1.4 'Manrope'; margin: 16px 0; color: var(--ink);">

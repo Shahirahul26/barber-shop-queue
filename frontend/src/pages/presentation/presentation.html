@@ -1,5 +1,5 @@
 <!-- Top Sticky Navigation & Action Controls -->
-  <header class="no-print fixed top-0 left-0 right-0 z-50 bg-[#091e19]/90 backdrop-blur-md border-b border-emerald-900/40 text-white px-6 py-3 flex items-center justify-between">
+  <header class="no-print sticky top-0 z-50 bg-[#091e19]/90 backdrop-blur-md border-b border-emerald-900/40 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 sm:px-6">
     <div class="flex items-center gap-3">
       <div class="w-8 h-8 rounded-lg bg-[#e2f752] text-[#091e19] font-black flex items-center justify-center text-lg">T</div>
       <div>
@@ -21,7 +21,7 @@
     </div>
 
     <!-- Actions: Prev, Next, Download PDF -->
-    <div class="flex items-center gap-2 sm:gap-3">
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       <button (click)="move(-1)" class="px-3 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 text-xs font-bold transition flex items-center gap-1">
         <span>←</span> Prev
       </button>
@@ -37,7 +37,7 @@
     </div>
   </header>
 
-  <main class="pt-14">
+  <main>
     <!-- ========================================== -->
     <!-- SLIDE 1: Title & Vision -->
     <!-- ========================================== -->

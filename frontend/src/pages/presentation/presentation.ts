@@ -13,9 +13,7 @@ export class PresentationPage extends PageView {
     super({
       bodyClass: 'antialiased',
       links: [],
-      scripts: [
-        { src: 'https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js' },
-      ],
+      scripts: [],
     });
   }
   readonly slides = [1, 2, 3, 4, 5, 6, 7, 8];

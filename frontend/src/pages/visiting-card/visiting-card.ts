@@ -12,9 +12,7 @@ export class VisitingCardPage extends PageView {
     super({
       bodyClass: '',
       links: [],
-      scripts: [
-        { src: 'https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js' },
-      ],
+      scripts: [],
     });
   }
   readonly flipped = signal(false);

@@ -1,4 +1,4 @@
-<header class="site-header">
+<header class="site-header h-auto! flex-wrap gap-x-4 gap-y-2 py-3!">
     <a class="landing-brand" href="/" aria-label="GroomNize home"><span class="brand-mark">T</span><span class="brand-name">{{ brand() }}</span></a>
     <nav aria-label="Customer navigation">
       <a href="#how-it-works">How it works</a>
@@ -6,7 +6,7 @@
       <a href="#feedback">Reviews</a>
       <a href="/customer">Find shops</a>
     </nav>
-    <div class="header-actions">
+    <div class="header-actions w-full flex-wrap gap-2! sm:w-auto">
       <a class="header-pdf-link" href="/presentation/pdf" download="GroomNize_Presentation.pdf" title="Download Why GroomNize PDF Guide" style="padding:6px 12px; border-radius:999px; background:#eef7ed; color:#0f3d32; border:1px solid #c8e6d2; font-size:0.75rem; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;"><span>📥</span> Why GroomNize? (PDF)</a>
       <a class="header-partner-pill" href="/shop" title="Are you a barber shop owner or salon?">For Barber Shops ↗</a>
       <a class="header-cta" href="/customer?auth=signin">Customer Sign In</a>
@@ -14,8 +14,8 @@
   </header>
 
   <main>
-    <section class="landing-hero">
-      <div class="hero-copy">
+    <section class="landing-hero max-[900px]:grid-cols-1!">
+      <div class="hero-copy min-w-0 wrap-anywhere">
         <p class="landing-kicker"><span></span> A CALMER WAY TO GET A HAIRCUT</p>
         <h1>Great cuts.<br /><em>Zero waiting.</em></h1>
         <p class="hero-lede">Join your barber's live queue from your phone, track wait times minute-by-minute, and arrive right when your chair is ready. No crowded waiting bench. No guessing.</p>
@@ -44,8 +44,8 @@
         <div class="hero-proof"><span>QR-first scan & track</span><span>Live minute-by-minute wait</span><span>No app download needed</span></div>
       </div>
 
-      <div class="hero-product" aria-label="GroomNize live queue preview">
-        <div class="ambient-orb"></div>
+      <div class="hero-product min-w-0" aria-label="GroomNize live queue preview">
+        <div class="ambient-orb max-w-full"></div>
         <div class="phone-shell">
           <div class="phone-top"><span>9:41</span><i></i><span>●●●</span></div>
           <div class="phone-screen">
@@ -58,8 +58,8 @@
             <p class="next-message"><i></i> You’re almost next. Time to head over.</p>
           </div>
         </div>
-        <div class="floating-note note-one"><span>✓</span><div><strong>Appointment confirmed</strong><small>10:30 AM · Hair + beard</small></div></div>
-        <div class="floating-note note-two"><span>↗</span><div><strong>Queue moving</strong><small>Only two customers left</small></div></div>
+        <div class="floating-note note-one max-sm:right-0!"><span>✓</span><div><strong>Appointment confirmed</strong><small>10:30 AM · Hair + beard</small></div></div>
+        <div class="floating-note note-two max-sm:left-0!"><span>↗</span><div><strong>Queue moving</strong><small>Only two customers left</small></div></div>
       </div>
     </section>
 
@@ -74,7 +74,7 @@
         <h2>From shop QR to the barber's chair.</h2>
         <p>No uncertain waiting room. No repeated “how long?” calls. GroomNize gives you the exact live countdown on your phone.</p>
       </div>
-      <div class="journey-grid">
+      <div class="journey-grid grid-cols-1! sm:grid-cols-2! xl:grid-cols-4!">
         <article><span>01</span><div class="step-icon">⌁</div><h3>Scan the shop QR</h3><p>Scan the code at your favourite barber shop or find them online. No app installation required.</p></article>
         <article><span>02</span><div class="step-icon">✦</div><h3>Pick your service</h3><p>Select your haircut, beard trim, or combo. View pricing, duration, and select your preferred barber.</p></article>
         <article><span>03</span><div class="step-icon">◎</div><h3>Join or book a slot</h3><p>Enter the live queue immediately or pick a dedicated appointment slot for today or tomorrow.</p></article>
@@ -86,7 +86,7 @@
       <div class="spotlight-card">
         <p class="landing-kicker">BUILT FOR YOUR DAY</p>
         <h2>Your time belongs to you, not the waiting room.</h2>
-        <div class="spotlight-grid">
+        <div class="spotlight-grid grid-cols-1! sm:grid-cols-2! xl:grid-cols-4!">
           <div class="spotlight-item">
             <span class="spotlight-icon">⏱️</span>
             <h4>Minute-by-minute wait countdown</h4>
@@ -119,8 +119,8 @@
         <p class="landing-kicker">CUSTOMER CONVENIENCE</p>
         <h2>Everything you need for a stress-free salon visit.</h2>
       </div>
-      <div class="feature-grid">
-        <article class="feature-large">
+      <div class="feature-grid grid-cols-1! md:grid-cols-2!">
+        <article class="feature-large row-auto! md:row-span-2!">
           <span class="feature-number">01</span>
           <h3>Live queue intelligence</h3>
           <p>Real-time queue position, minute-by-minute dynamic estimates, barber assignment, and arrival alerts keep you completely in control.</p>

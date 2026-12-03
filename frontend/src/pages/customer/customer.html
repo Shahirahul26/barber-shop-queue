@@ -1,20 +1,20 @@
-<header class="topbar">
+<header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!">
       <a class="brand" href="/">GROOM<span>NIZE</span></a>
       <nav class="topbar-actions">
         <button id="show-customer-profile" type="button" class="secondary hidden">Profile</button>
       </nav>
     </header>
 
-    <section id="customer-auth" class="customer-auth-flow">
+    <section id="customer-auth" class="customer-auth-flow mx-auto w-[calc(100%-2rem)]! max-w-6xl sm:w-[calc(100%-3rem)]!">
       <!-- Customer Hero Banner matching staff-banner -->
-      <section id="customer-banner" class="staff-banner customer-banner">
+      <section id="customer-banner" class="staff-banner customer-banner w-full!">
         <p id="customer-banner-eyebrow" class="eyebrow" data-software-name>GROOMNIZE FOR CUSTOMERS</p>
         <h1 id="customer-banner-title">Skip the waiting room. Live queues & appointments.</h1>
         <p id="customer-banner-message">Follow your turn from anywhere, book preferred barbers, and get styled right on time.</p>
       </section>
 
       <!-- Centered Segmented Auth Tabs matching staff-auth-tabs-wrap -->
-      <div class="customer-auth-tabs-wrap" id="customer-auth-tabs-wrap">
+      <div class="customer-auth-tabs-wrap w-full!" id="customer-auth-tabs-wrap">
         <div class="customer-auth-tabs" role="tablist" aria-label="Customer sign in or sign up">
           <button type="button" id="auth-tab-signin" class="customer-tab-btn active" role="tab" aria-selected="true">Customer Sign In</button>
           <button type="button" id="auth-tab-signup" class="customer-tab-btn" role="tab" aria-selected="false">New Customer? Sign Up</button>
@@ -22,7 +22,7 @@
       </div>
 
       <!-- 2-Column Sign In Layout matching staff login-panel -->
-      <section id="customer-signin-panel" class="auth-layout">
+      <section id="customer-signin-panel" class="auth-layout grid-cols-1! gap-4! lg:grid-cols-2! lg:gap-6! [&>div]:min-w-0 [&>.panel]:p-5! sm:[&>.panel]:p-8!">
         <div class="panel signin-card customer-auth-card">
           <!-- Step 1: MPIN Login (for returning trusted device) -->
           <div id="customer-mpin-step" class="hidden">
@@ -179,7 +179,7 @@
       </section>
     </section>
 
-    <main id="customer-app" class="hidden">
+    <main id="customer-app" class="hidden mx-auto w-[calc(100%-2rem)]! max-w-6xl sm:w-[calc(100%-3rem)]!">
       <div id="customer-notice" class="customer-notice hidden" role="alert" aria-live="assertive"></div>
       <div id="other-shop-banner" class="other-shop-banner hidden" role="status">
         <span id="other-shop-banner-text"></span>
@@ -230,7 +230,7 @@
           <button type="button" class="filter-chip" data-gender-filter="men">💈 Men &amp; Gents</button>
           <button type="button" class="filter-chip" data-gender-filter="women">💇‍♀️ Women &amp; Ladies</button>
         </div>
-        <div id="nearby-shop-cards" class="shop-card-grid"></div>
+        <div id="nearby-shop-cards" class="shop-card-grid grid-cols-1! md:grid-cols-2! xl:grid-cols-3!"></div>
       </section>
 
       <section id="join-panel" class="panel hidden">

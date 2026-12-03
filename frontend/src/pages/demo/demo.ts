@@ -18,9 +18,7 @@ export class DemoPage extends PageView {
     super({
       bodyClass: 'antialiased selection:bg-[#e2f752] selection:text-[#091e19]',
       links: [],
-      scripts: [
-        { src: 'https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js' },
-      ],
+      scripts: [],
     });
   }
 
