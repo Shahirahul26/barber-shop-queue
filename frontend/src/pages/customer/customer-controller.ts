@@ -1997,6 +1997,5 @@ function connectRealtime() {
 }
 
 restoreCustomerSession().catch(console.error);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 
 export {};

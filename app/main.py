@@ -473,7 +473,11 @@ def manifest():
 
 @app.get("/sw.js", include_in_schema=False)
 def service_worker():
-    return FileResponse(STATIC_DIR / "sw.js", media_type="application/javascript")
+    return FileResponse(
+        STATIC_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.get("/presentation", include_in_schema=False)

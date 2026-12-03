@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, isDevMode, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, Routes } from '@angular/router';
 
@@ -19,10 +19,71 @@ const routes: Routes = [
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet],
-  template: '<router-outlet />',
+  host: {
+    '(window:beforeinstallprompt)': 'captureInstallPrompt($event)',
+    '(window:appinstalled)': 'installPrompt.set(null)',
+    '(window:online)': 'offline.set(false)',
+    '(window:offline)': 'offline.set(true)',
+  },
+  template: `
+    <div class="pwa-status">
+      @if (offline()) {
+        <p role="status">You’re offline. Live queues and bookings need a connection.</p>
+      }
+      @if (installPrompt()) {
+        <button type="button" (click)="install()">Install GroomNize</button>
+      }
+    </div>
+    <router-outlet />
+  `,
+  styles: `
+    .pwa-status {
+      position: fixed;
+      z-index: 1000;
+      right: max(1rem, env(safe-area-inset-right));
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      left: 1rem;
+      display: grid;
+      justify-items: end;
+      gap: .5rem;
+      pointer-events: none;
+    }
+    .pwa-status p, .pwa-status button {
+      margin: 0;
+      padding: .6rem .9rem;
+      border-radius: .5rem;
+      color: #fff;
+      background: #17231c;
+      font: 500 .875rem/1.4 system-ui, sans-serif;
+      pointer-events: auto;
+    }
+  `,
 })
-class App {}
+class App {
+  readonly installPrompt = signal<InstallPromptEvent | null>(null);
+  readonly offline = signal(!navigator.onLine);
+
+  captureInstallPrompt(event: Event): void {
+    event.preventDefault();
+    this.installPrompt.set(event as InstallPromptEvent);
+  }
+
+  async install(): Promise<void> {
+    const prompt = this.installPrompt();
+    this.installPrompt.set(null);
+    await prompt?.prompt().catch(console.error);
+  }
+}
+
+interface InstallPromptEvent extends Event {
+  prompt(): Promise<unknown>;
+}
 
 bootstrapApplication(App, {
   providers: [provideHttpClient(), provideRouter(routes)],
+}).then(() => {
+  if (!isDevMode() && 'serviceWorker' in navigator) {
+    return navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  }
+  return undefined;
 }).catch(console.error);

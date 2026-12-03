@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim AS frontend-build
 WORKDIR /frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 RUN npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile
-COPY frontend/angular.json frontend/tsconfig.json ./
+COPY frontend/angular.json frontend/tsconfig.json frontend/run-ng.mjs ./
 COPY frontend/src ./src
 RUN npm exec --yes --package=pnpm@11.25.0 -- pnpm run build
 
