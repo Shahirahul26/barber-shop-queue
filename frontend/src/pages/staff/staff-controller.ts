@@ -680,6 +680,7 @@ async function refreshAll() {
   if (staffRole === "barber") await loadBarberInvitations();
   renderRangeAnalytics(analytics);
   try { renderStaff(await request(`/api/shops/${shopId}/staff`)); } catch (_) {}
+  try { await loadOffersAndCampaigns(); } catch (_) {}
 }
 
 async function loadBarberInvitations() { const panel = document.querySelector("#barber-invitations-panel"), list = document.querySelector("#barber-invitations-list"); panel.classList.remove("hidden"); const items = await request("/api/my-barber/invitations"); list.innerHTML = items.length ? items.map((item) => `<article class="mini-card"><strong>${escapeHtml(item.shop_name)}</strong><span>${item.status}</span>${item.message ? `<p>${escapeHtml(item.message)}</p>` : ""}${item.status === "pending" ? `<div class="actions"><button data-invite-action="approve" data-invite-id="${item.id}">Approve</button><button data-invite-action="reject" data-invite-id="${item.id}" class="ghost">Reject</button></div>` : ""}</article>`).join("") : '<p class="muted">No shop invitations.</p>'; list.querySelectorAll("[data-invite-action]").forEach((button) => button.onclick = async () => { try { await request(`/api/barber-invitations/${button.dataset.inviteId}/action`, {method:"POST",body:JSON.stringify({action:button.dataset.inviteAction})}); message(`Invitation ${button.dataset.inviteAction}d`); await loadBarberInvitations(); } catch (reason) { error.textContent = reason.message; } }); }
@@ -891,7 +892,7 @@ let currentAccountSubTab = "services";
 let currentDashboardTarget = "queue";
 
 function activateDashboardTab(target) {
-  const managementTargets = ["services", "team", "analytics", "settings", "shop"];
+  const managementTargets = ["services", "team", "offers", "analytics", "settings", "shop"];
   const canManage = ["owner", "manager"].includes(staffRole);
 
   let targetSectionId = null;
@@ -1297,6 +1298,225 @@ setupGeoHelper({
   mapContainerId: "#shop-profile-map-container",
   mapCloseBtnId: "#shop-profile-map-close",
   mapViewId: "shop-profile-map-view"
+});
+
+let staffOffers = [], staffTemplates = [], staffCampaigns = [];
+
+function renderOfferServiceCheckboxes() {
+  const box = document.querySelector("#offer-services-checkboxes");
+  if (!box || !shop?.services) return;
+  box.innerHTML = shop.services.map((s) => `<label class="checkbox-pill"><input type="checkbox" value="${s.id}" /><span>${escapeHtml(s.name)} (₹${s.price_rupees})</span></label>`).join("");
+}
+
+function updateCampaignPreview() {
+  const offerId = Number(document.querySelector("#campaign-offer-select")?.value || 0);
+  const offer = staffOffers.find((o) => o.id === offerId) || null;
+  const subjInput = document.querySelector("#campaign-subject")?.value || "";
+  const bodyInput = document.querySelector("#campaign-body")?.value || "";
+  const discountStr = offer ? (offer.discount_type === "percent" ? `${offer.discount_value}% OFF` : `₹${offer.discount_value} OFF`) : "Special Offer";
+  const validStr = offer?.valid_until ? new Date(offer.valid_until).toLocaleDateString() : "Limited Time";
+  const bookingLink = `${window.location.origin}/customer?shop=${shopId}${offer ? `&offer=${offer.promo_code}` : ""}`;
+  const replaceVars = (str) => str
+    .replaceAll("{{customer_name}}", "Rahul")
+    .replaceAll("{{shop_name}}", shop?.name || "Our Salon")
+    .replaceAll("{{offer_title}}", offer?.title || "Special Grooming Offer")
+    .replaceAll("{{discount}}", discountStr)
+    .replaceAll("{{promo_code}}", offer?.promo_code || "FESTIVAL")
+    .replaceAll("{{valid_until}}", validStr)
+    .replaceAll("{{booking_link}}", bookingLink);
+  const prevSubj = document.querySelector("#campaign-preview-subject");
+  const prevBody = document.querySelector("#campaign-preview-body");
+  if (prevSubj) prevSubj.textContent = replaceVars(subjInput) || "Subject preview...";
+  if (prevBody) prevBody.textContent = replaceVars(bodyInput) || "Message preview...";
+}
+
+function renderStaffOffers() {
+  const list = document.querySelector("#offers-list");
+  const offerSelect = document.querySelector("#campaign-offer-select");
+  if (offerSelect) {
+    const prevVal = offerSelect.value;
+    offerSelect.innerHTML = '<option value="">No promo attached</option>' + staffOffers.filter((o) => o.is_active).map((o) => `<option value="${o.id}">${escapeHtml(o.title)} (${escapeHtml(o.promo_code)})</option>`).join("");
+    if (prevVal) offerSelect.value = prevVal;
+  }
+  if (!list) return;
+  if (!staffOffers.length) {
+    list.innerHTML = '<p class="muted">No offers created yet. Create a Diwali, Holi, Eid, or custom offer above.</p>';
+    return;
+  }
+  list.innerHTML = staffOffers.map((o) => {
+    const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
+    const maxTxt = o.max_redemptions ? `${o.redemption_count} / ${o.max_redemptions} redeemed` : `${o.redemption_count} redeemed`;
+    const statusLabel = o.is_active ? "Active" : "Paused";
+    return `<article class="mini-card">
+      <strong>${escapeHtml(o.title)}</strong>
+      <span>Code: <code>${escapeHtml(o.promo_code)}</code> · ${disc} · ${escapeHtml(o.occasion.toUpperCase())}</span>
+      <small>Valid until ${formatAppDateTime(o.valid_until)} · ${maxTxt} · ${statusLabel}</small>
+      <div class="actions">
+        <button type="button" data-use-offer="${o.id}">Broadcast</button>
+        <button type="button" data-toggle-offer="${o.id}" data-active="${o.is_active ? "1" : "0"}" class="secondary">${o.is_active ? "Pause" : "Activate"}</button>
+        <button type="button" data-delete-offer="${o.id}" class="ghost">Delete</button>
+      </div>
+    </article>`;
+  }).join("");
+  list.querySelectorAll("[data-use-offer]").forEach((btn) => btn.addEventListener("click", () => {
+    const sel = document.querySelector("#campaign-offer-select");
+    if (sel) { sel.value = btn.dataset.useOffer; updateCampaignPreview(); sel.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }));
+  list.querySelectorAll("[data-toggle-offer]").forEach((btn) => btn.addEventListener("click", async () => {
+    try {
+      const nextActive = btn.dataset.active !== "1";
+      await request(`/api/staff/shops/${shopId}/offers/${btn.dataset.toggleOffer}`, { method: "PATCH", body: JSON.stringify({ is_active: nextActive }) });
+      message(nextActive ? "Offer activated" : "Offer paused");
+      await loadOffersAndCampaigns();
+    } catch (reason) { error.textContent = reason.message; }
+  }));
+  list.querySelectorAll("[data-delete-offer]").forEach((btn) => btn.addEventListener("click", async () => {
+    try {
+      await request(`/api/staff/shops/${shopId}/offers/${btn.dataset.deleteOffer}`, { method: "DELETE" });
+      message("Offer deleted");
+      await loadOffersAndCampaigns();
+    } catch (reason) { error.textContent = reason.message; }
+  }));
+}
+
+function renderStaffTemplates() {
+  const select = document.querySelector("#campaign-template-select");
+  const list = document.querySelector("#templates-list");
+  if (select) {
+    select.innerHTML = '<option value="">-- Choose a template --</option>' + staffTemplates.map((t, idx) => `<option value="${idx}">${t.is_preset ? "[Preset] " : ""}${escapeHtml(t.name)}</option>`).join("");
+  }
+  const customOnly = staffTemplates.filter((t) => !t.is_preset);
+  if (list) {
+    list.innerHTML = customOnly.length
+      ? customOnly.map((t) => `<article class="mini-card"><strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(t.subject)}</span><small>${escapeHtml(t.occasion.toUpperCase())}</small><div class="actions"><button type="button" data-delete-tpl="${t.id}" class="ghost">Delete</button></div></article>`).join("")
+      : '<p class="muted">No saved custom templates yet. Edit a message above and click "Save as custom template".</p>';
+    list.querySelectorAll("[data-delete-tpl]").forEach((btn) => btn.addEventListener("click", async () => {
+      try {
+        await request(`/api/staff/shops/${shopId}/offer-templates/${btn.dataset.deleteTpl}`, { method: "DELETE" });
+        message("Template deleted");
+        await loadOffersAndCampaigns();
+      } catch (reason) { error.textContent = reason.message; }
+    }));
+  }
+}
+
+function renderStaffCampaigns() {
+  const list = document.querySelector("#campaigns-list");
+  if (!list) return;
+  if (!staffCampaigns.length) {
+    list.innerHTML = '<p class="muted">No broadcasts sent yet.</p>';
+    return;
+  }
+  list.innerHTML = staffCampaigns.map((c) => `<article class="mini-card">
+    <strong>${escapeHtml(c.subject)}</strong>
+    <span>Segment: ${escapeHtml(c.audience_segment)} · Channel: ${escapeHtml(c.channel.toUpperCase())}</span>
+    <small>Targeted: ${c.recipient_count} · Sent: ${c.sent_count} · Failed: ${c.failed_count} · ${formatAppDateTime(c.created_at)}</small>
+  </article>`).join("");
+}
+
+async function loadOffersAndCampaigns() {
+  if (!shopId || !["owner", "manager"].includes(staffRole)) return;
+  renderOfferServiceCheckboxes();
+  const [offers, templates, campaigns] = await Promise.all([
+    request(`/api/staff/shops/${shopId}/offers`),
+    request(`/api/staff/shops/${shopId}/offer-templates`),
+    request(`/api/staff/shops/${shopId}/campaigns`),
+  ]);
+  staffOffers = offers || [];
+  staffTemplates = templates || [];
+  staffCampaigns = campaigns || [];
+  renderStaffOffers();
+  renderStaffTemplates();
+  renderStaffCampaigns();
+  updateCampaignPreview();
+}
+
+document.querySelector("#offer-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const selectedServiceIds = Array.from(document.querySelectorAll("#offer-services-checkboxes input:checked")).map((el) => Number(el.value));
+    const validUntilVal = document.querySelector("#offer-valid-until").value;
+    const maxRedVal = document.querySelector("#offer-max-redemptions").value;
+    await request(`/api/staff/shops/${shopId}/offers`, {
+      method: "POST",
+      body: JSON.stringify({
+        title: document.querySelector("#offer-title").value.trim(),
+        occasion: document.querySelector("#offer-occasion").value,
+        discount_type: document.querySelector("#offer-discount-type").value,
+        discount_value: Number(document.querySelector("#offer-discount-value").value),
+        promo_code: document.querySelector("#offer-promo-code").value.trim().toUpperCase(),
+        valid_until: new Date(validUntilVal).toISOString(),
+        max_redemptions: maxRedVal ? Number(maxRedVal) : null,
+        description: document.querySelector("#offer-description").value.trim() || null,
+        service_ids: selectedServiceIds.length ? selectedServiceIds : null,
+      }),
+    });
+    event.target.reset();
+    message("Festival offer created");
+    await loadOffersAndCampaigns();
+  } catch (reason) { error.textContent = reason.message; }
+});
+
+document.querySelector("#campaign-template-select")?.addEventListener("change", (event) => {
+  const idx = event.target.value;
+  if (idx === "") return;
+  const tpl = staffTemplates[Number(idx)];
+  if (!tpl) return;
+  document.querySelector("#campaign-subject").value = tpl.subject;
+  document.querySelector("#campaign-body").value = tpl.body_template;
+  updateCampaignPreview();
+});
+
+["#campaign-offer-select", "#campaign-subject", "#campaign-body"].forEach((sel) => {
+  document.querySelector(sel)?.addEventListener("input", updateCampaignPreview);
+  document.querySelector(sel)?.addEventListener("change", updateCampaignPreview);
+});
+
+document.querySelectorAll("[data-placeholder]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const bodyEl = document.querySelector("#campaign-body");
+    if (!bodyEl) return;
+    bodyEl.value += (bodyEl.value && !bodyEl.value.endsWith(" ") ? " " : "") + `{{${btn.dataset.placeholder}}}`;
+    updateCampaignPreview();
+  });
+});
+
+document.querySelector("#save-template-btn")?.addEventListener("click", async () => {
+  const subject = document.querySelector("#campaign-subject").value.trim();
+  const body_template = document.querySelector("#campaign-body").value.trim();
+  if (!subject || !body_template) { error.textContent = "Enter subject and message template first"; return; }
+  const name = window.prompt("Name for this custom template (e.g. My Diwali VIP Offer):");
+  if (!name || name.trim().length < 2) return;
+  try {
+    await request(`/api/staff/shops/${shopId}/offer-templates`, {
+      method: "POST",
+      body: JSON.stringify({ name: name.trim(), occasion: "custom", subject, body_template }),
+    });
+    message("Custom template saved");
+    await loadOffersAndCampaigns();
+  } catch (reason) { error.textContent = reason.message; }
+});
+
+document.querySelector("#campaign-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const offerIdVal = document.querySelector("#campaign-offer-select").value;
+    const tplIdx = document.querySelector("#campaign-template-select").value;
+    const tplObj = tplIdx !== "" ? staffTemplates[Number(tplIdx)] : null;
+    const res = await request(`/api/staff/shops/${shopId}/campaigns/broadcast`, {
+      method: "POST",
+      body: JSON.stringify({
+        offer_id: offerIdVal ? Number(offerIdVal) : null,
+        template_id: tplObj?.id || null,
+        subject: document.querySelector("#campaign-subject").value.trim(),
+        body_template: document.querySelector("#campaign-body").value.trim(),
+        audience_segment: document.querySelector("#campaign-audience").value,
+        channel: document.querySelector("#campaign-channel").value,
+      }),
+    });
+    message(`Broadcast complete: ${res.sent_count} sent, ${res.failed_count} failed (out of ${res.recipient_count} past customers)`);
+    await loadOffersAndCampaigns();
+  } catch (reason) { error.textContent = reason.message; }
 });
 
 export {};

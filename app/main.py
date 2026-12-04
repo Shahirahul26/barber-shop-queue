@@ -28,16 +28,16 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from .config import settings, validate_production_settings
-from .email_service import get_last_smtp_status, send_customer_otp_email, send_password_reset_email, smtp_is_configured, test_smtp_connection
+from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, smtp_is_configured, test_smtp_connection
 from .sms_service import send_customer_otp_sms, sms_is_configured
 from .database import Base, SessionLocal, engine, get_db
-from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, Shop, ShopBarberMembership, StaffUser, TrustedDeviceSession
-from .notifications import notify_queue_milestones
+from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, Shop, ShopBarberMembership, StaffUser, TrustedDeviceSession
+from .notifications import notify_queue_milestones, send_offer_push_notifications
 from .queue_service import active_queue, estimated_waits, queue_view
 from .realtime import manager
 from .schemas import (
-    AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest,
-    AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
+    AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest,
+    AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
     PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServiceUpdate, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
     StaffProfileUpdate, StaffStatusUpdate, TokenOut,
@@ -187,6 +187,8 @@ def appointment_view(item: Appointment) -> dict:
         "service_name": item.service_names or (item.service.name if item.service else "Service"),
         "total_duration_minutes": item.total_duration_minutes or (item.service.duration_minutes if item.service else 30),
         "total_price_rupees": item.total_price_rupees if item.total_price_rupees is not None else (item.service.price_rupees if item.service else 0),
+        "promo_code": item.promo_code,
+        "discount_rupees": item.discount_rupees or 0,
         "barber_name": item.barber.name if item.barber else None,
         "scheduled_at": item.scheduled_at,
         "status": item.status,
@@ -1382,6 +1384,51 @@ def get_queue(shop_id: int, staff: StaffUser = Depends(current_staff), db: Sessi
     return [queue_view(db, entry) for entry in entries]
 
 
+def _ensure_utc(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+
+def _apply_shop_promo(
+    db: Session,
+    shop_id: int,
+    promo_code: str | None,
+    service_ids: list[int],
+    total_price: int | None,
+    increment: bool = False,
+) -> tuple[Offer | None, str | None, int, int | None]:
+    if not promo_code or not promo_code.strip():
+        return None, None, 0, total_price
+    code = promo_code.strip().upper()
+    offer = db.scalar(select(Offer).where(Offer.shop_id == shop_id, Offer.promo_code == code))
+    if offer is None or not offer.is_active:
+        raise HTTPException(status_code=404, detail=f"Promo code '{code}' is invalid or inactive for this shop")
+    now = datetime.now(timezone.utc)
+    valid_from = _ensure_utc(offer.valid_from)
+    valid_until = _ensure_utc(offer.valid_until)
+    if valid_from and now < valid_from:
+        raise HTTPException(status_code=400, detail=f"Promo code '{code}' is not active yet")
+    if valid_until and now > valid_until:
+        raise HTTPException(status_code=400, detail=f"Promo code '{code}' has expired")
+    if offer.max_redemptions is not None and offer.redemption_count >= offer.max_redemptions:
+        raise HTTPException(status_code=409, detail=f"Promo code '{code}' has reached its maximum redemptions")
+    if offer.service_ids and service_ids:
+        allowed = set(offer.service_ids)
+        if not any(sid in allowed for sid in service_ids):
+            raise HTTPException(status_code=400, detail=f"Promo code '{code}' does not apply to the selected service(s)")
+    base_price = total_price or 0
+    if offer.discount_type == "percent":
+        discount = round(base_price * offer.discount_value / 100)
+    else:
+        discount = offer.discount_value
+    discount = max(0, min(discount, base_price))
+    final_price = max(0, base_price - discount) if total_price is not None else None
+    if increment:
+        offer.redemption_count += 1
+    return offer, code, discount, final_price
+
+
 @app.post("/api/shops/{shop_id}/queue", response_model=QueueEntryOut, status_code=201)
 async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Session = Depends(get_db)):
     # Serialize joins for this shop so two simultaneous requests cannot receive
@@ -1398,6 +1445,9 @@ async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Ses
         raise HTTPException(status_code=409, detail="This shop has temporarily paused new queue entries")
     total_duration = sum(s.duration_minutes for s in services) if services else (service.duration_minutes if service else None)
     total_price = sum(s.price_rupees for s in services) if services else (service.price_rupees if service else None)
+    _, applied_promo, discount_rupees, total_price = _apply_shop_promo(
+        db, shop_id, payload.promo_code, service_ids, total_price, increment=True
+    )
     service_names = ", ".join(s.name for s in services) if services else None
     barber = db.get(Barber, payload.barber_id) if payload.barber_id else None
     if barber and (barber.shop_id != shop_id or not barber.is_active):
@@ -1472,7 +1522,7 @@ async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Ses
         ) or 0
         if daily_join_count >= 3:
             raise HTTPException(status_code=409, detail="You already have three non-completed live-queue joins today. Complete an active service or try again tomorrow before joining another queue with the same customer account, phone number, or email address.")
-    entry = QueueEntry(shop_id=shop_id, customer_id=customer.id if customer else None, service_id=service.id if service else None, service_ids=service_ids, service_names=service_names, total_duration_minutes=total_duration, total_price_rupees=total_price, barber_id=barber.id if barber else None, barber_profile_id=barber.barber_profile_id if barber else None, customer_name=payload.customer_name.strip(), phone=payload.phone, email=str(payload.email).lower() if payload.email else None, source=payload.source, queue_day=queue_day, daily_token_number=next_token_number)
+    entry = QueueEntry(shop_id=shop_id, customer_id=customer.id if customer else None, service_id=service.id if service else None, service_ids=service_ids, service_names=service_names, total_duration_minutes=total_duration, total_price_rupees=total_price, promo_code=applied_promo, discount_rupees=discount_rupees, barber_id=barber.id if barber else None, barber_profile_id=barber.barber_profile_id if barber else None, customer_name=payload.customer_name.strip(), phone=payload.phone, email=str(payload.email).lower() if payload.email else None, source=payload.source, queue_day=queue_day, daily_token_number=next_token_number)
     db.add(entry)
     db.commit()
     db.refresh(entry)
@@ -1929,6 +1979,10 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         raise HTTPException(status_code=400, detail="Appointments are not enabled for this shop")
     total_duration = sum(item.duration_minutes for item in services)
     total_price = sum(item.price_rupees for item in services)
+    _, applied_promo, discount_rupees, final_price = _apply_shop_promo(
+        db, shop_id, payload.promo_code, service_ids, total_price, increment=True
+    )
+    total_price = final_price if final_price is not None else total_price
     service_names = ", ".join(item.name for item in services)
     if payload.scheduled_at.tzinfo is None or payload.scheduled_at <= datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="Appointment must be in the future")
@@ -2012,6 +2066,8 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         service_names=service_names,
         total_duration_minutes=total_duration,
         total_price_rupees=total_price,
+        promo_code=applied_promo,
+        discount_rupees=discount_rupees,
         barber_id=barber.id if barber else None,
         barber_profile_id=barber.barber_profile_id if barber else None,
         customer_name=booked_name,
@@ -2040,6 +2096,8 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
             service_names=item.service_names,
             total_duration_minutes=item.total_duration_minutes,
             total_price_rupees=item.total_price_rupees,
+            promo_code=item.promo_code,
+            discount_rupees=item.discount_rupees,
             barber_id=item.barber_id,
             barber_profile_id=item.barber_profile_id,
             customer_name=item.customer_name,
@@ -2259,6 +2317,400 @@ async def shop_socket(websocket: WebSocket, shop_id: int):
         manager.disconnect(shop_id, websocket)
 
 
+_PRESET_OFFER_TEMPLATES = [
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Diwali Festive Glow",
+        "occasion": "diwali",
+        "subject": "Happy Diwali from {{shop_name}}! Enjoy {{discount}} off",
+        "body_template": "Hi {{customer_name}},\n\nWishing you a bright and joyful Diwali! Celebrate the festive season with {{offer_title}} ({{discount}} off) at {{shop_name}}.\n\nUse promo code {{promo_code}} before {{valid_until}} when you book your next grooming session.\n\nSee you soon!",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Holi Colour & Care Special",
+        "occasion": "holi",
+        "subject": "Holi Special at {{shop_name}}: {{discount}} OFF",
+        "body_template": "Hi {{customer_name}},\n\nGet festival-ready or refresh after Holi with {{offer_title}} at {{shop_name}}! Enjoy {{discount}} off using code {{promo_code}} (valid until {{valid_until}}).\n\nBook your slot online and skip the wait!",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Eid Mubarak Grooming Offer",
+        "occasion": "eid",
+        "subject": "Eid Mubarak from {{shop_name}} — {{discount}} Off",
+        "body_template": "Hi {{customer_name}},\n\nEid Mubarak! Look your sharpest this Eid with {{offer_title}} at {{shop_name}}.\n\nApply promo code {{promo_code}} for {{discount}} off until {{valid_until}}.",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Wedding Season Grooming",
+        "occasion": "wedding",
+        "subject": "Wedding Season Look at {{shop_name}} — {{discount}} Off",
+        "body_template": "Hi {{customer_name}},\n\nHave a wedding coming up? Book {{offer_title}} at {{shop_name}} and get {{discount}} off with code {{promo_code}} (valid till {{valid_until}}).",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "We Miss You (Win-Back)",
+        "occasion": "custom",
+        "subject": "We miss you at {{shop_name}}! Here is {{discount}} off",
+        "body_template": "Hi {{customer_name}},\n\nIt has been a while since your last visit to {{shop_name}}. Come back and enjoy {{offer_title}} ({{discount}} off) with code {{promo_code}} before {{valid_until}}!",
+        "is_preset": True,
+    },
+]
+
+
+def _render_campaign_text(
+    template_str: str,
+    customer_name: str,
+    shop_name: str,
+    offer: Offer | None,
+    booking_url: str,
+) -> str:
+    discount_str = (
+        f"{offer.discount_value}% OFF" if offer and offer.discount_type == "percent"
+        else f"Rs.{offer.discount_value} OFF" if offer
+        else "Special Offer"
+    )
+    valid_str = offer.valid_until.strftime("%d %b %Y") if offer and offer.valid_until else "Limited Time"
+    replacements = {
+        "{{customer_name}}": customer_name or "Valued Customer",
+        "{{shop_name}}": shop_name,
+        "{{offer_title}}": offer.title if offer else "Special Grooming Offer",
+        "{{discount}}": discount_str,
+        "{{promo_code}}": offer.promo_code if offer else "",
+        "{{valid_until}}": valid_str,
+        "{{booking_link}}": booking_url,
+    }
+    rendered = template_str
+    for key, val in replacements.items():
+        rendered = rendered.replace(key, val)
+    return rendered
+
+
+@app.get("/api/shops/{shop_id}/offers", response_model=list[OfferOut])
+def list_public_offers(shop_id: int, db: Session = Depends(get_db)):
+    now = datetime.now(timezone.utc)
+    offers = list(db.scalars(
+        select(Offer).where(Offer.shop_id == shop_id, Offer.is_active.is_(True)).order_by(Offer.valid_until.asc())
+    ).all())
+    active = []
+    for o in offers:
+        vf = _ensure_utc(o.valid_from)
+        vu = _ensure_utc(o.valid_until)
+        if vf and now < vf:
+            continue
+        if vu and now > vu:
+            continue
+        if o.max_redemptions is not None and o.redemption_count >= o.max_redemptions:
+            continue
+        active.append(o)
+    return active
+
+
+@app.get("/api/shops/{shop_id}/offers/validate", response_model=PromoValidateOut)
+def validate_promo_code(
+    shop_id: int,
+    code: str = Query(min_length=1, max_length=30),
+    service_ids: list[int] = Query(default=[]),
+    db: Session = Depends(get_db),
+):
+    services = list(db.scalars(
+        select(Service).where(Service.id.in_(service_ids), Service.shop_id == shop_id, Service.is_active.is_(True))
+    ).all()) if service_ids else []
+    base_price = sum(s.price_rupees for s in services) if services else 0
+    offer, norm_code, discount, final_price = _apply_shop_promo(
+        db, shop_id, code, service_ids, base_price, increment=False
+    )
+    assert offer is not None and norm_code is not None
+    return PromoValidateOut(
+        valid=True,
+        promo_code=norm_code,
+        offer_id=offer.id,
+        title=offer.title,
+        discount_type=offer.discount_type,
+        discount_value=offer.discount_value,
+        original_price_rupees=base_price,
+        discount_rupees=discount,
+        final_price_rupees=final_price if final_price is not None else 0,
+    )
+
+
+@app.get("/api/staff/shops/{shop_id}/offers", response_model=list[OfferOut])
+def list_staff_offers(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    return list(db.scalars(select(Offer).where(Offer.shop_id == shop_id).order_by(Offer.created_at.desc())).all())
+
+
+@app.post("/api/staff/shops/{shop_id}/offers", response_model=OfferOut, status_code=201)
+def create_staff_offer(
+    shop_id: int,
+    payload: OfferCreate,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    code = payload.promo_code.strip().upper()
+    if payload.discount_type == "percent" and payload.discount_value > 100:
+        raise HTTPException(status_code=400, detail="Percentage discount cannot exceed 100%")
+    existing = db.scalar(select(Offer).where(Offer.shop_id == shop_id, Offer.promo_code == code))
+    if existing:
+        raise HTTPException(status_code=409, detail=f"Promo code '{code}' already exists for this shop")
+    valid_from = _ensure_utc(payload.valid_from) or datetime.now(timezone.utc)
+    valid_until = _ensure_utc(payload.valid_until)
+    if valid_until and valid_until <= valid_from:
+        raise HTTPException(status_code=400, detail="valid_until must be after valid_from")
+    offer = Offer(
+        shop_id=shop_id,
+        title=payload.title.strip(),
+        occasion=payload.occasion,
+        description=payload.description.strip() if payload.description else None,
+        discount_type=payload.discount_type,
+        discount_value=payload.discount_value,
+        promo_code=code,
+        service_ids=payload.service_ids or None,
+        valid_from=valid_from,
+        valid_until=valid_until,
+        max_redemptions=payload.max_redemptions,
+        is_active=True,
+    )
+    db.add(offer)
+    db.commit()
+    db.refresh(offer)
+    return offer
+
+
+@app.patch("/api/staff/shops/{shop_id}/offers/{offer_id}", response_model=OfferOut)
+def update_staff_offer(
+    shop_id: int,
+    offer_id: int,
+    payload: OfferUpdate,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    offer = db.scalar(select(Offer).where(Offer.id == offer_id, Offer.shop_id == shop_id))
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    if payload.is_active is not None:
+        offer.is_active = payload.is_active
+    if payload.title is not None:
+        offer.title = payload.title.strip()
+    if payload.valid_until is not None:
+        offer.valid_until = _ensure_utc(payload.valid_until)
+    if payload.max_redemptions is not None:
+        offer.max_redemptions = payload.max_redemptions
+    db.commit()
+    db.refresh(offer)
+    return offer
+
+
+@app.delete("/api/staff/shops/{shop_id}/offers/{offer_id}", status_code=204)
+def delete_staff_offer(
+    shop_id: int,
+    offer_id: int,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    offer = db.scalar(select(Offer).where(Offer.id == offer_id, Offer.shop_id == shop_id))
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    db.delete(offer)
+    db.commit()
+
+
+@app.get("/api/staff/shops/{shop_id}/offer-templates", response_model=list[OfferTemplateOut])
+def list_offer_templates(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    custom = list(db.scalars(
+        select(OfferTemplate).where(OfferTemplate.shop_id == shop_id).order_by(OfferTemplate.created_at.desc())
+    ).all())
+    out = [
+        OfferTemplateOut(
+            id=t.id, shop_id=t.shop_id, name=t.name, occasion=t.occasion,
+            subject=t.subject, body_template=t.body_template, is_preset=False,
+        )
+        for t in custom
+    ]
+    out.extend(OfferTemplateOut(**preset) for preset in _PRESET_OFFER_TEMPLATES)
+    return out
+
+
+@app.post("/api/staff/shops/{shop_id}/offer-templates", response_model=OfferTemplateOut, status_code=201)
+def create_offer_template(
+    shop_id: int,
+    payload: OfferTemplateCreate,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    tpl = OfferTemplate(
+        shop_id=shop_id,
+        name=payload.name.strip(),
+        occasion=payload.occasion,
+        subject=payload.subject.strip(),
+        body_template=payload.body_template.strip(),
+    )
+    db.add(tpl)
+    db.commit()
+    db.refresh(tpl)
+    return OfferTemplateOut(
+        id=tpl.id, shop_id=tpl.shop_id, name=tpl.name, occasion=tpl.occasion,
+        subject=tpl.subject, body_template=tpl.body_template, is_preset=False,
+    )
+
+
+@app.delete("/api/staff/shops/{shop_id}/offer-templates/{template_id}", status_code=204)
+def delete_offer_template(
+    shop_id: int,
+    template_id: int,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    tpl = db.scalar(select(OfferTemplate).where(OfferTemplate.id == template_id, OfferTemplate.shop_id == shop_id))
+    if tpl is None:
+        raise HTTPException(status_code=404, detail="Template not found")
+    db.delete(tpl)
+    db.commit()
+
+
+@app.get("/api/staff/shops/{shop_id}/campaigns", response_model=list[CampaignOut])
+def list_campaigns(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    return list(db.scalars(
+        select(OfferCampaign).where(OfferCampaign.shop_id == shop_id).order_by(OfferCampaign.created_at.desc())
+    ).all())
+
+
+@app.post("/api/staff/shops/{shop_id}/campaigns/broadcast", response_model=CampaignOut, status_code=201)
+def broadcast_offer_campaign(
+    shop_id: int,
+    payload: CampaignBroadcastCreate,
+    request: Request,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    shop = db.get(Shop, shop_id)
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+
+    offer = db.scalar(select(Offer).where(Offer.id == payload.offer_id, Offer.shop_id == shop_id)) if payload.offer_id else None
+    if payload.offer_id and offer is None:
+        raise HTTPException(status_code=404, detail="Selected offer not found")
+
+    now = datetime.now(timezone.utc)
+    cutoff_90 = now - timedelta(days=90)
+    cutoff_30 = now - timedelta(days=30)
+
+    # Gather past customers of this shop with their latest visit timestamp
+    q_entries = list(db.scalars(
+        select(QueueEntry).options(selectinload(QueueEntry.push_subscriptions)).where(QueueEntry.shop_id == shop_id)
+    ).all())
+    appts = list(db.scalars(select(Appointment).where(Appointment.shop_id == shop_id)).all())
+
+    customer_ids = {e.customer_id for e in q_entries if e.customer_id} | {a.customer_id for a in appts if a.customer_id}
+    users_by_id = {
+        u.id: u for u in db.scalars(select(CustomerUser).where(CustomerUser.id.in_(customer_ids))).all()
+    } if customer_ids else {}
+
+    contacts: dict[str, dict] = {}
+    for e in q_entries:
+        u = users_by_id.get(e.customer_id) if e.customer_id else None
+        email = (u.email if u and u.email else e.email)
+        key = f"cid:{e.customer_id}" if e.customer_id else (f"email:{email.lower()}" if email else f"phone:{e.phone or e.id}")
+        visit_at = _ensure_utc(e.completed_at or e.joined_at) or now
+        rec = contacts.setdefault(key, {"name": e.customer_name, "email": email, "last_visit": visit_at, "push_subs": []})
+        if visit_at > rec["last_visit"]:
+            rec["last_visit"] = visit_at
+        if email and not rec["email"]:
+            rec["email"] = email
+        rec["push_subs"].extend(e.push_subscriptions or [])
+
+    for a in appts:
+        u = users_by_id.get(a.customer_id) if a.customer_id else None
+        email = u.email if u and u.email else None
+        key = f"cid:{a.customer_id}" if a.customer_id else (f"email:{email.lower()}" if email else f"phone:{a.phone or a.id}")
+        visit_at = _ensure_utc(a.scheduled_at or a.created_at) or now
+        rec = contacts.setdefault(key, {"name": a.customer_name, "email": email, "last_visit": visit_at, "push_subs": []})
+        if visit_at > rec["last_visit"]:
+            rec["last_visit"] = visit_at
+        if email and not rec["email"]:
+            rec["email"] = email
+
+    # Segment filtering
+    targeted: list[dict] = []
+    for rec in contacts.values():
+        if payload.audience_segment == "recent_90d" and rec["last_visit"] < cutoff_90:
+            continue
+        if payload.audience_segment == "inactive_30d" and rec["last_visit"] >= cutoff_30:
+            continue
+        targeted.append(rec)
+
+    base_url = str(request.base_url).rstrip("/")
+    booking_url = f"{base_url}/customer?shop={shop_id}" + (f"&offer={offer.promo_code}" if offer else "")
+
+    sent_count = 0
+    failed_count = 0
+    seen_emails: set[str] = set()
+    push_subs: list[PushSubscription] = []
+
+    for rec in targeted:
+        if payload.channel in ("email", "both") and rec["email"]:
+            em = rec["email"].strip().lower()
+            if em not in seen_emails:
+                seen_emails.add(em)
+                subj = _render_campaign_text(payload.subject, rec["name"], shop.name, offer, booking_url)
+                body = _render_campaign_text(payload.body_template, rec["name"], shop.name, offer, booking_url)
+                if send_offer_campaign_email(em, shop.name, subj, body, booking_url, offer.promo_code if offer else None):
+                    sent_count += 1
+                else:
+                    failed_count += 1
+        if payload.channel in ("push", "both") and rec["push_subs"]:
+            push_subs.extend(rec["push_subs"])
+
+    if payload.channel in ("push", "both") and push_subs:
+        push_subj = _render_campaign_text(payload.subject, "Customer", shop.name, offer, booking_url)
+        push_body = _render_campaign_text(payload.body_template, "Customer", shop.name, offer, booking_url)
+        p_sent, p_fail = send_offer_push_notifications(db, push_subs, push_subj, push_body[:180], booking_url)
+        sent_count += p_sent
+        failed_count += p_fail
+
+    sample_subj = _render_campaign_text(payload.subject, "Customer", shop.name, offer, booking_url)
+    sample_body = _render_campaign_text(payload.body_template, "Customer", shop.name, offer, booking_url)
+    campaign = OfferCampaign(
+        shop_id=shop_id,
+        offer_id=offer.id if offer else None,
+        template_id=payload.template_id,
+        subject=sample_subj,
+        body_rendered=sample_body,
+        audience_segment=payload.audience_segment,
+        channel=payload.channel,
+        recipient_count=len(targeted),
+        sent_count=sent_count,
+        failed_count=failed_count,
+        created_by_id=staff.id,
+    )
+    db.add(campaign)
+    db.commit()
+    db.refresh(campaign)
+    return campaign
+
+
 @app.websocket("/ws/staff/{shop_id}")
 async def staff_socket(websocket: WebSocket, shop_id: int, token: str):
     try:
@@ -2275,3 +2727,397 @@ async def staff_socket(websocket: WebSocket, shop_id: int, token: str):
             await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(shop_id, websocket)
+
+
+_PRESET_OFFER_TEMPLATES = [
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Diwali Festive Glow",
+        "occasion": "diwali",
+        "subject": "Happy Diwali from {{shop_name}}! Enjoy {{discount}} off",
+        "body_template": "Hi {{customer_name}},\n\nWishing you a bright and joyful Diwali! Celebrate the festive season with {{offer_title}} ({{discount}} off) at {{shop_name}}.\n\nUse promo code {{promo_code}} before {{valid_until}} when you book your next grooming session.\n\nSee you soon!",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Holi Colour & Care Special",
+        "occasion": "holi",
+        "subject": "Holi Special at {{shop_name}}: {{discount}} OFF",
+        "body_template": "Hi {{customer_name}},\n\nGet festival-ready or refresh after Holi with {{offer_title}} at {{shop_name}}! Enjoy {{discount}} off using code {{promo_code}} (valid until {{valid_until}}).\n\nBook your slot online and skip the wait!",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Eid Mubarak Grooming Offer",
+        "occasion": "eid",
+        "subject": "Eid Mubarak from {{shop_name}} — {{discount}} Off",
+        "body_template": "Hi {{customer_name}},\n\nEid Mubarak! Look your sharpest this Eid with {{offer_title}} at {{shop_name}}.\n\nApply promo code {{promo_code}} for {{discount}} off until {{valid_until}}.",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "Wedding Season Grooming",
+        "occasion": "wedding",
+        "subject": "Wedding Season Look at {{shop_name}} — {{discount}} Off",
+        "body_template": "Hi {{customer_name}},\n\nHave a wedding coming up? Book {{offer_title}} at {{shop_name}} and get {{discount}} off with code {{promo_code}} (valid till {{valid_until}}).",
+        "is_preset": True,
+    },
+    {
+        "id": None,
+        "shop_id": None,
+        "name": "We Miss You (Win-Back)",
+        "occasion": "custom",
+        "subject": "We miss you at {{shop_name}}! Here is {{discount}} off",
+        "body_template": "Hi {{customer_name}},\n\nIt has been a while since your last visit to {{shop_name}}. Come back and enjoy {{offer_title}} ({{discount}} off) with code {{promo_code}} before {{valid_until}}!",
+        "is_preset": True,
+    },
+]
+
+
+def _render_campaign_text(
+    template_str: str,
+    customer_name: str,
+    shop_name: str,
+    offer: Offer | None,
+    booking_url: str,
+) -> str:
+    discount_str = (
+        f"{offer.discount_value}% OFF" if offer and offer.discount_type == "percent"
+        else f"Rs.{offer.discount_value} OFF" if offer
+        else "Special Offer"
+    )
+    valid_str = offer.valid_until.strftime("%d %b %Y") if offer and offer.valid_until else "Limited Time"
+    replacements = {
+        "{{customer_name}}": customer_name or "Valued Customer",
+        "{{shop_name}}": shop_name,
+        "{{offer_title}}": offer.title if offer else "Special Grooming Offer",
+        "{{discount}}": discount_str,
+        "{{promo_code}}": offer.promo_code if offer else "",
+        "{{valid_until}}": valid_str,
+        "{{booking_link}}": booking_url,
+    }
+    rendered = template_str
+    for key, val in replacements.items():
+        rendered = rendered.replace(key, val)
+    return rendered
+
+
+@app.get("/api/shops/{shop_id}/offers", response_model=list[OfferOut])
+def list_public_offers(shop_id: int, db: Session = Depends(get_db)):
+    now = datetime.now(timezone.utc)
+    offers = list(db.scalars(
+        select(Offer).where(Offer.shop_id == shop_id, Offer.is_active.is_(True)).order_by(Offer.valid_until.asc())
+    ).all())
+    active = []
+    for o in offers:
+        vf = _ensure_utc(o.valid_from)
+        vu = _ensure_utc(o.valid_until)
+        if vf and now < vf:
+            continue
+        if vu and now > vu:
+            continue
+        if o.max_redemptions is not None and o.redemption_count >= o.max_redemptions:
+            continue
+        active.append(o)
+    return active
+
+
+@app.get("/api/shops/{shop_id}/offers/validate", response_model=PromoValidateOut)
+def validate_promo_code(
+    shop_id: int,
+    code: str = Query(min_length=1, max_length=30),
+    service_ids: list[int] = Query(default=[]),
+    db: Session = Depends(get_db),
+):
+    services = list(db.scalars(
+        select(Service).where(Service.id.in_(service_ids), Service.shop_id == shop_id, Service.is_active.is_(True))
+    ).all()) if service_ids else []
+    base_price = sum(s.price_rupees for s in services) if services else 0
+    offer, norm_code, discount, final_price = _apply_shop_promo(
+        db, shop_id, code, service_ids, base_price, increment=False
+    )
+    assert offer is not None and norm_code is not None
+    return PromoValidateOut(
+        valid=True,
+        promo_code=norm_code,
+        offer_id=offer.id,
+        title=offer.title,
+        discount_type=offer.discount_type,
+        discount_value=offer.discount_value,
+        original_price_rupees=base_price,
+        discount_rupees=discount,
+        final_price_rupees=final_price if final_price is not None else 0,
+    )
+
+
+@app.get("/api/staff/shops/{shop_id}/offers", response_model=list[OfferOut])
+def list_staff_offers(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    return list(db.scalars(select(Offer).where(Offer.shop_id == shop_id).order_by(Offer.created_at.desc())).all())
+
+
+@app.post("/api/staff/shops/{shop_id}/offers", response_model=OfferOut, status_code=201)
+def create_staff_offer(
+    shop_id: int,
+    payload: OfferCreate,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    code = payload.promo_code.strip().upper()
+    if payload.discount_type == "percent" and payload.discount_value > 100:
+        raise HTTPException(status_code=400, detail="Percentage discount cannot exceed 100%")
+    existing = db.scalar(select(Offer).where(Offer.shop_id == shop_id, Offer.promo_code == code))
+    if existing:
+        raise HTTPException(status_code=409, detail=f"Promo code '{code}' already exists for this shop")
+    valid_from = _ensure_utc(payload.valid_from) or datetime.now(timezone.utc)
+    valid_until = _ensure_utc(payload.valid_until)
+    if valid_until and valid_until <= valid_from:
+        raise HTTPException(status_code=400, detail="valid_until must be after valid_from")
+    offer = Offer(
+        shop_id=shop_id,
+        title=payload.title.strip(),
+        occasion=payload.occasion,
+        description=payload.description.strip() if payload.description else None,
+        discount_type=payload.discount_type,
+        discount_value=payload.discount_value,
+        promo_code=code,
+        service_ids=payload.service_ids or None,
+        valid_from=valid_from,
+        valid_until=valid_until,
+        max_redemptions=payload.max_redemptions,
+        is_active=True,
+    )
+    db.add(offer)
+    db.commit()
+    db.refresh(offer)
+    return offer
+
+
+@app.patch("/api/staff/shops/{shop_id}/offers/{offer_id}", response_model=OfferOut)
+def update_staff_offer(
+    shop_id: int,
+    offer_id: int,
+    payload: OfferUpdate,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    offer = db.scalar(select(Offer).where(Offer.id == offer_id, Offer.shop_id == shop_id))
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    if payload.is_active is not None:
+        offer.is_active = payload.is_active
+    if payload.title is not None:
+        offer.title = payload.title.strip()
+    if payload.valid_until is not None:
+        offer.valid_until = _ensure_utc(payload.valid_until)
+    if payload.max_redemptions is not None:
+        offer.max_redemptions = payload.max_redemptions
+    db.commit()
+    db.refresh(offer)
+    return offer
+
+
+@app.delete("/api/staff/shops/{shop_id}/offers/{offer_id}", status_code=204)
+def delete_staff_offer(
+    shop_id: int,
+    offer_id: int,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    offer = db.scalar(select(Offer).where(Offer.id == offer_id, Offer.shop_id == shop_id))
+    if offer is None:
+        raise HTTPException(status_code=404, detail="Offer not found")
+    db.delete(offer)
+    db.commit()
+
+
+@app.get("/api/staff/shops/{shop_id}/offer-templates", response_model=list[OfferTemplateOut])
+def list_offer_templates(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    custom = list(db.scalars(
+        select(OfferTemplate).where(OfferTemplate.shop_id == shop_id).order_by(OfferTemplate.created_at.desc())
+    ).all())
+    out = [
+        OfferTemplateOut(
+            id=t.id, shop_id=t.shop_id, name=t.name, occasion=t.occasion,
+            subject=t.subject, body_template=t.body_template, is_preset=False,
+        )
+        for t in custom
+    ]
+    out.extend(OfferTemplateOut(**preset) for preset in _PRESET_OFFER_TEMPLATES)
+    return out
+
+
+@app.post("/api/staff/shops/{shop_id}/offer-templates", response_model=OfferTemplateOut, status_code=201)
+def create_offer_template(
+    shop_id: int,
+    payload: OfferTemplateCreate,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    tpl = OfferTemplate(
+        shop_id=shop_id,
+        name=payload.name.strip(),
+        occasion=payload.occasion,
+        subject=payload.subject.strip(),
+        body_template=payload.body_template.strip(),
+    )
+    db.add(tpl)
+    db.commit()
+    db.refresh(tpl)
+    return OfferTemplateOut(
+        id=tpl.id, shop_id=tpl.shop_id, name=tpl.name, occasion=tpl.occasion,
+        subject=tpl.subject, body_template=tpl.body_template, is_preset=False,
+    )
+
+
+@app.delete("/api/staff/shops/{shop_id}/offer-templates/{template_id}", status_code=204)
+def delete_offer_template(
+    shop_id: int,
+    template_id: int,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    tpl = db.scalar(select(OfferTemplate).where(OfferTemplate.id == template_id, OfferTemplate.shop_id == shop_id))
+    if tpl is None:
+        raise HTTPException(status_code=404, detail="Template not found")
+    db.delete(tpl)
+    db.commit()
+
+
+@app.get("/api/staff/shops/{shop_id}/campaigns", response_model=list[CampaignOut])
+def list_campaigns(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    return list(db.scalars(
+        select(OfferCampaign).where(OfferCampaign.shop_id == shop_id).order_by(OfferCampaign.created_at.desc())
+    ).all())
+
+
+@app.post("/api/staff/shops/{shop_id}/campaigns/broadcast", response_model=CampaignOut, status_code=201)
+def broadcast_offer_campaign(
+    shop_id: int,
+    payload: CampaignBroadcastCreate,
+    request: Request,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    shop = db.get(Shop, shop_id)
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+
+    offer = db.scalar(select(Offer).where(Offer.id == payload.offer_id, Offer.shop_id == shop_id)) if payload.offer_id else None
+    if payload.offer_id and offer is None:
+        raise HTTPException(status_code=404, detail="Selected offer not found")
+
+    now = datetime.now(timezone.utc)
+    cutoff_90 = now - timedelta(days=90)
+    cutoff_30 = now - timedelta(days=30)
+
+    # Gather past customers of this shop with their latest visit timestamp
+    q_entries = list(db.scalars(
+        select(QueueEntry).options(selectinload(QueueEntry.push_subscriptions)).where(QueueEntry.shop_id == shop_id)
+    ).all())
+    appts = list(db.scalars(select(Appointment).where(Appointment.shop_id == shop_id)).all())
+
+    customer_ids = {e.customer_id for e in q_entries if e.customer_id} | {a.customer_id for a in appts if a.customer_id}
+    users_by_id = {
+        u.id: u for u in db.scalars(select(CustomerUser).where(CustomerUser.id.in_(customer_ids))).all()
+    } if customer_ids else {}
+
+    contacts: dict[str, dict] = {}
+    for e in q_entries:
+        u = users_by_id.get(e.customer_id) if e.customer_id else None
+        email = (u.email if u and u.email else e.email)
+        key = f"cid:{e.customer_id}" if e.customer_id else (f"email:{email.lower()}" if email else f"phone:{e.phone or e.id}")
+        visit_at = _ensure_utc(e.completed_at or e.joined_at) or now
+        rec = contacts.setdefault(key, {"name": e.customer_name, "email": email, "last_visit": visit_at, "push_subs": []})
+        if visit_at > rec["last_visit"]:
+            rec["last_visit"] = visit_at
+        if email and not rec["email"]:
+            rec["email"] = email
+        rec["push_subs"].extend(e.push_subscriptions or [])
+
+    for a in appts:
+        u = users_by_id.get(a.customer_id) if a.customer_id else None
+        email = u.email if u and u.email else None
+        key = f"cid:{a.customer_id}" if a.customer_id else (f"email:{email.lower()}" if email else f"phone:{a.phone or a.id}")
+        visit_at = _ensure_utc(a.scheduled_at or a.created_at) or now
+        rec = contacts.setdefault(key, {"name": a.customer_name, "email": email, "last_visit": visit_at, "push_subs": []})
+        if visit_at > rec["last_visit"]:
+            rec["last_visit"] = visit_at
+        if email and not rec["email"]:
+            rec["email"] = email
+
+    # Segment filtering
+    targeted: list[dict] = []
+    for rec in contacts.values():
+        if payload.audience_segment == "recent_90d" and rec["last_visit"] < cutoff_90:
+            continue
+        if payload.audience_segment == "inactive_30d" and rec["last_visit"] >= cutoff_30:
+            continue
+        targeted.append(rec)
+
+    base_url = str(request.base_url).rstrip("/")
+    booking_url = f"{base_url}/customer?shop={shop_id}" + (f"&offer={offer.promo_code}" if offer else "")
+
+    sent_count = 0
+    failed_count = 0
+    seen_emails: set[str] = set()
+    push_subs: list[PushSubscription] = []
+
+    for rec in targeted:
+        if payload.channel in ("email", "both") and rec["email"]:
+            em = rec["email"].strip().lower()
+            if em not in seen_emails:
+                seen_emails.add(em)
+                subj = _render_campaign_text(payload.subject, rec["name"], shop.name, offer, booking_url)
+                body = _render_campaign_text(payload.body_template, rec["name"], shop.name, offer, booking_url)
+                if send_offer_campaign_email(em, shop.name, subj, body, booking_url, offer.promo_code if offer else None):
+                    sent_count += 1
+                else:
+                    failed_count += 1
+        if payload.channel in ("push", "both") and rec["push_subs"]:
+            push_subs.extend(rec["push_subs"])
+
+    if payload.channel in ("push", "both") and push_subs:
+        push_subj = _render_campaign_text(payload.subject, "Customer", shop.name, offer, booking_url)
+        push_body = _render_campaign_text(payload.body_template, "Customer", shop.name, offer, booking_url)
+        p_sent, p_fail = send_offer_push_notifications(db, push_subs, push_subj, push_body[:180], booking_url)
+        sent_count += p_sent
+        failed_count += p_fail
+
+    sample_subj = _render_campaign_text(payload.subject, "Customer", shop.name, offer, booking_url)
+    sample_body = _render_campaign_text(payload.body_template, "Customer", shop.name, offer, booking_url)
+    campaign = OfferCampaign(
+        shop_id=shop_id,
+        offer_id=offer.id if offer else None,
+        template_id=payload.template_id,
+        subject=sample_subj,
+        body_rendered=sample_body,
+        audience_segment=payload.audience_segment,
+        channel=payload.channel,
+        recipient_count=len(targeted),
+        sent_count=sent_count,
+        failed_count=failed_count,
+        created_by_id=staff.id,
+    )
+    db.add(campaign)
+    db.commit()
+    db.refresh(campaign)
+    return campaign

@@ -209,6 +209,7 @@
           <button id="show-join-options" type="button">Join live queue</button>
           <button id="show-appointment-options" type="button" class="secondary">Book appointment</button>
         </div>
+        <div id="shop-offers-banner" class="hidden" style="margin-top:14px;"></div>
       </section>
 
       <section id="customer-profile-panel" class="panel hidden">
@@ -271,6 +272,15 @@
           <label class="hidden">Choose a preferred barber (optional)
             <select id="barber"></select>
           </label>
+          <div class="promo-code-row" style="margin:10px 0;">
+            <label>Promo / Festival Code (optional)
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="join-promo-code" placeholder="e.g. DIWALI20" maxlength="30" style="text-transform:uppercase;" />
+                <button type="button" id="join-apply-promo-btn" class="secondary small">Apply</button>
+              </div>
+            </label>
+            <small id="join-promo-status" class="muted"></small>
+          </div>
           <span id="prejoin-wait" class="hidden">0</span>
           <button type="submit" id="join-queue-submit-btn">Add to Join Live Queue <span>→</span></button>
         </form>
@@ -380,6 +390,15 @@
             </div>
           </div>
 
+          <div class="promo-code-row" style="margin:10px 0;">
+            <label>Promo / Festival Code (optional)
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="appt-promo-code" placeholder="e.g. DIWALI20" maxlength="30" style="text-transform:uppercase;" />
+                <button type="button" id="appt-apply-promo-btn" class="secondary small">Apply</button>
+              </div>
+            </label>
+            <small id="appt-promo-status" class="muted"></small>
+          </div>
           <button id="book-appointment" type="button">Confirm booking <span>→</span></button>
         </form>
 

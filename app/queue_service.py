@@ -159,4 +159,8 @@ def queue_view(db: Session, entry: QueueEntry) -> dict:
             "position": position, "people_ahead": people_ahead, "ahead_label": ahead_label,
             "estimated_wait_minutes": estimated_wait, "availability_message": availability_message,
             "calculated_at": datetime.now(timezone.utc).isoformat(),
-            "source": entry.source, "joined_at": entry.joined_at}
+            "source": entry.source,
+            "promo_code": entry.promo_code,
+            "discount_rupees": entry.discount_rupees or 0,
+            "total_price_rupees": entry.total_price_rupees,
+            "joined_at": entry.joined_at}

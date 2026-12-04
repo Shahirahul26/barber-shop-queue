@@ -968,8 +968,79 @@ async function loadShop() {
   }
   renderShopCards(allShops);
   updateScannedShopBadge();
+  loadShopOffers();
   connectRealtime();
 }
+
+async function loadShopOffers() {
+  const banner = document.querySelector("#shop-offers-banner");
+  if (!banner || !shopId) return;
+  try {
+    const offers = await api(`/api/shops/${shopId}/offers`);
+    const urlOffer = new URLSearchParams(window.location.search).get("offer");
+    if (urlOffer) {
+      const code = urlOffer.trim().toUpperCase();
+      const jInput = document.querySelector("#join-promo-code");
+      const aInput = document.querySelector("#appt-promo-code");
+      if (jInput && !jInput.value) jInput.value = code;
+      if (aInput && !aInput.value) aInput.value = code;
+    }
+    if (!offers || !offers.length) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+    banner.classList.remove("hidden");
+    banner.innerHTML = offers.map((o) => {
+      const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
+      return `<div class="mini-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:8px;border:1px dashed var(--accent, #0f766e);border-radius:10px;">
+        <div><strong>🎉 ${escapeHtml(o.title)} (${disc})</strong><br/><small class="muted">Code: <code>${escapeHtml(o.promo_code)}</code> · Valid till ${new Date(o.valid_until).toLocaleDateString()}</small></div>
+        <button type="button" class="secondary small" data-apply-offer-code="${escapeHtml(o.promo_code)}">Apply</button>
+      </div>`;
+    }).join("");
+    banner.querySelectorAll("[data-apply-offer-code]").forEach((btn) => btn.addEventListener("click", () => {
+      const code = btn.dataset.applyOfferCode;
+      const jInput = document.querySelector("#join-promo-code");
+      const aInput = document.querySelector("#appt-promo-code");
+      if (jInput) jInput.value = code;
+      if (aInput) aInput.value = code;
+      validateCustomerPromo("join");
+      validateCustomerPromo("appt");
+      const joinPanelEl = document.querySelector("#join-panel");
+      if (joinPanelEl && joinPanelEl.classList.contains("hidden")) {
+        document.querySelector("#show-join-options")?.click();
+      }
+    }));
+  } catch (_) {
+    banner.classList.add("hidden");
+  }
+}
+
+async function validateCustomerPromo(mode) {
+  const input = document.querySelector(mode === "join" ? "#join-promo-code" : "#appt-promo-code");
+  const statusEl = document.querySelector(mode === "join" ? "#join-promo-status" : "#appt-promo-status");
+  if (!input || !statusEl || !shopId) return;
+  const code = input.value.trim().toUpperCase();
+  if (!code) { statusEl.textContent = ""; statusEl.className = "muted"; return; }
+  const serviceIds = mode === "join"
+    ? [...document.querySelectorAll("#join-services-grid .service-card-choice.selected")].map((c) => Number(c.dataset.serviceId)).filter(Boolean)
+    : selectedAppointmentServiceIds();
+  const params = new URLSearchParams({ code });
+  serviceIds.forEach((id) => params.append("service_ids", String(id)));
+  try {
+    const res = await api(`/api/shops/${shopId}/offers/validate?${params.toString()}`);
+    statusEl.className = "success";
+    statusEl.textContent = serviceIds.length
+      ? `✓ ${res.promo_code} applied (${res.title}): Save ₹${res.discount_rupees} (Final: ₹${res.final_price_rupees})`
+      : `✓ ${res.promo_code} is valid (${res.title})`;
+  } catch (err) {
+    statusEl.className = "error";
+    statusEl.textContent = err.message || "Invalid promo code";
+  }
+}
+
+document.querySelector("#join-apply-promo-btn")?.addEventListener("click", () => validateCustomerPromo("join"));
+document.querySelector("#appt-apply-promo-btn")?.addEventListener("click", () => validateCustomerPromo("appt"));
 
 document.querySelector("#shop")?.addEventListener("change", async (event) => {
   await selectAndShowShop(Number(event.target.value));
@@ -1638,6 +1709,7 @@ async function handleJoinQueueSubmit(event) {
     }
     const barber = document.querySelector("#barber")?.value;
     const phoneVal = document.querySelector("#phone")?.value.trim();
+    const joinPromoVal = document.querySelector("#join-promo-code")?.value.trim().toUpperCase() || null;
     const entry = await api(`/api/shops/${activeTargetShopId}/queue`, {
       method: "POST",
       body: JSON.stringify({
@@ -1647,7 +1719,8 @@ async function handleJoinQueueSubmit(event) {
         service_id: serviceIds[0],
         service_ids: serviceIds,
         barber_id: barber ? Number(barber) : null,
-        source: "online"
+        source: "online",
+        promo_code: joinPromoVal
       })
     });
     activeToken = entry.public_token;
@@ -1732,6 +1805,7 @@ document.querySelector("#book-appointment")?.addEventListener("click", async () 
       custPhone = document.querySelector("#phone").value.trim() || null;
     }
 
+    const apptPromoVal = document.querySelector("#appt-promo-code")?.value.trim().toUpperCase() || null;
     const payload = {
       customer_name: custName,
       phone: custPhone,
@@ -1739,7 +1813,8 @@ document.querySelector("#book-appointment")?.addEventListener("click", async () 
       book_for_other: isOther,
       service_ids: serviceIds,
       barber_id: barber ? Number(barber) : null,
-      scheduled_at: time
+      scheduled_at: time,
+      promo_code: apptPromoVal
     };
 
     const appointment = await api(`/api/shops/${shopId}/appointments`, {

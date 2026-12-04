@@ -49,3 +49,46 @@ def notify_queue_milestones(db: Session, shop_id: int) -> None:
         changed = changed or delivered
     if changed:
         db.commit()
+
+
+def send_offer_push_notifications(
+    db: Session,
+    subscriptions: list[PushSubscription],
+    title: str,
+    body: str,
+    url: str,
+) -> tuple[int, int]:
+    """Send a promotional web push notification to a list of PushSubscription rows.
+
+    Returns (sent_count, failed_count) and removes expired 404/410 subscriptions.
+    """
+    if not settings.vapid_private_key or not subscriptions:
+        return 0, len(subscriptions) if subscriptions else 0
+
+    sent = 0
+    failed = 0
+    seen_endpoints: set[str] = set()
+    removed = False
+    for sub in list(subscriptions):
+        if sub.endpoint in seen_endpoints:
+            continue
+        seen_endpoints.add(sub.endpoint)
+        try:
+            webpush(
+                subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
+                data=json.dumps({"title": title, "body": body, "url": url}),
+                vapid_private_key=settings.vapid_private_key,
+                vapid_claims={"sub": settings.vapid_subject},
+                timeout=5,
+            )
+            sent += 1
+        except WebPushException as exc:
+            failed += 1
+            if getattr(exc.response, "status_code", None) in (404, 410):
+                db.delete(sub)
+                removed = True
+        except Exception:
+            failed += 1
+    if removed:
+        db.commit()
+    return sent, failed

@@ -241,6 +241,8 @@ class QueueEntry(Base):
     service_names: Mapped[str | None] = mapped_column(String(500), nullable=True)
     total_duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     total_price_rupees: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    promo_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    discount_rupees: Mapped[int] = mapped_column(Integer, default=0)
     barber_id: Mapped[int | None] = mapped_column(ForeignKey("barbers.id"), nullable=True)
     barber_profile_id: Mapped[int | None] = mapped_column(ForeignKey("barber_profiles.id"), nullable=True, index=True)
     customer_name: Mapped[str] = mapped_column(String(100))
@@ -294,6 +296,8 @@ class Appointment(Base):
     service_names: Mapped[str] = mapped_column(String(500))
     total_duration_minutes: Mapped[int] = mapped_column(Integer)
     total_price_rupees: Mapped[int] = mapped_column(Integer)
+    promo_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    discount_rupees: Mapped[int] = mapped_column(Integer, default=0)
     barber_id: Mapped[int | None] = mapped_column(ForeignKey("barbers.id"), nullable=True)
     barber_profile_id: Mapped[int | None] = mapped_column(ForeignKey("barber_profiles.id"), nullable=True, index=True)
     customer_name: Mapped[str] = mapped_column(String(100))
@@ -331,4 +335,52 @@ class AuditEvent(Base):
     actor_id: Mapped[int | None] = mapped_column(ForeignKey("staff_users.id"), nullable=True)
     action: Mapped[str] = mapped_column(String(100))
     details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class Offer(Base):
+    __tablename__ = "offers"
+    __table_args__ = (UniqueConstraint("shop_id", "promo_code", name="uq_shop_offer_promo"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    occasion: Mapped[str] = mapped_column(String(40), default="custom")
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    discount_type: Mapped[str] = mapped_column(String(20), default="percent")
+    discount_value: Mapped[int] = mapped_column(Integer)
+    promo_code: Mapped[str] = mapped_column(String(30), index=True)
+    service_ids: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
+    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    valid_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    max_redemptions: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    redemption_count: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class OfferTemplate(Base):
+    __tablename__ = "offer_templates"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    occasion: Mapped[str] = mapped_column(String(40), default="custom")
+    subject: Mapped[str] = mapped_column(String(160))
+    body_template: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class OfferCampaign(Base):
+    __tablename__ = "offer_campaigns"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    offer_id: Mapped[int | None] = mapped_column(ForeignKey("offers.id"), nullable=True, index=True)
+    template_id: Mapped[int | None] = mapped_column(ForeignKey("offer_templates.id"), nullable=True)
+    subject: Mapped[str] = mapped_column(String(160))
+    body_rendered: Mapped[str] = mapped_column(Text)
+    audience_segment: Mapped[str] = mapped_column(String(30), default="all_past")
+    channel: Mapped[str] = mapped_column(String(20), default="email")
+    recipient_count: Mapped[int] = mapped_column(Integer, default=0)
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    failed_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("staff_users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

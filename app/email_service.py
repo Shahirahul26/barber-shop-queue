@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from email.message import EmailMessage
+import html
 import logging
 import os
 import smtplib
@@ -381,3 +382,76 @@ def test_smtp_connection(test_recipient: str | None = None) -> dict[str, Any]:
         results["test_email_detail"] = detail
 
     return results
+
+
+def send_offer_campaign_email(
+    recipient: str,
+    shop_name: str,
+    subject: str,
+    body_text: str,
+    booking_url: str,
+    promo_code: str | None = None,
+) -> bool:
+    """Send a festival/occasion offer campaign email to a past customer."""
+    if not smtp_is_configured():
+        logger.warning("Email service not configured. Cannot send campaign email to %s", recipient)
+        return False
+
+    try:
+        current_year = datetime.now().year
+        _, _, _, _, from_email = _clean_credentials()
+
+        message = EmailMessage()
+        message["Subject"] = subject
+        message["From"] = f"{shop_name} via GroomNize <{from_email}>"
+        message["Sender"] = from_email
+        message["Reply-To"] = from_email
+        message["To"] = recipient
+
+        plain_text = f"{body_text}\n\nBook or join queue: {booking_url}\n"
+        escaped_shop = html.escape(shop_name)
+        escaped_subject = html.escape(subject)
+        escaped_body = "<br/>".join(html.escape(line) for line in body_text.splitlines())
+        escaped_url = html.escape(booking_url)
+        promo_block = (
+            f'<div style="background:#080911;border:2px dashed #f5c451;border-radius:12px;padding:12px 20px;display:inline-block;margin:16px 0;">'
+            f'<span style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Use Promo Code</span>'
+            f'<span style="font-size:24px;font-weight:800;letter-spacing:4px;color:#f5c451;font-family:ui-monospace,Menlo,Consolas,monospace;">{html.escape(promo_code)}</span>'
+            f"</div>"
+            if promo_code
+            else ""
+        )
+
+        html_text = f"""<!doctype html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;background-color:#0b0c15;margin:0;padding:32px 16px;color:#f8fafc;">
+  <div style="max-width:520px;margin:0 auto;background:#14172a;border-radius:16px;border:1px solid #d4a234;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.45);">
+    <div style="background:#080911;padding:20px 24px;text-align:center;border-bottom:1px solid rgba(245,196,81,0.25);">
+      <span style="font-size:22px;font-weight:900;letter-spacing:-0.5px;color:#ffffff;">GROOM<span style="color:#f5c451;">NIZE</span></span>
+      <div style="font-size:12px;color:#f5c451;margin-top:4px;font-weight:600;">{escaped_shop}</div>
+    </div>
+    <div style="padding:28px 24px;">
+      <h1 style="font-size:20px;font-weight:700;margin:0 0 14px;color:#ffffff;">{escaped_subject}</h1>
+      <p style="font-size:14px;color:#e2e8f0;line-height:1.65;margin:0 0 18px;">{escaped_body}</p>
+      <div style="text-align:center;">
+        {promo_block}
+        <div style="margin-top:14px;">
+          <a href="{escaped_url}" style="display:inline-block;background:#f5c451;color:#080911;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:14px;">Claim Offer &amp; Book Now</a>
+        </div>
+      </div>
+    </div>
+    <div style="background:#080911;padding:14px 24px;text-align:center;border-top:1px solid rgba(245,196,81,0.2);font-size:11px;color:#94a3b8;">
+      &copy; {current_year} {escaped_shop} &middot; Powered by GroomNize
+    </div>
+  </div>
+</body>
+</html>"""
+
+        message.set_content(plain_text)
+        message.add_alternative(html_text, subtype="html")
+        ok, _ = _dispatch_smtp(message, recipient, "Offer Campaign", plain_text, html_text)
+        return ok
+    except Exception as exc:
+        logger.error("Failed to send offer campaign email to %s: %s", recipient, exc)
+        return False

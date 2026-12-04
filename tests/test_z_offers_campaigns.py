@@ -1,0 +1,181 @@
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+os.environ["DATABASE_URL"] = "sqlite:///./test-barber.db"
+os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough"
+
+from fastapi.testclient import TestClient
+from app.database import engine
+import app.main as main_mod
+from app.main import app
+
+
+def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
+    sent_emails: list[dict] = []
+
+    def fake_send_campaign_email(recipient: str, shop_name: str, subject: str, body_text: str, booking_url: str, promo_code: str | None = None) -> bool:
+        sent_emails.append({
+            "recipient": recipient,
+            "shop_name": shop_name,
+            "subject": subject,
+            "body_text": body_text,
+            "booking_url": booking_url,
+            "promo_code": promo_code,
+        })
+        return True
+
+    monkeypatch.setattr(main_mod, "send_offer_campaign_email", fake_send_campaign_email)
+
+    with TestClient(app) as client:
+        login = client.post("/api/auth/login", json={"email": "owner@example.com", "password": "ChangeMe123!"})
+        assert login.status_code == 200
+        auth = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+        shop = client.get("/api/shops/1").json()
+        svc = shop["services"][0]
+        svc_id = svc["id"]
+        svc_price = svc["price_rupees"]
+        valid_until = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+
+        # 1. Create festival offer
+        created_offer = client.post(
+            "/api/staff/shops/1/offers",
+            headers=auth,
+            json={
+                "title": "Diwali Grooming Special",
+                "occasion": "diwali",
+                "discount_type": "percent",
+                "discount_value": 20,
+                "promo_code": "diwali20",
+                "service_ids": [svc_id],
+                "valid_until": valid_until,
+                "max_redemptions": 2,
+            },
+        )
+        assert created_offer.status_code == 201
+        offer = created_offer.json()
+        assert offer["promo_code"] == "DIWALI20"
+        assert offer["redemption_count"] == 0
+
+        # Duplicate promo code rejected
+        dup = client.post(
+            "/api/staff/shops/1/offers",
+            headers=auth,
+            json={
+                "title": "Duplicate",
+                "occasion": "diwali",
+                "discount_type": "flat",
+                "discount_value": 50,
+                "promo_code": "DIWALI20",
+                "valid_until": valid_until,
+            },
+        )
+        assert dup.status_code == 409
+
+        # 2. Public listing & validation
+        public_offers = client.get("/api/shops/1/offers")
+        assert public_offers.status_code == 200
+        assert any(o["promo_code"] == "DIWALI20" for o in public_offers.json())
+
+        val = client.get(f"/api/shops/1/offers/validate?code=diwali20&service_ids={svc_id}")
+        assert val.status_code == 200
+        expected_disc = round(svc_price * 20 / 100)
+        assert val.json()["discount_rupees"] == expected_disc
+        assert val.json()["final_price_rupees"] == max(0, svc_price - expected_disc)
+
+        # 3. Join live queue with promo code (redemption #1)
+        q_res = client.post(
+            "/api/shops/1/queue",
+            json={
+                "customer_name": "Aarav",
+                "phone": "9811111111",
+                "email": "aarav@example.com",
+                "service_id": svc_id,
+                "service_ids": [svc_id],
+                "source": "online",
+                "promo_code": "diwali20",
+            },
+        )
+        assert q_res.status_code == 201
+        assert q_res.json()["promo_code"] == "DIWALI20"
+        assert q_res.json()["discount_rupees"] == expected_disc
+        assert q_res.json()["total_price_rupees"] == max(0, svc_price - expected_disc)
+
+        # 4. Book appointment with promo code (redemption #2)
+        future_dt = (datetime.now(timezone.utc) + timedelta(days=5)).replace(hour=9, minute=30, second=0, microsecond=0)
+        appt_res = client.post(
+            "/api/shops/1/appointments",
+            json={
+                "customer_name": "Vikram",
+                "phone": "9822222222",
+                "service_ids": [svc_id],
+                "scheduled_at": future_dt.isoformat(),
+                "promo_code": "DIWALI20",
+            },
+        )
+        assert appt_res.status_code == 201
+        assert appt_res.json()["promo_code"] == "DIWALI20"
+        assert appt_res.json()["discount_rupees"] == expected_disc
+        assert appt_res.json()["total_price_rupees"] == max(0, svc_price - expected_disc)
+
+        # 5. Third redemption blocked because max_redemptions=2
+        q_over = client.post(
+            "/api/shops/1/queue",
+            json={
+                "customer_name": "Karan",
+                "phone": "9833333333",
+                "email": "karan@example.com",
+                "service_id": svc_id,
+                "service_ids": [svc_id],
+                "source": "online",
+                "promo_code": "DIWALI20",
+            },
+        )
+        assert q_over.status_code == 409
+
+        # 6. Templates (presets + custom) & broadcast to past customers
+        tpls = client.get("/api/staff/shops/1/offer-templates", headers=auth)
+        assert tpls.status_code == 200
+        assert any(t["is_preset"] for t in tpls.json())
+
+        custom_tpl = client.post(
+            "/api/staff/shops/1/offer-templates",
+            headers=auth,
+            json={
+                "name": "My Diwali VIP",
+                "occasion": "diwali",
+                "subject": "Happy Diwali {{customer_name}} from {{shop_name}}!",
+                "body_template": "Enjoy {{offer_title}} ({{discount}}) with code {{promo_code}} at {{booking_link}}",
+            },
+        )
+        assert custom_tpl.status_code == 201
+        tpl_id = custom_tpl.json()["id"]
+
+        b_res = client.post(
+            "/api/staff/shops/1/campaigns/broadcast",
+            headers=auth,
+            json={
+                "offer_id": offer["id"],
+                "template_id": tpl_id,
+                "subject": custom_tpl.json()["subject"],
+                "body_template": custom_tpl.json()["body_template"],
+                "audience_segment": "all_past",
+                "channel": "email",
+            },
+        )
+        assert b_res.status_code == 201
+        camp = b_res.json()
+        assert camp["recipient_count"] >= 2
+        assert camp["sent_count"] >= 1
+        assert camp["failed_count"] == 0
+        aarav_mail = next((m for m in sent_emails if m["recipient"] == "aarav@example.com"), None)
+        assert aarav_mail is not None
+        assert "Aarav" in aarav_mail["subject"]
+        assert "DIWALI20" in aarav_mail["body_text"]
+
+        # 7. Campaign history listed
+        hist = client.get("/api/staff/shops/1/campaigns", headers=auth)
+        assert hist.status_code == 200
+        assert len(hist.json()) == 1
+    engine.dispose()

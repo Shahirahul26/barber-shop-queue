@@ -208,6 +208,7 @@ class QueueJoin(BaseModel):
     service_ids: list[int] | None = None
     barber_id: int | None = None
     source: str = Field(default="online", pattern="^(online|walk_in)$")
+    promo_code: str | None = Field(default=None, max_length=30)
 
 
 class QueueEntryOut(BaseModel):
@@ -230,6 +231,9 @@ class QueueEntryOut(BaseModel):
     availability_message: str | None
     calculated_at: str | None = None
     source: str
+    promo_code: str | None = None
+    discount_rupees: int = 0
+    total_price_rupees: int | None = None
     joined_at: datetime
 
 
@@ -376,6 +380,7 @@ class AppointmentCreate(BaseModel):
     service_ids: list[int] | None = Field(default=None, min_length=1, max_length=20)
     barber_id: int | None = None
     scheduled_at: datetime
+    promo_code: str | None = Field(default=None, max_length=30)
 
 
 class AppointmentOut(BaseModel):
@@ -392,6 +397,8 @@ class AppointmentOut(BaseModel):
     service_name: str
     total_duration_minutes: int
     total_price_rupees: int
+    promo_code: str | None = None
+    discount_rupees: int = 0
     barber_name: str | None
     scheduled_at: datetime
     status: str
@@ -408,3 +415,94 @@ class RatingCreate(BaseModel):
     comment: str | None = Field(default=None, max_length=500)
     barber_stars: int | None = Field(default=None, ge=1, le=5)
     barber_comment: str | None = Field(default=None, max_length=500)
+
+
+class OfferCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=120)
+    occasion: str = Field(default="custom", pattern="^(diwali|holi|eid|wedding|weekend|custom)$")
+    description: str | None = Field(default=None, max_length=500)
+    discount_type: str = Field(default="percent", pattern="^(percent|flat)$")
+    discount_value: int = Field(ge=1, le=100000)
+    promo_code: str = Field(min_length=3, max_length=30, pattern="^[A-Za-z0-9_-]+$")
+    service_ids: list[int] | None = None
+    valid_from: datetime | None = None
+    valid_until: datetime
+    max_redemptions: int | None = Field(default=None, ge=1)
+
+
+class OfferUpdate(BaseModel):
+    is_active: bool | None = None
+    title: str | None = Field(default=None, min_length=2, max_length=120)
+    valid_until: datetime | None = None
+    max_redemptions: int | None = Field(default=None, ge=1)
+
+
+class OfferOut(BaseModel):
+    id: int
+    shop_id: int
+    title: str
+    occasion: str
+    description: str | None
+    discount_type: str
+    discount_value: int
+    promo_code: str
+    service_ids: list[int] | None
+    valid_from: datetime
+    valid_until: datetime
+    max_redemptions: int | None
+    redemption_count: int
+    is_active: bool
+    created_at: datetime
+
+
+class PromoValidateOut(BaseModel):
+    valid: bool
+    promo_code: str
+    offer_id: int
+    title: str
+    discount_type: str
+    discount_value: int
+    original_price_rupees: int
+    discount_rupees: int
+    final_price_rupees: int
+
+
+class OfferTemplateCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    occasion: str = Field(default="custom", pattern="^(diwali|holi|eid|wedding|weekend|custom)$")
+    subject: str = Field(min_length=2, max_length=160)
+    body_template: str = Field(min_length=5, max_length=2000)
+
+
+class OfferTemplateOut(BaseModel):
+    id: int | None
+    shop_id: int | None
+    name: str
+    occasion: str
+    subject: str
+    body_template: str
+    is_preset: bool = False
+
+
+class CampaignBroadcastCreate(BaseModel):
+    offer_id: int | None = None
+    template_id: int | None = None
+    subject: str = Field(min_length=2, max_length=160)
+    body_template: str = Field(min_length=5, max_length=2000)
+    audience_segment: str = Field(default="all_past", pattern="^(all_past|recent_90d|inactive_30d)$")
+    channel: str = Field(default="email", pattern="^(email|push|both)$")
+
+
+class CampaignOut(BaseModel):
+    id: int
+    shop_id: int
+    offer_id: int | None
+    template_id: int | None
+    subject: str
+    body_rendered: str
+    audience_segment: str
+    channel: str
+    recipient_count: int
+    sent_count: int
+    failed_count: int
+    created_at: datetime
