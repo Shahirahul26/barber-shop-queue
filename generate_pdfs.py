@@ -420,7 +420,7 @@ def build_visiting_card_pdf(output_path: Path):
     c.circle(w - 20, h - 20, 45, fill=True, stroke=False)
 
     # Logo Image
-    logo_path = STATIC_DIR / "groomnize-logo.jpg"
+    logo_path = STATIC_DIR / "groomnize-icon.png"
     if logo_path.exists():
         c.drawImage(str(logo_path), 12, h - 36, width=24, height=24, mask="auto")
     else:
