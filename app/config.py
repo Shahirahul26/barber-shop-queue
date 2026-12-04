@@ -27,6 +27,7 @@ class Settings:
     resend_api_key: str = os.getenv("RESEND_API_KEY", "").strip().strip('"').strip("'")
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
     fast2sms_api_key: str = os.getenv("FAST2SMS_API_KEY", "").strip()
+    cloudinary_url: str = os.getenv("CLOUDINARY_URL", "").strip().strip('"').strip("'")
     api_only_docs: bool = os.getenv("API_ONLY_DOCS", "false").lower() in ("true", "1", "yes")
 
 

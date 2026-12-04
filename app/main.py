@@ -22,7 +22,7 @@ import qrcode
 from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -31,7 +31,8 @@ from .config import settings, validate_production_settings
 from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, send_team_invite_email, smtp_is_configured, test_smtp_connection
 from .sms_service import send_customer_otp_sms, sms_is_configured
 from .database import Base, SessionLocal, engine, get_db
-from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
+from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
+from .media_service import save_media_asset
 from .notifications import notify_queue_milestones, send_offer_push_notifications
 from .queue_service import active_queue, estimated_waits, queue_view
 from .realtime import manager
@@ -598,11 +599,14 @@ async def upload_login_image(image: UploadFile = File(...), staff: StaffUser = D
     content = await image.read(5 * 1024 * 1024 + 1)
     if not content or len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Login image must be between 1 byte and 5 MB")
-    filename = f"login-{secrets.token_hex(8)}{extension}"
-    (UPLOAD_DIR / filename).write_bytes(content)
     banner = banner_value(db)
-    old_url = banner.get("login_image_url")
-    banner["login_image_url"] = f"/static/uploads/{filename}"
+    banner["login_image_url"] = save_media_asset(
+        db,
+        "login_image",
+        content,
+        image.content_type or "image/jpeg",
+        "/api/media/login_image",
+    )
     setting = db.get(PlatformSetting, "staff_banner")
     if setting is None:
         db.add(PlatformSetting(key="staff_banner", value=json.dumps(banner)))
@@ -610,11 +614,19 @@ async def upload_login_image(image: UploadFile = File(...), staff: StaffUser = D
         setting.value = json.dumps(banner)
     audit(db, "platform.login_image_updated", staff, staff.shop_id)
     db.commit()
-    if old_url and old_url.startswith("/static/uploads/"):
-        old_path = (UPLOAD_DIR / Path(old_url).name).resolve()
-        if old_path.parent == UPLOAD_DIR.resolve():
-            old_path.unlink(missing_ok=True)
     return {"login_image_url": banner["login_image_url"]}
+
+
+@app.get("/api/media/{asset_key}")
+def get_media_asset(asset_key: str, db: Session = Depends(get_db)):
+    asset = db.scalar(select(MediaAsset).where(MediaAsset.asset_key == asset_key))
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Media asset not found")
+    return Response(
+        content=asset.data,
+        media_type=asset.content_type,
+        headers={"Cache-Control": "public, max-age=86400", "ETag": f'"{asset.etag}"'},
+    )
 
 
 @app.get("/health")
@@ -1242,18 +1254,30 @@ async def upload_shop_photo(shop_id: int, photo: UploadFile = File(...), staff: 
     if not content:
         raise HTTPException(status_code=400, detail="The selected image is empty")
     shop = db.get(Shop, shop_id)
-    filename = f"shop-{shop_id}-{secrets.token_hex(8)}{extension}"
-    destination = UPLOAD_DIR / filename
-    destination.write_bytes(content)
-    old_url = shop.photo_url
-    shop.photo_url = f"/static/uploads/{filename}"
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    shop.photo_url = save_media_asset(
+        db,
+        f"shop_photo:{shop_id}",
+        content,
+        photo.content_type or "image/jpeg",
+        f"/api/shops/{shop_id}/photo",
+    )
     audit(db, "shop.photo_updated", staff, shop_id)
     db.commit()
-    if old_url and old_url.startswith("/static/uploads/"):
-        old_path = (UPLOAD_DIR / Path(old_url).name).resolve()
-        if old_path.parent == UPLOAD_DIR.resolve() and old_path != destination.resolve():
-            old_path.unlink(missing_ok=True)
     return get_shop(shop_id, db)
+
+
+@app.get("/api/shops/{shop_id}/photo")
+def get_shop_photo(shop_id: int, db: Session = Depends(get_db)):
+    asset = db.scalar(select(MediaAsset).where(MediaAsset.asset_key == f"shop_photo:{shop_id}"))
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Shop photo not found")
+    return Response(
+        content=asset.data,
+        media_type=asset.content_type,
+        headers={"Cache-Control": "public, max-age=86400", "ETag": f'"{asset.etag}"'},
+    )
 
 
 @app.post("/api/shops/{shop_id}/services", response_model=ServiceOut, status_code=201)

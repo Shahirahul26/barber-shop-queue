@@ -242,4 +242,23 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
         )
         assert barber_login.status_code == 200
         assert barber_login.json()["barber_id"] is not None
+
+        # 11. Persistent shop photo upload (Pillow WebP compression + DB storage)
+        from io import BytesIO
+        from PIL import Image
+        buf = BytesIO()
+        Image.new("RGB", (1600, 900), color=(15, 61, 50)).save(buf, format="PNG")
+        buf.seek(0)
+        up = client.post(
+            "/api/shops/1/photo",
+            headers=auth,
+            files={"photo": ("shop.png", buf.getvalue(), "image/png")},
+        )
+        assert up.status_code == 200
+        photo_url = up.json()["photo_url"]
+        assert photo_url.startswith("/api/shops/1/photo?v=")
+        fetched = client.get(photo_url)
+        assert fetched.status_code == 200
+        assert fetched.headers["content-type"] == "image/webp"
+        assert len(fetched.content) > 0
     engine.dispose()
