@@ -561,10 +561,17 @@ async function completeOtpVerification(profile = {}) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(formatApiError(body.detail));
   if (body.access_token) {
-    customerToken = body.access_token;
-    sessionStorage.setItem("groomnizeCustomerToken", customerToken);
+    const wasSignup = Boolean(pendingSignupProfile);
     localStorage.setItem("groomnizeCustomerEmail", pendingIdentifier);
     pendingSignupProfile = null;
+    if (wasSignup) {
+      const statusEl = document.querySelector("#customer-auth-status");
+      if (statusEl) statusEl.textContent = "Email verified & account created! Please sign in with your 6-digit MPIN.";
+      showCustomerMpin("login", body.customer ? body.customer.name : null);
+      return;
+    }
+    customerToken = body.access_token;
+    sessionStorage.setItem("groomnizeCustomerToken", customerToken);
     showCustomerApp(body.customer);
     return;
   }
