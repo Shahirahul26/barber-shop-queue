@@ -508,8 +508,8 @@ document.querySelector("#customer-signup-form")?.addEventListener("submit", asyn
     if (signupError) signupError.textContent = msg;
     return;
   }
-  if (mpin && !/^[0-9]{6}$/.test(mpin)) {
-    const msg = "MPIN must be exactly 6 digits.";
+  if (!mpin || !/^[0-9]{6}$/.test(mpin)) {
+    const msg = "Please enter a 6-digit MPIN for fast login.";
     if (authError) authError.textContent = msg;
     if (signupError) signupError.textContent = msg;
     return;

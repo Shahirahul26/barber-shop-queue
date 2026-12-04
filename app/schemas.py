@@ -183,6 +183,13 @@ class BarberCreate(BaseModel):
     specialities: list[str] = Field(default_factory=list, max_length=30)
     service_ids: list[int] = Field(default_factory=list, max_length=50)
 
+    @field_validator("email")
+    @classmethod
+    def check_barber_email(cls, v: EmailStr | None) -> EmailStr | None:
+        if v is not None and not EMAIL_REGEX.match(str(v).strip()):
+            raise ValueError("Enter a valid email address")
+        return v
+
 
 class BarberUpdate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
@@ -325,6 +332,13 @@ class StaffCreate(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     role: str = Field(default="barber", pattern="^(owner|manager|barber|receptionist)$")
     barber_id: int | None = None
+
+    @field_validator("email")
+    @classmethod
+    def check_staff_email(cls, v: EmailStr) -> EmailStr:
+        if not EMAIL_REGEX.match(str(v).strip()):
+            raise ValueError("Enter a valid email address")
+        return v
 
 
 class StaffOut(BaseModel):

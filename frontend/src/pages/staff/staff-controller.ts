@@ -57,7 +57,7 @@ function consolidateManagementSection(sectionId, childIds) {
 }
 consolidateManagementSection("#tab-services", ["#service-form", "#service-list"]);
 consolidateManagementSection("#tab-team", ["#barber-form", "#barber-list", "#staff-form", "#staff-list"]);
-document.querySelector("#barber-form button[type=submit]").insertAdjacentHTML("beforebegin", `<label>Email (optional)<input id="barber-email" type="email" /></label><label>Phone (optional)<input id="barber-phone" inputmode="tel" /></label><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn" title="Choose date from calendar" aria-label="Choose date from calendar">📅</button><input id="barber-career-picker" type="date" max="${localToday}" class="sr-only-picker" tabindex="-1" aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities" placeholder="Fades, beard styling" /></label>`);
+document.querySelector("#barber-form button[type=submit]").insertAdjacentHTML("beforebegin", `<label>Email <span class="mandatory-star">*</span><input id="barber-email" type="email" pattern="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" title="Enter a valid email address" required /></label><label>Phone (optional)<input id="barber-phone" type="tel" inputmode="tel" pattern="(\\+?91[\\s-]?)?[6-9][0-9]{9}|\\+[1-9][0-9]{9,14}" title="Enter a valid 10-digit mobile number" /></label><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn" title="Choose date from calendar" aria-label="Choose date from calendar">📅</button><input id="barber-career-picker" type="date" max="${localToday}" class="sr-only-picker" tabindex="-1" aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities" placeholder="Fades, beard styling" /></label>`);
 const barberCareerInput = document.querySelector("#barber-career-start");
 const barberCareerPicker = document.querySelector("#barber-career-picker");
 const barberCalendarBtn = document.querySelector("#barber-career-calendar-btn");
@@ -1057,6 +1057,16 @@ document.querySelector("#service-template").addEventListener("change", (event) =
 document.querySelector("#service-form").addEventListener("submit", async (event) => { event.preventDefault(); await request(`/api/shops/${shopId}/services`, { method: "POST", body: JSON.stringify({ name: document.querySelector("#service-name").value, duration_minutes: Number(document.querySelector("#service-duration").value), price_rupees: Number(document.querySelector("#service-price").value) }) }); event.target.reset(); message("Service added"); await refreshAll(); });
 document.querySelector("#barber-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = "";
+  const barberEmail = (document.querySelector("#barber-email")?.value || "").trim().toLowerCase();
+  if (!barberEmail || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(barberEmail)) {
+    error.textContent = "Please enter a valid email address for the barber.";
+    return;
+  }
+  const barberPhone = (document.querySelector("#barber-phone")?.value || "").trim();
+  if (barberPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(barberPhone)) {
+    error.textContent = "Please enter a valid 10-digit mobile number for the barber.";
+    return;
+  }
   const careerStartRaw = (document.querySelector("#barber-career-start")?.value || "").trim();
   let careerStart = null;
   if (careerStartRaw) {
@@ -1091,7 +1101,7 @@ document.querySelector("#barber-form").addEventListener("submit", async (event) 
     error.textContent = reason.message;
   }
 });
-document.querySelector("#staff-form").addEventListener("submit", async (event) => { event.preventDefault(); const role = document.querySelector("#staff-role").value; const barberId = document.querySelector("#staff-barber").value; try { await request(`/api/shops/${shopId}/staff`, { method: "POST", body: JSON.stringify({ name: document.querySelector("#staff-name").value, email: document.querySelector("#staff-email").value, phone: document.querySelector("#staff-phone").value.trim() || null, password: document.querySelector("#staff-password").value, role, barber_id: role === "barber" && barberId ? Number(barberId) : null }) }); event.target.reset(); message("Staff login created"); await refreshAll(); } catch (reason) { error.textContent = reason.message; } });
+document.querySelector("#staff-form").addEventListener("submit", async (event) => { event.preventDefault(); error.textContent = ""; const staffEmail = document.querySelector("#staff-email").value.trim().toLowerCase(); if (!staffEmail || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(staffEmail)) { error.textContent = "Please enter a valid email address for the staff member."; return; } const staffPhone = document.querySelector("#staff-phone").value.trim(); if (staffPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(staffPhone)) { error.textContent = "Please enter a valid 10-digit mobile number for the staff member."; return; } const role = document.querySelector("#staff-role").value; const barberId = document.querySelector("#staff-barber").value; try { await request(`/api/shops/${shopId}/staff`, { method: "POST", body: JSON.stringify({ name: document.querySelector("#staff-name").value, email: staffEmail, phone: staffPhone || null, password: document.querySelector("#staff-password").value, role, barber_id: role === "barber" && barberId ? Number(barberId) : null }) }); event.target.reset(); message("Staff login created"); await refreshAll(); } catch (reason) { error.textContent = reason.message; } });
 document.querySelector("#change-password-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = "";
   const currentPassword = document.querySelector("#current-password").value;
