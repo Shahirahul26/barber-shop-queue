@@ -349,14 +349,23 @@ async def appointment_promotion_loop() -> None:
 def ensure_schema_compatibility(db_engine):
     try:
         from sqlalchemy import inspect, text
+        Base.metadata.create_all(bind=db_engine)
         with db_engine.begin() as conn:
             insp = inspect(conn)
-            if "shops" in insp.get_table_names():
-                cols = [c["name"] for c in insp.get_columns("shops")]
+            tables = set(insp.get_table_names())
+            if "shops" in tables:
+                cols = {c["name"] for c in insp.get_columns("shops")}
                 if "gender_type" not in cols:
                     conn.execute(text("ALTER TABLE shops ADD COLUMN gender_type VARCHAR(20) DEFAULT 'unisex'"))
                 if "appointments_enabled" not in cols:
                     conn.execute(text("ALTER TABLE shops ADD COLUMN appointments_enabled BOOLEAN DEFAULT TRUE"))
+            for tbl in ("queue_entries", "appointments"):
+                if tbl in tables:
+                    tcols = {c["name"] for c in insp.get_columns(tbl)}
+                    if "promo_code" not in tcols:
+                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN promo_code VARCHAR(30)"))
+                    if "discount_rupees" not in tcols:
+                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN discount_rupees INTEGER DEFAULT 0 NOT NULL"))
     except Exception:
         pass
 
