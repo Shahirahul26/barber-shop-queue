@@ -339,6 +339,7 @@ def test_smtp_connection(test_recipient: str | None = None) -> dict[str, Any]:
         "configured": True,
         "brevo_configured": bool(settings.brevo_api_key),
         "resend_configured": bool(settings.resend_api_key),
+        "brevo_api_status": None,
         "host": host,
         "primary_port": primary_port,
         "username": user,
@@ -348,6 +349,21 @@ def test_smtp_connection(test_recipient: str | None = None) -> dict[str, Any]:
         "test_email_sent": False,
         "last_status": get_last_smtp_status(),
     }
+
+    if settings.brevo_api_key:
+        try:
+            r = httpx.get(
+                "https://api.brevo.com/v3/account",
+                headers={"api-key": settings.brevo_api_key},
+                timeout=8,
+            )
+            if 200 <= r.status_code < 300:
+                acct_email = (r.json() or {}).get("email", "")
+                results["brevo_api_status"] = f"SUCCESS (Port 443 HTTPS Connected · {acct_email})"
+            else:
+                results["brevo_api_status"] = f"FAILED ({r.status_code}): {r.text[:120]}"
+        except Exception as exc:
+            results["brevo_api_status"] = f"FAILED: {exc}"
 
     if host and user and pwd:
         ctx = ssl.create_default_context()

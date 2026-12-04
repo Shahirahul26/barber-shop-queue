@@ -378,13 +378,18 @@ async function checkSmtpHealth() {
       smtpDiagText.innerHTML = `<span style="color:#dc2626;font-weight:700;">✕ SMTP NOT CONFIGURED ON SERVER</span><br/>${safe(res.error)}<br/><small class="muted">${safe(res.instructions || "")}</small>`;
       return;
     }
+    const brevoOk = (res.brevo_api_status || "").includes("SUCCESS");
+    const brevoLine = res.brevo_configured
+      ? `<strong>Brevo HTTPS API (Port 443):</strong> <span style="font-weight:700;color:${brevoOk ? '#16a34a' : '#dc2626'}">${safe(res.brevo_api_status || 'Configured')}</span><br/>`
+      : `<strong>Brevo HTTPS API (Port 443):</strong> <span style="color:#d97706;">Not configured (set BREVO_API_KEY on Render Free Tier)</span><br/>`;
     const p465Ok = (res.port_465_ssl || "").includes("SUCCESS");
     const p587Ok = (res.port_587_starttls || "").includes("SUCCESS");
     smtpDiagText.innerHTML = `
-      <strong>Host:</strong> ${safe(res.host)} (Primary Port: ${res.primary_port})<br/>
-      <strong>Username:</strong> ${safe(res.username)} · <strong>From:</strong> ${safe(res.from_email)}<br/>
-      <strong>Port 465 SSL:</strong> <span style="font-weight:700;color:${p465Ok ? '#16a34a' : '#dc2626'}">${safe(res.port_465_ssl || 'Unknown')}</span><br/>
-      <strong>Port 587 STARTTLS:</strong> <span style="font-weight:700;color:${p587Ok ? '#16a34a' : '#d97706'}">${safe(res.port_587_starttls || 'Unknown')}</span>
+      ${brevoLine}
+      <strong>Host:</strong> ${safe(res.host || 'N/A')} (Primary Port: ${res.primary_port})<br/>
+      <strong>Username:</strong> ${safe(res.username || 'N/A')} · <strong>From:</strong> ${safe(res.from_email || 'N/A')}<br/>
+      <strong>Port 465 SSL:</strong> <span style="font-weight:700;color:${p465Ok ? '#16a34a' : '#dc2626'}">${safe(res.port_465_ssl || 'Not tested')}</span><br/>
+      <strong>Port 587 STARTTLS:</strong> <span style="font-weight:700;color:${p587Ok ? '#16a34a' : '#d97706'}">${safe(res.port_587_starttls || 'Not tested')}</span>
     `;
   } catch (err) {
     smtpDiagText.innerHTML = `<span style="color:#dc2626;font-weight:700;">Error checking SMTP:</span> ${safe(err.message)}`;
