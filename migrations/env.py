@@ -51,6 +51,8 @@ def _bootstrap_unstamped_db(connection) -> bool:
         ccols = {c["name"] for c in insp.get_columns("offer_campaigns")}
         if "image_url" not in ccols:
             connection.execute(text("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)"))
+    if connection.dialect.name == "postgresql" and "staff_users" in tables:
+        connection.execute(text("ALTER TABLE staff_users ALTER COLUMN shop_id DROP NOT NULL"))
 
     head_rev = ScriptDirectory.from_config(config).get_current_head()
     if head_rev:

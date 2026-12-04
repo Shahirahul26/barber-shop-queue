@@ -208,4 +208,38 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
             },
         )
         assert bad_shop.status_code == 422
+
+        # 10. Team invitation via email & approval adds barber + staff login
+        inv_res = client.post(
+            "/api/shops/1/team-invitations",
+            headers=auth,
+            json={
+                "invite_type": "barber",
+                "name": "Invited Barber",
+                "email": "invited.barber@example.com",
+                "phone": "9876512345",
+                "role": "barber",
+                "specialities": ["Fade"],
+            },
+        )
+        assert inv_res.status_code == 201
+        invite_url = inv_res.json()["invite_url"]
+        raw_tok = invite_url.split("invite_token=")[1]
+        info = client.get(f"/api/team-invitations/{raw_tok}")
+        assert info.status_code == 200
+        assert info.json()["status"] == "pending"
+
+        resp = client.post(
+            f"/api/team-invitations/{raw_tok}/respond",
+            json={"action": "approve", "password": "BarberPass123!"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "approved"
+
+        barber_login = client.post(
+            "/api/auth/login",
+            json={"email": "invited.barber@example.com", "password": "BarberPass123!"},
+        )
+        assert barber_login.status_code == 200
+        assert barber_login.json()["barber_id"] is not None
     engine.dispose()

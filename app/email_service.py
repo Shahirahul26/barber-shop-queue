@@ -516,3 +516,71 @@ def send_offer_campaign_email(
     except Exception as exc:
         logger.error("Failed to send offer campaign email to %s: %s", recipient, exc)
         return False
+
+
+def send_team_invite_email(
+    recipient: str,
+    invitee_name: str,
+    shop_name: str,
+    role_label: str,
+    invite_url: str,
+) -> bool:
+    """Send a barber/staff invitation approval email with a registration link."""
+    if not smtp_is_configured():
+        logger.warning("Email service not configured. Cannot send team invite to %s", recipient)
+        return False
+
+    try:
+        current_year = datetime.now().year
+        _, _, _, _, from_email = _clean_credentials()
+        message = EmailMessage()
+        message["Subject"] = f"You're invited to join {shop_name} on GroomNize"
+        message["From"] = f"{shop_name} via GroomNize <{from_email}>"
+        message["Sender"] = from_email
+        message["Reply-To"] = from_email
+        message["To"] = recipient
+
+        plain_text = (
+            f"Hi {invitee_name},\n\n"
+            f"{shop_name} has invited you to join their team on GroomNize as {role_label}.\n\n"
+            f"Click the link below to approve and complete your registration:\n{invite_url}\n\n"
+            f"This invitation expires in 7 days.\n"
+        )
+        esc_name = html.escape(invitee_name)
+        esc_shop = html.escape(shop_name)
+        esc_role = html.escape(role_label)
+        esc_url = html.escape(invite_url)
+
+        html_text = f"""<!doctype html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;background-color:#0b0c15;margin:0;padding:32px 16px;color:#f8fafc;">
+  <div style="max-width:500px;margin:0 auto;background:#14172a;border-radius:16px;border:1px solid #d4a234;overflow:hidden;">
+    <div style="background:#080911;padding:20px 24px;text-align:center;border-bottom:1px solid rgba(245,196,81,0.25);">
+      <span style="font-size:24px;font-weight:900;color:#ffffff;">GROOM<span style="color:#f5c451;">NIZE</span></span>
+    </div>
+    <div style="padding:28px 24px;">
+      <h1 style="font-size:20px;font-weight:700;margin:0 0 12px;color:#ffffff;">Team Invitation from {esc_shop}</h1>
+      <p style="font-size:14px;color:#e2e8f0;line-height:1.6;margin:0 0 18px;">
+        Hi <strong>{esc_name}</strong>,<br/>
+        You have been invited to join <strong>{esc_shop}</strong> as <strong>{esc_role}</strong>.
+        Click the button below to review, set your password, and approve joining the shop.
+      </p>
+      <div style="text-align:center;margin:22px 0;">
+        <a href="{esc_url}" style="display:inline-block;background:#f5c451;color:#080911;font-weight:800;text-decoration:none;padding:12px 26px;border-radius:10px;font-size:14px;">Approve &amp; Complete Registration &rarr;</a>
+      </div>
+      <p style="font-size:12px;color:#94a3b8;margin:0;">This link expires in 7 days. If you didn't expect this invitation, you can decline it or ignore this email.</p>
+    </div>
+    <div style="background:#080911;padding:14px 24px;text-align:center;font-size:11px;color:#94a3b8;">
+      &copy; {current_year} {esc_shop} &middot; Powered by GroomNize
+    </div>
+  </div>
+</body>
+</html>"""
+        message.set_content(plain_text)
+        message.add_alternative(html_text, subtype="html")
+        ok, _ = _dispatch_smtp(message, recipient, "Team Invitation", plain_text, html_text)
+        return ok
+    except Exception as exc:
+        logger.error("Failed to send team invite email to %s: %s", recipient, exc)
+        return False

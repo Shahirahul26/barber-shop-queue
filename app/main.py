@@ -28,10 +28,10 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from .config import settings, validate_production_settings
-from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, smtp_is_configured, test_smtp_connection
+from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, send_team_invite_email, smtp_is_configured, test_smtp_connection
 from .sms_service import send_customer_otp_sms, sms_is_configured
 from .database import Base, SessionLocal, engine, get_db
-from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, Shop, ShopBarberMembership, StaffUser, TrustedDeviceSession
+from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
 from .notifications import notify_queue_milestones, send_offer_push_notifications
 from .queue_service import active_queue, estimated_waits, queue_view
 from .realtime import manager
@@ -40,7 +40,7 @@ from .schemas import (
     AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
     PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServiceUpdate, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
-    StaffProfileUpdate, StaffStatusUpdate, TokenOut,
+    StaffProfileUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut,
 )
 from .security import create_access_token, create_customer_token, create_mpin_verification_token, current_staff, decode_access_token, hash_password, verify_password
 from .scheduling import barber_provides_services, calculate_available_slots_fast, eligible_barbers, next_reservation, scheduled_windows, shop_window, shop_zone
@@ -219,6 +219,18 @@ def audit(db: Session, action: str, staff: StaffUser | None = None, shop_id: int
 
 def seed_demo_data() -> None:
     with SessionLocal() as db:
+        admin_email = settings.admin_email.lower()
+        existing_admin = db.scalar(select(StaffUser).where(StaffUser.email == admin_email))
+        if settings.environment == "production":
+            if existing_admin is None:
+                db.add(StaffUser(shop_id=None, name="Platform Admin", email=admin_email, password_hash=hash_password(settings.admin_password), role="admin", is_platform_admin=True))
+            else:
+                existing_admin.is_platform_admin = True
+                if existing_admin.role == "admin":
+                    existing_admin.shop_id = None
+            db.commit()
+            return
+
         shop = db.scalar(select(Shop).limit(1))
         if shop is None:
             shop = Shop(name="Blade & Bloom", slug="blade-and-bloom-1", address="MG Road, your city")
@@ -230,13 +242,11 @@ def seed_demo_data() -> None:
             shop.barbers = [Barber(name="Aman"), Barber(name="Vikram")]
             db.add(shop)
             db.flush()
-        if db.scalar(select(StaffUser).where(StaffUser.email == settings.admin_email.lower())) is None:
-            db.add(StaffUser(shop_id=shop.id, name="Demo Owner", email=settings.admin_email.lower(), password_hash=hash_password(settings.admin_password), role="owner", is_platform_admin=True))
+        if existing_admin is None:
+            db.add(StaffUser(shop_id=shop.id, name="Demo Owner", email=admin_email, password_hash=hash_password(settings.admin_password), role="owner", is_platform_admin=True))
         else:
-            configured_admin = db.scalar(select(StaffUser).where(StaffUser.email == settings.admin_email.lower()))
-            if configured_admin:
-                configured_admin.is_platform_admin = True
-        if settings.environment != "production" and db.scalar(select(Shop.id).where(Shop.name == "Urban Edge Salon")) is None:
+            existing_admin.is_platform_admin = True
+        if db.scalar(select(Shop.id).where(Shop.name == "Urban Edge Salon")) is None:
             second = Shop(name="Urban Edge Salon", slug="urban-edge-salon-2", address="High Street, your city", phone="9876543210")
             second.services = [Service(name="Premium haircut", duration_minutes=30, price_rupees=350), Service(name="Beard styling", duration_minutes=20, price_rupees=200)]
             second.barbers = [Barber(name="Rohan"), Barber(name="Arjun")]
@@ -377,6 +387,8 @@ def ensure_schema_compatibility(db_engine):
                 ccols = {c["name"] for c in insp.get_columns("offer_campaigns")}
                 if "image_url" not in ccols:
                     conn.execute(text("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)"))
+            if conn.dialect.name == "postgresql" and "staff_users" in tables:
+                conn.execute(text("ALTER TABLE staff_users ALTER COLUMN shop_id DROP NOT NULL"))
     except Exception:
         pass
 
@@ -2841,3 +2853,210 @@ def broadcast_offer_campaign(
     db.commit()
     db.refresh(campaign)
     return campaign
+
+
+@app.get("/api/shops/{shop_id}/team-invitations", response_model=list[TeamInvitationOut])
+def list_team_invitations(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    return list(db.scalars(
+        select(TeamInvitation).where(TeamInvitation.shop_id == shop_id).order_by(TeamInvitation.created_at.desc())
+    ).all())
+
+
+@app.post("/api/shops/{shop_id}/team-invitations", response_model=TeamInvitationOut, status_code=201)
+def create_team_invitation(
+    shop_id: int,
+    payload: TeamInvitationCreate,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    shop = db.get(Shop, shop_id)
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    email = str(payload.email).strip().lower()
+    if db.scalar(select(StaffUser.id).where(StaffUser.email == email)):
+        raise HTTPException(status_code=409, detail="This email already has an active staff account")
+    existing_pending = db.scalar(
+        select(TeamInvitation).where(
+            TeamInvitation.shop_id == shop_id,
+            TeamInvitation.email == email,
+            TeamInvitation.status == "pending",
+        )
+    )
+    if existing_pending:
+        raise HTTPException(status_code=409, detail="A pending invitation has already been sent to this email")
+    if payload.career_started_on and payload.career_started_on > date.today():
+        raise HTTPException(status_code=422, detail="Career start date cannot be in the future")
+
+    raw_token = secrets.token_urlsafe(24)
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    now = datetime.now(timezone.utc)
+    inv = TeamInvitation(
+        shop_id=shop_id,
+        invite_type=payload.invite_type,
+        name=payload.name.strip(),
+        email=email,
+        phone=normalize_phone(payload.phone),
+        role="barber" if payload.invite_type == "barber" else payload.role,
+        barber_id=payload.barber_id,
+        career_started_on=payload.career_started_on,
+        specialities=payload.specialities or None,
+        token_hash=token_hash,
+        status="pending",
+        expires_at=now + timedelta(days=7),
+    )
+    db.add(inv)
+    db.commit()
+    db.refresh(inv)
+
+    base_url = str(request.base_url).rstrip("/")
+    invite_url = f"{base_url}/staff?invite_token={raw_token}"
+    role_label = "Barber" if inv.invite_type == "barber" else inv.role.title()
+    if settings.environment == "production":
+        send_team_invite_email(email, inv.name, shop.name, role_label, invite_url)
+    else:
+        background_tasks.add_task(send_team_invite_email, email, inv.name, shop.name, role_label, invite_url)
+
+    out = TeamInvitationOut(
+        id=inv.id,
+        shop_id=inv.shop_id,
+        invite_type=inv.invite_type,
+        name=inv.name,
+        email=inv.email,
+        phone=inv.phone,
+        role=inv.role,
+        barber_id=inv.barber_id,
+        status=inv.status,
+        expires_at=inv.expires_at,
+        created_at=inv.created_at,
+        invite_url=invite_url if settings.environment != "production" else None,
+    )
+    return out
+
+
+@app.delete("/api/shops/{shop_id}/team-invitations/{invite_id}", status_code=204)
+def delete_team_invitation(
+    shop_id: int,
+    invite_id: int,
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    inv = db.scalar(select(TeamInvitation).where(TeamInvitation.id == invite_id, TeamInvitation.shop_id == shop_id))
+    if inv is None:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    db.delete(inv)
+    db.commit()
+
+
+@app.get("/api/team-invitations/{raw_token}")
+def get_team_invitation(raw_token: str, db: Session = Depends(get_db)):
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    inv = db.scalar(select(TeamInvitation).where(TeamInvitation.token_hash == token_hash))
+    if inv is None:
+        raise HTTPException(status_code=404, detail="Invitation not found or invalid")
+    shop = db.get(Shop, inv.shop_id)
+    return {
+        "id": inv.id,
+        "shop_id": inv.shop_id,
+        "shop_name": shop.name if shop else "GroomNize Shop",
+        "invite_type": inv.invite_type,
+        "name": inv.name,
+        "email": inv.email,
+        "role": inv.role,
+        "status": inv.status,
+        "expires_at": inv.expires_at,
+    }
+
+
+@app.post("/api/team-invitations/{raw_token}/respond")
+def respond_team_invitation(raw_token: str, payload: TeamInvitationRespond, db: Session = Depends(get_db)):
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    inv = db.scalar(select(TeamInvitation).where(TeamInvitation.token_hash == token_hash))
+    if inv is None:
+        raise HTTPException(status_code=404, detail="Invitation not found or invalid")
+    if inv.status != "pending":
+        raise HTTPException(status_code=409, detail=f"This invitation has already been {inv.status}")
+    now = datetime.now(timezone.utc)
+    exp = _ensure_utc(inv.expires_at)
+    if exp and exp < now:
+        raise HTTPException(status_code=400, detail="This invitation has expired")
+
+    if payload.action == "reject":
+        inv.status = "rejected"
+        db.commit()
+        return {"status": "rejected", "message": "You have declined the invitation."}
+
+    if not payload.password or len(payload.password) < 8:
+        raise HTTPException(status_code=422, detail="Choose a password of at least 8 characters to complete registration")
+    if db.scalar(select(StaffUser.id).where(StaffUser.email == inv.email)):
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+
+    barber_id = inv.barber_id
+    barber_profile_id = None
+    if inv.invite_type == "barber":
+        profile = db.scalar(select(BarberProfile).where(func.lower(BarberProfile.email) == inv.email))
+        if profile is None:
+            barber_number = f"BRB-{secrets.token_hex(3).upper()}"
+            while db.scalar(select(BarberProfile.id).where(BarberProfile.barber_number == barber_number)):
+                barber_number = f"BRB-{secrets.token_hex(3).upper()}"
+            profile = BarberProfile(
+                barber_number=barber_number,
+                full_name=inv.name,
+                email=inv.email,
+                phone=inv.phone,
+                career_started_on=inv.career_started_on,
+                specialities=inv.specialities,
+            )
+            db.add(profile)
+            db.flush()
+        barber_profile_id = profile.id
+        membership = ShopBarberMembership(
+            barber_profile_id=profile.id,
+            shop_id=inv.shop_id,
+            role="barber",
+            status="active",
+            is_active=True,
+            display_name=inv.name,
+        )
+        db.add(membership)
+        db.flush()
+        shop_obj = db.get(Shop, inv.shop_id)
+        if shop_obj:
+            for weekday in range(7):
+                db.add(BarberWeeklyAvailability(membership_id=membership.id, weekday=weekday, starts_at=dt_time.fromisoformat(shop_obj.opens_at), ends_at=dt_time.fromisoformat(shop_obj.closes_at)))
+        barber = Barber(
+            shop_id=inv.shop_id,
+            barber_profile_id=profile.id,
+            membership_id=membership.id,
+            name=inv.name,
+            is_active=True,
+        )
+        db.add(barber)
+        db.flush()
+        barber_id = barber.id
+        shop_svcs = list(db.scalars(select(Service).where(Service.shop_id == inv.shop_id, Service.is_active.is_(True))).all())
+        for svc in shop_svcs:
+            db.add(BarberServiceAssignment(membership_id=membership.id, service_id=svc.id, is_active=True))
+
+    user = StaffUser(
+        shop_id=inv.shop_id,
+        barber_id=barber_id,
+        barber_profile_id=barber_profile_id,
+        name=inv.name,
+        email=inv.email,
+        phone=inv.phone,
+        password_hash=hash_password(payload.password),
+        role="barber" if inv.invite_type == "barber" else inv.role,
+        is_active=True,
+        must_change_password=False,
+    )
+    db.add(user)
+    inv.status = "approved"
+    db.commit()
+    return {"status": "approved", "message": "Registration approved! You can now sign in with your email and password."}

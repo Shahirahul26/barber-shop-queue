@@ -79,7 +79,7 @@ class CustomerUser(Base):
 class StaffUser(Base):
     __tablename__ = "staff_users"
     id: Mapped[int] = mapped_column(primary_key=True)
-    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    shop_id: Mapped[int | None] = mapped_column(ForeignKey("shops.id"), nullable=True, index=True)
     barber_id: Mapped[int | None] = mapped_column(ForeignKey("barbers.id"), nullable=True, index=True)
     barber_profile_id: Mapped[int | None] = mapped_column(ForeignKey("barber_profiles.id"), nullable=True, index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
@@ -97,7 +97,7 @@ class StaffUser(Base):
     mpin_failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     mpin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
-    shop: Mapped[Shop] = relationship(back_populates="staff")
+    shop: Mapped[Shop | None] = relationship(back_populates="staff")
     barber: Mapped["Barber | None"] = relationship()
 
 
@@ -388,4 +388,22 @@ class OfferCampaign(Base):
     sent_count: Mapped[int] = mapped_column(Integer, default=0)
     failed_count: Mapped[int] = mapped_column(Integer, default=0)
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("staff_users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class TeamInvitation(Base):
+    __tablename__ = "team_invitations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    invite_type: Mapped[str] = mapped_column(String(20), default="staff")
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    role: Mapped[str] = mapped_column(String(20), default="barber")
+    barber_id: Mapped[int | None] = mapped_column(ForeignKey("barbers.id"), nullable=True)
+    career_started_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    specialities: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

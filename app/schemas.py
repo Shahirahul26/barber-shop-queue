@@ -125,7 +125,7 @@ class PasswordResetConfirm(BaseModel):
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    shop_id: int
+    shop_id: int | None = None
     staff_name: str
     is_platform_admin: bool = False
     must_change_password: bool = False
@@ -574,3 +574,46 @@ class CampaignOut(BaseModel):
     sent_count: int
     failed_count: int
     created_at: datetime
+
+
+class TeamInvitationCreate(BaseModel):
+    invite_type: str = Field(pattern="^(barber|staff)$")
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    phone: str | None = Field(default=None, max_length=20)
+    role: str = Field(default="barber", pattern="^(manager|barber|receptionist)$")
+    barber_id: int | None = None
+    career_started_on: date | None = None
+    specialities: list[str] = Field(default_factory=list, max_length=30)
+
+    @field_validator("email")
+    @classmethod
+    def check_invite_email(cls, v: EmailStr) -> EmailStr:
+        if not EMAIL_REGEX.match(str(v).strip()):
+            raise ValueError("Enter a valid email address")
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def check_invite_phone(cls, v: str | None) -> str | None:
+        return _validate_optional_phone(v)
+
+
+class TeamInvitationOut(BaseModel):
+    id: int
+    shop_id: int
+    invite_type: str
+    name: str
+    email: EmailStr
+    phone: str | None
+    role: str
+    barber_id: int | None
+    status: str
+    expires_at: datetime
+    created_at: datetime
+    invite_url: str | None = None
+
+
+class TeamInvitationRespond(BaseModel):
+    action: str = Field(pattern="^(approve|reject)$")
+    password: str | None = Field(default=None, min_length=8, max_length=128)

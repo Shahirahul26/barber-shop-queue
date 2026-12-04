@@ -17,7 +17,8 @@ let shopId = Number(sessionStorage.getItem("groomnizeShopId")) || 1;
 let staffRole = sessionStorage.getItem("groomnizeStaffRole") || "owner";
 let staffBarberId = Number(sessionStorage.getItem("groomnizeBarberId")) || null;
 let shop = null, socket = null, analytics = null, requiresMpinSetup = false;
-const localToday = new Date().toLocaleDateString("en-CA");
+const _now = new Date();
+const localToday = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
 function dateInputDisplay(value) { const [year, month, day] = value.split("-"); return `${day}/${month}/${year}`; }
 function dateInputIso(value) {
   if (!value) throw new Error("Please select a date.");
@@ -56,7 +57,7 @@ function consolidateManagementSection(sectionId, childIds) {
   section.appendChild(container);
 }
 consolidateManagementSection("#tab-services", ["#service-form", "#service-list"]);
-consolidateManagementSection("#tab-team", ["#barber-form", "#barber-list", "#staff-form", "#staff-list"]);
+consolidateManagementSection("#tab-team", ["#barber-form", "#barber-list", "#staff-form", "#team-invitations-list", "#staff-list"]);
 document.querySelector("#barber-form button[type=submit]").insertAdjacentHTML("beforebegin", `<label>Email <span class="mandatory-star">*</span><input id="barber-email" type="email" pattern="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" title="Enter a valid email address" required /></label><label>Phone (optional)<input id="barber-phone" type="tel" inputmode="tel" pattern="(\\+?91[\\s-]?)?[6-9][0-9]{9}|\\+[1-9][0-9]{9,14}" title="Enter a valid 10-digit mobile number" /></label><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn" title="Choose date from calendar" aria-label="Choose date from calendar">📅</button><input id="barber-career-picker" type="date" max="${localToday}" class="sr-only-picker" tabindex="-1" aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities" placeholder="Fades, beard styling" /></label>`);
 const barberCareerInput = document.querySelector("#barber-career-start");
 const barberCareerPicker = document.querySelector("#barber-career-picker");
@@ -364,8 +365,13 @@ function setupGeoHelper({
 function acceptSession(session, identifier = "") {
   requiresMpinSetup = Boolean(session.requires_mpin_setup);
   accessToken = session.access_token; shopId = session.shop_id; staffRole = session.role; staffBarberId = session.barber_id;
-  sessionStorage.setItem("groomnizeStaffToken", accessToken); sessionStorage.setItem("groomnizeShopId", shopId); sessionStorage.setItem("groomnizeStaffRole", staffRole); sessionStorage.setItem("groomnizeBarberId", staffBarberId || ""); sessionStorage.setItem("groomnizeLoginIdentifier", identifier);
+  sessionStorage.setItem("groomnizeStaffToken", accessToken); sessionStorage.setItem("groomnizeShopId", shopId || ""); sessionStorage.setItem("groomnizeStaffRole", staffRole); sessionStorage.setItem("groomnizeBarberId", staffBarberId || ""); sessionStorage.setItem("groomnizeLoginIdentifier", identifier);
   sessionStorage.setItem("groomnizeIsPlatformAdmin", session.is_platform_admin ? "true" : "false");
+  if (session.is_platform_admin && !session.shop_id) {
+    sessionStorage.setItem("groomnizeAdminToken", accessToken);
+    location.replace("/admin");
+    return;
+  }
   const adminLink = document.querySelector("#staff-admin-link");
   if (adminLink) adminLink.classList.toggle("hidden", !session.is_platform_admin);
   const savedIdentifier = identifier || session.staff_email || session.identifier;
@@ -679,6 +685,11 @@ async function showBoard() {
 }
 
 async function refreshAll() {
+  if (!shopId) return;
+  const sDate = document.querySelector("#analytics-start-date");
+  const eDate = document.querySelector("#analytics-end-date");
+  if (sDate && !sDate.value) sDate.value = localToday;
+  if (eDate && !eDate.value) eDate.value = localToday;
   shop = await fetch(`/api/shops/${shopId}`).then((response) => response.json());
   document.querySelector("#pause-queue").textContent = shop.queue_paused ? "Resume new joins" : "Pause new joins";
   const walkInButton = document.querySelector("#staff-queue-submit");
@@ -698,6 +709,7 @@ async function refreshAll() {
   if (staffRole === "barber") await loadBarberInvitations();
   renderRangeAnalytics(analytics);
   try { renderStaff(await request(`/api/shops/${shopId}/staff`)); } catch (_) {}
+  try { renderTeamInvitations(await request(`/api/shops/${shopId}/team-invitations`)); } catch (_) {}
   try { await loadOffersAndCampaigns(); } catch (_) {}
 }
 
@@ -1082,26 +1094,59 @@ document.querySelector("#barber-form").addEventListener("submit", async (event) 
     return;
   }
   try {
-    await request(`/api/shops/${shopId}/barbers`, {
+    const res = await request(`/api/shops/${shopId}/team-invitations`, {
       method: "POST",
       body: JSON.stringify({
-        name: document.querySelector("#barber-name").value,
-        email: document.querySelector("#barber-email").value || null,
-        phone: document.querySelector("#barber-phone").value || null,
+        invite_type: "barber",
+        name: document.querySelector("#barber-name").value.trim(),
+        email: barberEmail,
+        phone: barberPhone || null,
+        role: "barber",
         career_started_on: careerStart || null,
-        specialities: document.querySelector("#barber-specialities").value.split(",").map((item) => item.trim()).filter(Boolean),
-        service_ids: shop.services.map((item) => item.id)
+        specialities: document.querySelector("#barber-specialities").value.split(",").map((item) => item.trim()).filter(Boolean)
       })
     });
     event.target.reset();
     if (barberCareerPicker) barberCareerPicker.max = localToday;
-    message("Permanent barber profile created");
+    message(`Invitation email sent to ${res.email}. They will be added as a barber after approving the link.`);
     await refreshAll();
   } catch (reason) {
     error.textContent = reason.message;
   }
 });
-document.querySelector("#staff-form").addEventListener("submit", async (event) => { event.preventDefault(); error.textContent = ""; const staffEmail = document.querySelector("#staff-email").value.trim().toLowerCase(); if (!staffEmail || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(staffEmail)) { error.textContent = "Please enter a valid email address for the staff member."; return; } const staffPhone = document.querySelector("#staff-phone").value.trim(); if (staffPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(staffPhone)) { error.textContent = "Please enter a valid 10-digit mobile number for the staff member."; return; } const role = document.querySelector("#staff-role").value; const barberId = document.querySelector("#staff-barber").value; try { await request(`/api/shops/${shopId}/staff`, { method: "POST", body: JSON.stringify({ name: document.querySelector("#staff-name").value, email: staffEmail, phone: staffPhone || null, password: document.querySelector("#staff-password").value, role, barber_id: role === "barber" && barberId ? Number(barberId) : null }) }); event.target.reset(); message("Staff login created"); await refreshAll(); } catch (reason) { error.textContent = reason.message; } });
+document.querySelector("#staff-form").addEventListener("submit", async (event) => {
+  event.preventDefault(); error.textContent = "";
+  const staffEmail = document.querySelector("#staff-email").value.trim().toLowerCase();
+  if (!staffEmail || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(staffEmail)) {
+    error.textContent = "Please enter a valid email address for the staff member.";
+    return;
+  }
+  const staffPhone = document.querySelector("#staff-phone").value.trim();
+  if (staffPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(staffPhone)) {
+    error.textContent = "Please enter a valid 10-digit mobile number for the staff member.";
+    return;
+  }
+  const role = document.querySelector("#staff-role").value;
+  const barberId = document.querySelector("#staff-barber").value;
+  try {
+    const res = await request(`/api/shops/${shopId}/team-invitations`, {
+      method: "POST",
+      body: JSON.stringify({
+        invite_type: "staff",
+        name: document.querySelector("#staff-name").value.trim(),
+        email: staffEmail,
+        phone: staffPhone || null,
+        role,
+        barber_id: role === "barber" && barberId ? Number(barberId) : null
+      })
+    });
+    event.target.reset();
+    message(`Invitation email sent to ${res.email}. They will be added as staff after approving the link.`);
+    await refreshAll();
+  } catch (reason) {
+    error.textContent = reason.message;
+  }
+});
 document.querySelector("#change-password-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = "";
   const currentPassword = document.querySelector("#current-password").value;
@@ -1670,6 +1715,91 @@ document.querySelector("#campaign-form")?.addEventListener("submit", async (even
 });
 
 export {};
-if (!accessToken && new URLSearchParams(location.search).get("mode") === "register") {
+
+function renderTeamInvitations(items) {
+  const list = document.querySelector("#team-invitations-list");
+  if (!list) return;
+  if (!items || !items.length) {
+    list.innerHTML = "";
+    return;
+  }
+  list.innerHTML = items.map((inv) => {
+    const badge = inv.status === "pending" ? "⏳ Pending Email Approval" : inv.status === "approved" ? "✓ Approved & Added" : "✕ Declined";
+    return `<article class="mini-card">
+      <strong>${escapeHtml(inv.name)} (${escapeHtml(inv.invite_type.toUpperCase())} · ${escapeHtml(inv.role)})</strong>
+      <span>${escapeHtml(inv.email)} · ${badge}</span>
+      <div class="actions">
+        ${inv.status === "pending" ? `<button type="button" data-cancel-team-invite="${inv.id}" class="ghost">Cancel invite</button>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+  list.querySelectorAll("[data-cancel-team-invite]").forEach((btn) => btn.addEventListener("click", async () => {
+    try {
+      await request(`/api/shops/${shopId}/team-invitations/${btn.dataset.cancelTeamInvite}`, { method: "DELETE" });
+      message("Invitation cancelled");
+      await refreshAll();
+    } catch (reason) { error.textContent = reason.message; }
+  }));
+}
+
+const _inviteToken = new URLSearchParams(location.search).get("invite_token");
+if (_inviteToken) {
+  document.querySelector("#login-panel")?.classList.add("hidden");
+  document.querySelector("#registration-panel")?.classList.add("hidden");
+  document.querySelector("#staff-auth-tabs-wrap")?.classList.add("hidden");
+  const panel = document.querySelector("#team-invite-panel");
+  panel?.classList.remove("hidden");
+  fetch(`/api/team-invitations/${encodeURIComponent(_inviteToken)}`)
+    .then(async (r) => {
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(formatApiError(data.detail));
+      document.querySelector("#team-invite-heading").textContent = `Join ${data.shop_name}`;
+      document.querySelector("#team-invite-desc").textContent = `Hi ${data.name}, you have been invited as ${data.invite_type === "barber" ? "Barber" : data.role} (${data.email}). Set a password and approve to join.`;
+      if (data.status !== "pending") {
+        document.querySelector("#team-invite-form")?.classList.add("hidden");
+        message(`This invitation has already been ${data.status}.`);
+      }
+    })
+    .catch((err) => { error.textContent = err.message; document.querySelector("#team-invite-form")?.classList.add("hidden"); });
+
+  document.querySelector("#team-invite-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault(); error.textContent = "";
+    try {
+      const pw = document.querySelector("#team-invite-password").value;
+      const r = await fetch(`/api/team-invitations/${encodeURIComponent(_inviteToken)}/respond`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve", password: pw })
+      });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(formatApiError(body.detail));
+      panel?.classList.add("hidden");
+      document.querySelector("#login-panel")?.classList.remove("hidden");
+      document.querySelector("#staff-auth-tabs-wrap")?.classList.remove("hidden");
+      history.replaceState({}, "", "/staff");
+      message(body.message || "Approved! You can now sign in.");
+    } catch (err) { error.textContent = err.message; }
+  });
+
+  document.querySelector("#team-invite-decline")?.addEventListener("click", async () => {
+    error.textContent = "";
+    try {
+      const r = await fetch(`/api/team-invitations/${encodeURIComponent(_inviteToken)}/respond`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reject" })
+      });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(formatApiError(body.detail));
+      panel?.classList.add("hidden");
+      document.querySelector("#login-panel")?.classList.remove("hidden");
+      document.querySelector("#staff-auth-tabs-wrap")?.classList.remove("hidden");
+      history.replaceState({}, "", "/staff");
+      message(body.message || "Invitation declined.");
+    } catch (err) { error.textContent = err.message; }
+  });
+}
+
+if (!accessToken && !_inviteToken && new URLSearchParams(location.search).get("mode") === "register") {
   document.querySelector("#tab-staff-register")?.click();
 }
