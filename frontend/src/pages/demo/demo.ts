@@ -69,6 +69,25 @@ export class DemoPage extends PageView {
       this.activeMode.set('customer');
       this.currentChapter.set(this.customerChapters[0]);
     }
+    const pauseOnHide = () => {
+      const video = this.document.getElementById('demo-video') as HTMLVideoElement | null;
+      if (video && !video.paused) {
+        video.pause();
+      }
+    };
+    const onVisibility = () => {
+      if (this.document.hidden || this.document.visibilityState === 'hidden') {
+        pauseOnHide();
+      }
+    };
+    this.document.addEventListener('visibilitychange', onVisibility);
+    this.document.addEventListener('freeze', pauseOnHide);
+    window.addEventListener('pagehide', pauseOnHide);
+    this.destroy.onDestroy(() => {
+      this.document.removeEventListener('visibilitychange', onVisibility);
+      this.document.removeEventListener('freeze', pauseOnHide);
+      window.removeEventListener('pagehide', pauseOnHide);
+    });
   }
 
   switchMode(mode: 'staff' | 'customer', video: HTMLVideoElement): void {
