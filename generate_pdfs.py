@@ -379,7 +379,7 @@ def build_presentation_pdf(output_path: Path):
                       "✓ <b>10-Minute Staff Training</b> by our dedicated onboarding specialist<br/><br/>"
                       "<b>OUR GUARANTEE:</b> If you don't save at least 5 walk-away customers this weekend, you pay nothing.", card_body_style),
             Paragraph("<b>GET STARTED TODAY:</b><br/><br/>"
-                      "📞 <b>Phone / WhatsApp:</b> +91 98765 43210<br/><br/>"
+                      "📞 <b>Phone / WhatsApp:</b> 7210859958 · 9910376604 · 7039152302<br/><br/>"
                       "🌐 <b>Live Web Demo:</b> groomnize.in / localhost:8000<br/><br/>"
                       "📧 <b>Email:</b> get@groomnize.in<br/><br/>"
                       "<i>Scan the QR code on the visiting card to test the live customer queue right now!</i>", card_body_style)
@@ -475,9 +475,9 @@ def build_visiting_card_pdf(output_path: Path):
     c.drawString(14, 17, "Product & Growth Lead")
 
     # Bottom Right: Contact Details
-    c.setFont("Helvetica-Bold", 5.8)
+    c.setFont("Helvetica-Bold", 5.2)
     c.setFillColor(WHITE)
-    c.drawRightString(w - 14, 26, "📞 +91 98765 43210")
+    c.drawRightString(w - 14, 26, "📞 7210859958 · 9910376604 · 7039152302")
     c.setFont("Helvetica", 5)
     c.setFillColor(colors.HexColor("#a7f3d0"))
     c.drawRightString(w - 14, 17, "🌐 groomnize.in · get@groomnize.in")

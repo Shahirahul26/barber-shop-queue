@@ -22,22 +22,22 @@
   {
     "id": "walkin",
     "title": "5. Walk-In Token (Multi-Service)",
-    "start": 75.2
+    "start": 75.22
   },
   {
     "id": "queue",
     "title": "6. Live Queue (Start, Done, Pause, Skip)",
-    "start": 90.01
+    "start": 90.03
   },
   {
     "id": "appointments",
     "title": "7. Appointments",
-    "start": 102.06
+    "start": 102.08
   },
   {
     "id": "analytics",
     "title": "8. Analytics & Transparency",
-    "start": 109.67
+    "start": 109.69
   },
   {
     "id": "settings",
