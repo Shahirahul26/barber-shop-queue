@@ -1,6 +1,21 @@
+import re
 from datetime import date, datetime
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from .models import QueueStatus
+
+EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+PHONE_REGEX = re.compile(r"^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$")
+
+
+def _validate_optional_phone(v: str | None) -> str | None:
+    if v is None:
+        return None
+    cleaned = v.strip()
+    if not cleaned:
+        return None
+    if not PHONE_REGEX.match(cleaned):
+        raise ValueError("Enter a valid 10-digit mobile number (starting with 6-9) or +country code")
+    return cleaned
 
 
 class LoginRequest(BaseModel):
@@ -22,6 +37,17 @@ class CustomerOtpRequest(BaseModel):
     device_id: str | None = Field(default=None, min_length=16, max_length=64)
     mode: str | None = Field(default=None, pattern="^(signin|signup)$")
 
+    @field_validator("identifier")
+    @classmethod
+    def check_identifier_format(cls, v: str) -> str:
+        val = v.strip()
+        if "@" in val:
+            if not EMAIL_REGEX.match(val):
+                raise ValueError("Enter a valid email address")
+        elif not PHONE_REGEX.match(val):
+            raise ValueError("Enter a valid email address or 10-digit mobile number")
+        return val
+
 
 class CustomerOtpVerify(BaseModel):
     identifier: str = Field(min_length=5, max_length=255)
@@ -35,6 +61,11 @@ class CustomerOtpVerify(BaseModel):
     reset_mpin: bool = False
     device_id: str | None = None
     device_name: str | None = None
+
+    @field_validator("phone")
+    @classmethod
+    def check_customer_phone(cls, v: str | None) -> str | None:
+        return _validate_optional_phone(v)
 
 
 class FirebasePhoneVerify(BaseModel):
@@ -365,6 +396,18 @@ class AdminShopCreate(BaseModel):
     owner_email: EmailStr
     owner_password: str = Field(min_length=8, max_length=128)
     terms_accepted: bool = False
+
+    @field_validator("phone")
+    @classmethod
+    def check_shop_phone(cls, v: str | None) -> str | None:
+        return _validate_optional_phone(v)
+
+    @field_validator("owner_email")
+    @classmethod
+    def check_owner_email(cls, v: EmailStr) -> EmailStr:
+        if not EMAIL_REGEX.match(str(v).strip()):
+            raise ValueError("Enter a valid owner email address")
+        return v
 
 
 class ApprovalUpdate(BaseModel):

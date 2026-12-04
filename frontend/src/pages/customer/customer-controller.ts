@@ -496,6 +496,18 @@ document.querySelector("#customer-signup-form")?.addEventListener("submit", asyn
     if (signupError) signupError.textContent = msg;
     return;
   }
+  if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
+    const msg = "Please enter a valid email address (e.g. name@example.com).";
+    if (authError) authError.textContent = msg;
+    if (signupError) signupError.textContent = msg;
+    return;
+  }
+  if (phone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(phone)) {
+    const msg = "Please enter a valid 10-digit mobile number (starting with 6-9) or +country code.";
+    if (authError) authError.textContent = msg;
+    if (signupError) signupError.textContent = msg;
+    return;
+  }
   if (mpin && !/^[0-9]{6}$/.test(mpin)) {
     const msg = "MPIN must be exactly 6 digits.";
     if (authError) authError.textContent = msg;

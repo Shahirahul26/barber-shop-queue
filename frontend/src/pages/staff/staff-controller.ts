@@ -603,6 +603,16 @@ document.querySelector("#reset-password-form").addEventListener("submit", async 
 });
 document.querySelector("#registration-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = ""; const button = event.submitter;
+  const regPhone = document.querySelector("#register-phone").value.trim();
+  const regEmail = document.querySelector("#register-email").value.trim().toLowerCase();
+  if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(regEmail)) {
+    error.textContent = "Please enter a valid email address (e.g. owner@example.com).";
+    return;
+  }
+  if (regPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(regPhone)) {
+    error.textContent = "Please enter a valid 10-digit mobile number (starting with 6-9) or +country code.";
+    return;
+  }
   try {
     button.disabled = true; button.textContent = "Creating shop…";
     const latitude = document.querySelector("#register-latitude").value, longitude = document.querySelector("#register-longitude").value;

@@ -187,4 +187,25 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
         )
         assert unreg.status_code == 404
         assert "not registered" in unreg.json()["detail"].lower()
+
+        # 9. Invalid email & mobile regex rejected on customer & shop registration
+        bad_cust = client.post(
+            "/api/customer-auth/request-otp",
+            json={"identifier": "not-an-email", "mode": "signup"},
+        )
+        assert bad_cust.status_code == 422
+
+        bad_shop = client.post(
+            "/api/auth/register-shop",
+            json={
+                "name": "Bad Phone Salon",
+                "address": "123 Main Street",
+                "phone": "12345",
+                "owner_name": "Test Owner",
+                "owner_email": "bad-email",
+                "owner_password": "Password123!",
+                "terms_accepted": True,
+            },
+        )
+        assert bad_shop.status_code == 422
     engine.dispose()
