@@ -15,16 +15,41 @@ export class PageView {
     const originalClass = this.document.body.className;
     this.document.body.className = options.bodyClass;
     const elements: HTMLElement[] = [];
+    const stylesheetPromises: Promise<void>[] = [];
 
     for (const attributes of options.links) {
       const link = this.document.createElement('link');
       for (const [name, value] of Object.entries(attributes)) link.setAttribute(name, value);
+      if (attributes['rel'] === 'stylesheet') {
+        stylesheetPromises.push(
+          new Promise<void>((resolve) => {
+            link.addEventListener('load', () => resolve(), { once: true });
+            link.addEventListener('error', () => resolve(), { once: true });
+          })
+        );
+      }
       this.document.head.append(link);
       elements.push(link);
     }
 
+    if (stylesheetPromises.length > 0) {
+      const body = this.document.body;
+      body.style.opacity = '0';
+      const reveal = () => {
+        body.style.transition = 'opacity 0.12s ease-out';
+        body.style.opacity = '1';
+      };
+      const timer = setTimeout(reveal, 1200);
+      Promise.all(stylesheetPromises).then(() => {
+        clearTimeout(timer);
+        reveal();
+      });
+    }
+
     this.destroy.onDestroy(() => {
       this.document.body.className = originalClass;
+      this.document.body.style.opacity = '';
+      this.document.body.style.transition = '';
       for (const element of elements) element.remove();
     });
     afterNextRender(() => {
