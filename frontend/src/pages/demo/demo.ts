@@ -53,7 +53,7 @@ export class DemoPage extends PageView {
     this.activeMode() === 'staff' ? this.staffChapters : this.customerChapters
   );
   readonly videoSrc = computed(() =>
-    this.activeMode() === 'staff' ? '/static/demo.mp4?v=2' : '/static/customer_demo.mp4?v=1'
+    this.activeMode() === 'staff' ? '/static/demo.mp4?v=3' : '/static/customer_demo.mp4?v=2'
   );
   readonly downloadUrl = computed(() =>
     this.activeMode() === 'staff' ? '/static/demo.mp4' : '/static/customer_demo.mp4'
@@ -62,6 +62,14 @@ export class DemoPage extends PageView {
     this.activeMode() === 'staff' ? 'GroomNize_Staff_Demo.mp4' : 'GroomNize_Customer_Demo.mp4'
   );
   readonly currentChapter = signal<DemoChapter>(this.staffChapters[0]);
+
+  protected override start(): void {
+    const mode = new URLSearchParams(location.search).get('mode');
+    if (mode === 'customer') {
+      this.activeMode.set('customer');
+      this.currentChapter.set(this.customerChapters[0]);
+    }
+  }
 
   switchMode(mode: 'staff' | 'customer', video: HTMLVideoElement): void {
     if (this.activeMode() === mode) return;
