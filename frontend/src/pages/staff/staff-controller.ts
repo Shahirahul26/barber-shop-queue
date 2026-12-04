@@ -995,11 +995,12 @@ document.querySelector("#staff-queue-form").addEventListener("submit", async (ev
         source: "walk_in"
       })
     });
+    const totalDur = checkedServices.reduce((acc, input) => acc + Number(input.dataset.duration || 0), 0);
     resetWalkinForm();
     resetDashboardTabs();
     const queueEntries = await request(`/api/shops/${shopId}/queue`);
     renderQueue(queueEntries); document.querySelector("#queue-nav-count").textContent = queueEntries.filter((entry) => ["waiting", "serving"].includes(entry.status)).length;
-    message(`Token ${created.token} generated for ${created.customer_name}`);
+    message(`Token ${created.token} generated for ${created.customer_name} (${totalDur} min)`);
     await refreshAll();
   } catch (reason) { result.classList.add("error"); result.textContent = reason.message; error.textContent = reason.message; }
   finally { submit.disabled = Boolean(shop?.queue_paused); submit.innerHTML = 'Generate token & add to live queue <span>→</span>'; }

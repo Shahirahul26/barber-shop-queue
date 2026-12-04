@@ -192,7 +192,7 @@ function showCustomerApp(customer) {
     sessionStorage.removeItem("groomnizeScannedShopId");
     sessionStorage.removeItem("groomnizeActiveShopId");
   }
-  loadShops().then(() => Promise.all([restoreActiveQueues(), restoreActiveAppointments()])).catch((reason) => showCustomerNotice(reason.message));
+  loadShops().then(() => Promise.all([restoreActiveQueues(), restoreActiveAppointments(), customerToken ? loadCustomerHistory() : Promise.resolve()])).catch((reason) => showCustomerNotice(reason.message));
 }
 function showCustomerNotice(message, success = false) {
   const notice = document.querySelector("#customer-notice"); clearTimeout(customerNoticeTimer);
@@ -253,8 +253,14 @@ document.querySelector("#customer-details-form")?.addEventListener("submit", asy
 async function loadCustomerHistory() {
   const body = document.querySelector("#customer-history-body");
   try {
-    customerHistoryItems = await api("/api/customer-auth/history"); renderCustomerHistory();
-  } catch (reason) { body.innerHTML = `<div class="history-empty">${escapeHtml(reason.message)}</div>`; }
+    customerHistoryItems = await api("/api/customer-auth/history");
+    renderCustomerHistory();
+    if (allShops.length) {
+      renderShopCards(allShops, !shopId);
+    }
+  } catch (reason) {
+    if (body) body.innerHTML = `<div class="history-empty">${escapeHtml(reason.message)}</div>`;
+  }
 }
 
 function historyDraftKey(item) { return `${item.rating_type}:${item.public_token}`; }
@@ -809,6 +815,26 @@ function renderShopCards(shops, showAll = false) {
     cards.innerHTML = '<p class="muted">No shops match the selected category.</p>';
     return;
   }
+
+  // Prioritize shops the customer has previously taken service from (most recent first)
+  const visitedOrder = [];
+  for (const h of customerHistoryItems || []) {
+    if (h && h.shop_id && !visitedOrder.includes(Number(h.shop_id))) {
+      visitedOrder.push(Number(h.shop_id));
+    }
+  }
+  const visitedSet = new Set(visitedOrder);
+  if (visitedOrder.length > 0) {
+    displayShops = [...displayShops].sort((a, b) => {
+      const idxA = visitedOrder.indexOf(a.id);
+      const idxB = visitedOrder.indexOf(b.id);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return 0;
+    });
+  }
+
   cards.innerHTML = displayShops.map((item) => {
     const dest = (item.latitude && item.longitude)
       ? `${item.latitude},${item.longitude}`
@@ -816,7 +842,10 @@ function renderShopCards(shops, showAll = false) {
     const bookButtonHtml = item.appointments_enabled !== false
       ? `<button type="button" data-book-shop="${item.id}" class="secondary">Book appointment</button>`
       : "";
-    return `<article class="shop-market-card clickable-shop-card" data-shop-id="${item.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.name)} details">${item.photo_url ? `<img src="${item.photo_url}" alt="${escapeHtml(item.name)}" />` : '<div class="shop-card-placeholder">GROOMNIZE</div>'}<div class="shop-market-content"><div class="shop-card-header"><div class="shop-card-title-wrap"><h3>${escapeHtml(item.name)}</h3>${formatShopGenderBadge(item.gender_type)}</div><span class="view-details-pill">View shop ›</span></div><p class="shop-rating-summary">${ratingSummary(item)}</p><p>${escapeHtml(item.address)}</p><small>${item.opens_at}–${item.closes_at} · ${item.waiting_count} waiting · ${item.estimated_wait_minutes} estimated minutes</small><p class="card-services">${(item.services || []).slice(0, 3).map((service) => `${escapeHtml(service.name)} ₹${service.price_rupees}`).join(" · ")}</p><div class="actions"><button type="button" data-open-shop="${item.id}">Join live queue</button>${bookButtonHtml}<a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener" class="card-direction-btn" title="Navigate with Google Maps" onclick="event.stopPropagation()">🧭 Directions</a></div></div></article>`;
+    const visitedBadgeHtml = visitedSet.has(item.id)
+      ? '<span class="shop-visited-pill" style="background:#eef7ed;color:#0f3d32;border:1px solid #c8e6d2;padding:2px 8px;border-radius:999px;font-size:0.7rem;font-weight:800;">★ Visited before</span>'
+      : "";
+    return `<article class="shop-market-card clickable-shop-card" data-shop-id="${item.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.name)} details">${item.photo_url ? `<img src="${item.photo_url}" alt="${escapeHtml(item.name)}" />` : '<div class="shop-card-placeholder">GROOMNIZE</div>'}<div class="shop-market-content"><div class="shop-card-header"><div class="shop-card-title-wrap"><h3>${escapeHtml(item.name)}</h3>${formatShopGenderBadge(item.gender_type)}${visitedBadgeHtml}</div><span class="view-details-pill">View shop ›</span></div><p class="shop-rating-summary">${ratingSummary(item)}</p><p>${escapeHtml(item.address)}</p><small>${item.opens_at}–${item.closes_at} · ${item.waiting_count} waiting · ${item.estimated_wait_minutes} estimated minutes</small><p class="card-services">${(item.services || []).slice(0, 3).map((service) => `${escapeHtml(service.name)} ₹${service.price_rupees}`).join(" · ")}</p><div class="actions"><button type="button" data-open-shop="${item.id}">Join live queue</button>${bookButtonHtml}<a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener" class="card-direction-btn" title="Navigate with Google Maps" onclick="event.stopPropagation()">🧭 Directions</a></div></div></article>`;
   }).join("");
 
   cards.querySelectorAll(".clickable-shop-card").forEach((card) => {
@@ -973,7 +1002,7 @@ function populateJoinForm() {
     phoneInput.value = currentCustomer.phone;
   }
   if (currentShop && currentShop.services) {
-    fillSelect("#service", [{ id: "", name: "-- Select a service (mandatory) --" }, ...currentShop.services], (item) => item.id ? `${item.name} · ${item.duration_minutes} min · ₹${item.price_rupees}` : item.name);
+    fillSelect("#service", [{ id: "", name: "-- Select a service (mandatory) --" }, ...currentShop.services], (item) => item.name);
     renderJoinServiceCards(currentShop.services);
   }
   if (currentShop && currentShop.barbers) {
@@ -996,10 +1025,6 @@ function renderJoinServiceCards(services) {
       <div class="choice-check">✓</div>
       <div class="choice-main">
         <strong>${escapeHtml(s.name)}</strong>
-        <div class="choice-badges">
-          <span class="choice-duration">⏱️ ${s.duration_minutes} min</span>
-          <span class="choice-price">₹${s.price_rupees}</span>
-        </div>
       </div>
     </div>
   `).join("");
@@ -1015,10 +1040,9 @@ function renderJoinServiceCards(services) {
         if (banner) {
           banner.classList.remove("hidden");
           const names = selectedCards.map((c) => c.dataset.name).join(", ");
-          const totalDuration = selectedCards.reduce((acc, c) => acc + Number(c.dataset.duration), 0);
-          const totalPrice = selectedCards.reduce((acc, c) => acc + Number(c.dataset.price), 0);
           document.querySelector("#join-selected-service-name").textContent = names;
-          document.querySelector("#join-selected-service-meta").textContent = `${totalDuration} mins · ₹${totalPrice}`;
+          const metaEl = document.querySelector("#join-selected-service-meta");
+          if (metaEl) metaEl.textContent = `${selectedCards.length} service${selectedCards.length > 1 ? "s" : ""} selected`;
           const baseWait = Number(currentShop?.estimated_wait_minutes || 0);
           document.querySelector("#join-service-est-wait").textContent = `~${baseWait} min wait`;
         }
