@@ -588,3 +588,71 @@ def test_generate_token_with_multiple_services_for_walkin_and_online():
 
 
 
+
+
+def test_n_minus_1_appointment_slot_capacity():
+    with TestClient(app) as client:
+        admin_login = client.post("/api/auth/login", json={"email": "owner@example.com", "password": "ChangeMe123!"}).json()
+        admin_auth = {"Authorization": f"Bearer {admin_login['access_token']}"}
+
+        # Register a fresh shop with 1 barber first (N=1)
+        reg = client.post("/api/auth/register-shop", json={
+            "name": "N Minus 1 Salon",
+            "address": "100 Main Road, Mumbai",
+            "phone": "9800001111",
+            "gender_type": "unisex",
+            "owner_name": "N1 Owner",
+            "owner_email": "n1@example.com",
+            "owner_password": "Password123!",
+            "terms_accepted": True,
+        })
+        assert reg.status_code == 201
+        shop_id = reg.json()["shop_id"]
+        assert client.patch(f"/api/admin/shops/{shop_id}/approval", headers=admin_auth, json={"approval_status": "approved"}).status_code == 200
+
+        owner_login = client.post("/api/auth/login", json={"email": "n1@example.com", "password": "Password123!"}).json()
+        owner_auth = {"Authorization": f"Bearer {owner_login['access_token']}"}
+        svc = client.post(f"/api/shops/{shop_id}/services", headers=owner_auth, json={"name": "Cut", "duration_minutes": 30, "price_rupees": 200}).json()
+        b1 = client.post(f"/api/shops/{shop_id}/barbers", headers=owner_auth, json={"name": "Barber One"}).json()
+
+        day_str = (datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(days=3)).date().isoformat()
+        slot_dt = (datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(days=3)).replace(hour=11, minute=0, second=0, microsecond=0).isoformat()
+
+        # N=1: 1 barber visible, 1 booking allowed
+        slots_n1 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
+        s11 = next(s for s in slots_n1 if s["label"] == "11:00 AM")
+        assert s11["available_barbers"] == 1
+        assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C1", "service_id": svc["id"], "barber_id": b1["id"], "scheduled_at": slot_dt}).status_code == 201
+        slots_after_n1 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
+        assert all(s["label"] != "11:00 AM" for s in slots_after_n1)
+
+        # Add Barber Two -> now N=2 (1 already booked at 11:00, so 1 remains free => 11:00 MUST STAY CLOSED)
+        b2 = client.post(f"/api/shops/{shop_id}/barbers", headers=owner_auth, json={"name": "Barber Two"}).json()
+        slots_n2_busy = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
+        assert all(s["label"] != "11:00 AM" for s in slots_n2_busy)
+        assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C2", "service_id": svc["id"], "barber_id": b2["id"], "scheduled_at": slot_dt}).status_code == 409
+
+        # Check 12:00 PM with N=2 (0 booked): BOTH barbers (2) visible!
+        slot_12 = (datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(days=3)).replace(hour=12, minute=0, second=0, microsecond=0).isoformat()
+        slots_12 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
+        s12 = next(s for s in slots_12 if s["label"] == "12:00 PM")
+        assert s12["available_barbers"] == 2
+        assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C3", "service_id": svc["id"], "barber_id": b1["id"], "scheduled_at": slot_12}).status_code == 201
+        # After 1 booked at 12:00 PM with N=2, 2nd barber is NOT visible & cannot be booked
+        slots_12_after = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
+        assert all(s["label"] != "12:00 PM" for s in slots_12_after)
+        assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C4", "service_id": svc["id"], "barber_id": b2["id"], "scheduled_at": slot_12}).status_code == 409
+
+        # Add Barber Three -> now N=3!
+        # At 12:00 PM (1 booked out of 3): 2 barbers must now be visible!
+        b3 = client.post(f"/api/shops/{shop_id}/barbers", headers=owner_auth, json={"name": "Barber Three"}).json()
+        slots_12_n3 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
+        s12_n3 = next(s for s in slots_12_n3 if s["label"] == "12:00 PM")
+        assert s12_n3["available_barbers"] == 2
+        assert set(s12_n3["barber_names"]) == {"Barber Two", "Barber Three"}
+
+        # Book 2nd barber at 12:00 PM -> now 2 of 3 booked, 3rd barber is NOT visible & cannot be booked!
+        assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C5", "service_id": svc["id"], "barber_id": b2["id"], "scheduled_at": slot_12}).status_code == 201
+        slots_12_n3_full = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
+        assert all(s["label"] != "12:00 PM" for s in slots_12_n3_full)
+        assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C6", "service_id": svc["id"], "barber_id": b3["id"], "scheduled_at": slot_12}).status_code == 409

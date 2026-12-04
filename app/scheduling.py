@@ -64,9 +64,11 @@ def scheduled_windows(db: Session, shop: Shop, barber: Barber, day: date) -> lis
     return windows
 
 
-def barber_is_available(db: Session, shop: Shop, barber: Barber, start_utc: datetime, duration_minutes: int,
-                        service_ids: list[int], ignore_appointment_id: int | None = None) -> bool:
-    start_utc, end_utc = aware(start_utc).astimezone(timezone.utc), aware(start_utc).astimezone(timezone.utc) + timedelta(minutes=duration_minutes + (shop.cleanup_buffer_minutes or 0))
+def barber_is_working(db: Session, shop: Shop, barber: Barber, start_utc: datetime, duration_minutes: int,
+                      service_ids: list[int]) -> bool:
+    """Return True if the barber is active, qualified for services, on shift, and not on leave."""
+    start_utc = aware(start_utc).astimezone(timezone.utc)
+    end_utc = start_utc + timedelta(minutes=duration_minutes + (shop.cleanup_buffer_minutes or 0))
     if not barber.is_active or not barber_provides_services(db, barber, service_ids):
         return False
     local_start = start_utc.astimezone(shop_zone(shop))
@@ -83,6 +85,14 @@ def barber_is_available(db: Session, shop: Shop, barber: Barber, start_utc: date
         return False
     if any(aware(item.starts_at) < end_utc and start_utc < aware(item.ends_at) for item in exceptions if item.exception_type in UNAVAILABLE_EXCEPTIONS):
         return False
+    return True
+
+
+def barber_is_free(db: Session, shop: Shop, barber: Barber, start_utc: datetime, duration_minutes: int,
+                   ignore_appointment_id: int | None = None) -> bool:
+    """Return True if the barber has no overlapping active appointment or serving queue entry."""
+    start_utc = aware(start_utc).astimezone(timezone.utc)
+    end_utc = start_utc + timedelta(minutes=duration_minutes + (shop.cleanup_buffer_minutes or 0))
     statement = select(Appointment).where(Appointment.barber_id == barber.id, Appointment.status.in_(ACTIVE_APPOINTMENTS))
     if ignore_appointment_id:
         statement = statement.where(Appointment.id != ignore_appointment_id)
@@ -99,11 +109,31 @@ def barber_is_available(db: Session, shop: Shop, barber: Barber, start_utc: date
     return True
 
 
+def barber_is_available(db: Session, shop: Shop, barber: Barber, start_utc: datetime, duration_minutes: int,
+                        service_ids: list[int], ignore_appointment_id: int | None = None) -> bool:
+    return barber_is_working(db, shop, barber, start_utc, duration_minutes, service_ids) and barber_is_free(
+        db, shop, barber, start_utc, duration_minutes, ignore_appointment_id
+    )
+
+
 def eligible_barbers(db: Session, shop: Shop, start_utc: datetime, duration_minutes: int, service_ids: list[int], barber_id: int | None = None) -> list[Barber]:
-    statement = select(Barber).where(Barber.shop_id == shop.id, Barber.is_active.is_(True)).order_by(Barber.id)
+    """
+    Enforces the N-1 appointment capacity rule:
+    - If N == 1 working barber at the slot: 1 appointment can be booked.
+    - If N >= 2 working barbers at the slot: at most N-1 can be booked for overlapping appointments,
+      keeping 1 barber free and invisible to further appointment bookings for walk-ins/other work.
+    """
+    all_active = list(db.scalars(select(Barber).where(Barber.shop_id == shop.id, Barber.is_active.is_(True)).order_by(Barber.id)).all())
+    working = [b for b in all_active if barber_is_working(db, shop, b, start_utc, duration_minutes, service_ids)]
+    n_working = len(working)
+    if n_working == 0:
+        return []
+    free = [b for b in working if barber_is_free(db, shop, b, start_utc, duration_minutes)]
+    if n_working >= 2 and len(free) <= 1:
+        return []
     if barber_id:
-        statement = statement.where(Barber.id == barber_id)
-    return [barber for barber in db.scalars(statement).all() if barber_is_available(db, shop, barber, start_utc, duration_minutes, service_ids)]
+        return [b for b in free if b.id == barber_id]
+    return free
 
 
 def next_reservation(db: Session, barber_id: int, after: datetime) -> Appointment | None:
@@ -119,9 +149,8 @@ def calculate_available_slots_fast(
     service_ids: list[int],
     barber_id: int | None = None
 ) -> list[dict]:
+    # Always evaluate all active barbers in the shop so N-1 capacity is computed shop-wide
     statement = select(Barber).where(Barber.shop_id == shop.id, Barber.is_active.is_(True)).order_by(Barber.id)
-    if barber_id:
-        statement = statement.where(Barber.id == barber_id)
     barbers = list(db.scalars(statement).all())
     if not barbers:
         return []
@@ -224,6 +253,7 @@ def calculate_available_slots_fast(
         slot_end_utc = cursor_utc + timedelta(minutes=duration_minutes + cleanup)
 
         if cursor_utc > now_utc:
+            working_barbers = []
             available_barbers = []
             for b in qualified_barbers:
                 if not b.membership_id:
@@ -241,6 +271,8 @@ def calculate_available_slots_fast(
                 if any(u_start < slot_end_utc and cursor_utc < u_end for u_start, u_end in unavail):
                     continue
 
+                working_barbers.append(b)
+
                 appts = barber_appts.get(b.id, [])
                 if any(apt_start < slot_end_utc and cursor_utc < apt_end for apt_start, apt_end in appts):
                     continue
@@ -251,13 +283,19 @@ def calculate_available_slots_fast(
 
                 available_barbers.append(b)
 
-            if available_barbers:
-                slots.append({
-                    "value": cursor.isoformat(),
-                    "label": cursor.strftime("%I:%M %p"),
-                    "available_barbers": len(available_barbers),
-                    "barber_names": [b.name for b in available_barbers]
-                })
+            # Enforce N-1 rule: if N >= 2 working barbers, at least 1 must remain free
+            n_working = len(working_barbers)
+            n_free = len(available_barbers)
+            slot_open = (n_working == 1 and n_free == 1) or (n_working >= 2 and n_free >= 2)
+            if slot_open:
+                filtered_free = [b for b in available_barbers if b.id == barber_id] if barber_id else available_barbers
+                if filtered_free:
+                    slots.append({
+                        "value": cursor.isoformat(),
+                        "label": cursor.strftime("%I:%M %p"),
+                        "available_barbers": len(filtered_free),
+                        "barber_names": [b.name for b in filtered_free]
+                    })
 
         cursor += step
 
