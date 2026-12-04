@@ -13,7 +13,7 @@ export class AdminPage extends PageView {
       bodyClass: 'admin-page',
       links: [
         { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' },
-        { rel: 'stylesheet', href: '/static/styles.css?v=53' },
+        { rel: 'stylesheet', href: '/static/styles.css?v=91' },
       ],
       scripts: [
         { src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' },

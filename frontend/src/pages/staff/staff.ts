@@ -13,7 +13,7 @@ export class StaffPage extends PageView {
       bodyClass: 'staff-page',
       links: [
         { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' },
-        { rel: 'stylesheet', href: '/static/styles.css?v=90' },
+        { rel: 'stylesheet', href: '/static/styles.css?v=91' },
       ],
       scripts: [
         { id: 'google-identity-script', src: 'https://accounts.google.com/gsi/client' },

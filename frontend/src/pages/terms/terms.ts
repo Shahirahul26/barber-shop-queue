@@ -12,7 +12,7 @@ export class TermsPage extends PageView {
     super({
       bodyClass: 'legal-site',
       links: [
-        { rel: 'stylesheet', href: '/static/styles.css?v=47' },
+        { rel: 'stylesheet', href: '/static/styles.css?v=91' },
       ],
       scripts: [],
     });

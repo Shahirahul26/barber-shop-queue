@@ -13,7 +13,7 @@ export class CustomerPage extends PageView {
       bodyClass: 'customer-page',
       links: [
         { rel: 'manifest', href: '/manifest.webmanifest' },
-        { rel: 'stylesheet', href: '/static/styles.css?v=77' },
+        { rel: 'stylesheet', href: '/static/styles.css?v=91' },
       ],
       scripts: [],
     });
