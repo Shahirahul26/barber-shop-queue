@@ -23,6 +23,8 @@ class Settings:
     smtp_password: str = os.getenv("SMTP_PASSWORD", "").rstrip(",").strip().strip('"').strip("'")
     smtp_from_email: str = (os.getenv("SMTP_FROM_EMAIL") or os.getenv("SMTP_USERNAME") or "").rstrip(",").strip().strip('"').strip("'")
     smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() in ("true", "1", "yes")
+    brevo_api_key: str = os.getenv("BREVO_API_KEY", "").strip().strip('"').strip("'")
+    resend_api_key: str = os.getenv("RESEND_API_KEY", "").strip().strip('"').strip("'")
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
     fast2sms_api_key: str = os.getenv("FAST2SMS_API_KEY", "").strip()
     api_only_docs: bool = os.getenv("API_ONLY_DOCS", "false").lower() in ("true", "1", "yes")

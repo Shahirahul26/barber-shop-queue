@@ -38,13 +38,14 @@ export class DemoPage extends PageView {
 
   readonly customerChapters: DemoChapter[] = [
     { id: 'c_signup', title: '1. Customer Sign Up & OTP', start: 0.0 },
-    { id: 'c_browse', title: '2. Browse Shops & Gender Filter', start: 15.2 },
-    { id: 'c_shop', title: '3. Shop Details, Photo & Maps', start: 26.8 },
-    { id: 'c_join', title: '4. Join Live Queue (Multi-Service)', start: 37.24 },
-    { id: 'c_track', title: '5. Live Queue Tracking', start: 48.84 },
-    { id: 'c_appt', title: '6. Book Appointment (Self or Other)', start: 56.88 },
-    { id: 'c_profile', title: '7. My Profile & Service History', start: 69.05 },
-    { id: 'c_logout', title: '8. Logout', start: 76.66 },
+    { id: 'c_qr_scan', title: '2. Scan Shop QR → Direct Shop Page', start: 15.2 },
+    { id: 'c_browse', title: '3. Browse Shops & Gender Filter', start: 30.92 },
+    { id: 'c_shop', title: '4. Shop Details, Photo & Maps', start: 41.77 },
+    { id: 'c_join', title: '5. Join Live Queue (Multi-Service)', start: 50.77 },
+    { id: 'c_track', title: '6. Live Queue Tracking', start: 62.37 },
+    { id: 'c_appt', title: '7. Book Appointment (Self or Other)', start: 70.41 },
+    { id: 'c_profile', title: '8. My Profile & Service History', start: 82.58 },
+    { id: 'c_logout', title: '9. Logout', start: 90.19 },
   ];
 
   readonly activeMode = signal<'staff' | 'customer'>('staff');

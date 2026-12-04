@@ -2496,3 +2496,6 @@ button,.button-link{border-radius:12px;font-weight:800;transition:transform .18s
     padding: 10px 16px;
   }
 }
+
+.brand{display:inline-flex;align-items:center;gap:10px}
+.brand-logo-img{width:34px;height:34px;border-radius:9px;object-fit:cover;border:1px solid rgba(245,196,81,0.5);background:#0b0c15;flex-shrink:0}

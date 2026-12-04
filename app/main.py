@@ -515,6 +515,8 @@ def health_smtp():
     return {
         "status": "configured" if smtp_is_configured() else "unconfigured",
         "configured": smtp_is_configured(),
+        "brevo_configured": bool(settings.brevo_api_key),
+        "resend_configured": bool(settings.resend_api_key),
         "host": settings.smtp_host,
         "primary_port": settings.smtp_port,
         "from_email": settings.smtp_from_email or settings.smtp_username,
@@ -728,7 +730,16 @@ def request_customer_otp(payload: CustomerOtpRequest, background_tasks: Backgrou
     customer.otp_attempts = 0
     db.commit()
     if kind == "email":
-        background_tasks.add_task(send_customer_otp_email, identifier, otp)
+        if settings.environment == "production":
+            sent_ok = send_customer_otp_email(identifier, otp)
+            if not sent_ok:
+                err_detail = get_last_smtp_status().get("error") or "Email delivery failed on server."
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Could not deliver OTP email ({err_detail}). On Render Free Tier, configure BREVO_API_KEY or RESEND_API_KEY.",
+                )
+        else:
+            background_tasks.add_task(send_customer_otp_email, identifier, otp)
     else:
         background_tasks.add_task(send_customer_otp_sms, identifier, otp)
     response = {"message": f"OTP sent to your {kind}. It is valid for 10 minutes.", "expires_in_seconds": 600, "first_time": not bool(customer.terms_accepted_at), "has_mpin": bool(customer.mpin_hash)}

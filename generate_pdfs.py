@@ -409,29 +409,33 @@ def build_visiting_card_pdf(output_path: Path):
     c = canvas.Canvas(str(output_path), pagesize=(w, h))
 
     # ================= PAGE 1: FRONT =================
-    # Card Background with rounded corners
-    c.setFillColor(colors.HexColor("#0a251e"))
-    c.setStrokeColor(colors.HexColor("#165b4c"))
+    # Card Background with Midnight Navy & Gold border
+    c.setFillColor(colors.HexColor("#0b0c15"))
+    c.setStrokeColor(colors.HexColor("#d4a234"))
     c.setLineWidth(1)
     c.roundRect(4, 4, w - 8, h - 8, 8, fill=True, stroke=True)
 
     # Accent glow circle
-    c.setFillColor(colors.HexColor("#0f3d32"))
+    c.setFillColor(colors.HexColor("#14172a"))
     c.circle(w - 20, h - 20, 45, fill=True, stroke=False)
 
-    # Logo Block: Neon Lime Box with Dark 'T'
-    c.setFillColor(LIME)
-    c.roundRect(14, h - 34, 20, 20, 4, fill=True, stroke=False)
-    c.setFont("Helvetica-Bold", 14)
-    c.setFillColor(DEEP_DARK)
-    c.drawCentredString(24, h - 30, "T")
+    # Logo Image
+    logo_path = STATIC_DIR / "groomnize-logo.jpg"
+    if logo_path.exists():
+        c.drawImage(str(logo_path), 12, h - 36, width=24, height=24, mask="auto")
+    else:
+        c.setFillColor(colors.HexColor("#f5c451"))
+        c.roundRect(14, h - 34, 20, 20, 4, fill=True, stroke=False)
+        c.setFont("Helvetica-Bold", 14)
+        c.setFillColor(colors.HexColor("#0b0c15"))
+        c.drawCentredString(24, h - 30, "G")
 
     # Brand Name
     c.setFont("Helvetica-Bold", 11)
     c.setFillColor(WHITE)
-    c.drawString(38, h - 24, "TRIM")
-    c.setFillColor(LIME)
-    c.drawString(67, h - 24, "TIME")
+    c.drawString(40, h - 24, "GROOM")
+    c.setFillColor(colors.HexColor("#f5c451"))
+    c.drawString(85, h - 24, "NIZE")
 
     # Sub-brand
     c.setFont("Helvetica", 5)

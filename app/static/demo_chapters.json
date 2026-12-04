@@ -22,36 +22,36 @@
   {
     "id": "walkin",
     "title": "5. Walk-In Token (Multi-Service)",
-    "start": 75.22
+    "start": 75.2
   },
   {
     "id": "queue",
     "title": "6. Live Queue (Start, Done, Pause, Skip)",
-    "start": 90.03
+    "start": 90.01
   },
   {
     "id": "appointments",
     "title": "7. Appointments",
-    "start": 102.08
+    "start": 102.06
   },
   {
     "id": "analytics",
     "title": "8. Analytics & Transparency",
-    "start": 109.69
+    "start": 109.67
   },
   {
     "id": "settings",
     "title": "9. Settings (MPIN, Password & Link)",
-    "start": 123.61
+    "start": 123.59
   },
   {
     "id": "shop_qr",
     "title": "10. Shop Details, Photo & Wall QR",
-    "start": 132.54
+    "start": 132.52
   },
   {
     "id": "logout",
     "title": "11. Logout",
-    "start": 145.22
+    "start": 145.2
   }
 ]
