@@ -17,8 +17,11 @@ let shopId = Number(sessionStorage.getItem("groomnizeShopId")) || 1;
 let staffRole = sessionStorage.getItem("groomnizeStaffRole") || "owner";
 let staffBarberId = Number(sessionStorage.getItem("groomnizeBarberId")) || null;
 let shop = null, socket = null, analytics = null, requiresMpinSetup = false;
-const _now = new Date();
-const localToday = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
+function getTodayYmd() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const localToday = getTodayYmd();
 function dateInputDisplay(value) { const [year, month, day] = value.split("-"); return `${day}/${month}/${year}`; }
 function dateInputIso(value) {
   if (!value) throw new Error("Please select a date.");
@@ -63,7 +66,10 @@ const barberCareerInput = document.querySelector("#barber-career-start");
 const barberCareerPicker = document.querySelector("#barber-career-picker");
 const barberCalendarBtn = document.querySelector("#barber-career-calendar-btn");
 if (barberCareerInput && barberCareerPicker) {
-  barberCareerPicker.max = localToday;
+  const todayStr = getTodayYmd();
+  barberCareerPicker.max = todayStr;
+  barberCareerPicker.value = todayStr;
+  barberCareerInput.value = dateInputDisplay(todayStr);
   barberCareerInput.addEventListener("input", (e) => {
     let val = barberCareerInput.value.replace(/[^\d/]/g, "");
     if (e.inputType !== "deleteContentBackward") {
@@ -79,8 +85,12 @@ if (barberCareerInput && barberCareerPicker) {
   if (barberCalendarBtn) {
     barberCalendarBtn.addEventListener("click", () => {
       try {
+        const curToday = getTodayYmd();
+        barberCareerPicker.max = curToday;
         if (barberCareerInput.value) {
-          try { barberCareerPicker.value = dateInputIso(barberCareerInput.value); } catch (_) {}
+          try { barberCareerPicker.value = dateInputIso(barberCareerInput.value); } catch (_) { barberCareerPicker.value = curToday; }
+        } else {
+          barberCareerPicker.value = curToday;
         }
         if (typeof barberCareerPicker.showPicker === "function") {
           barberCareerPicker.showPicker();
@@ -1107,7 +1117,9 @@ document.querySelector("#barber-form").addEventListener("submit", async (event) 
       })
     });
     event.target.reset();
-    if (barberCareerPicker) barberCareerPicker.max = localToday;
+    const curToday = getTodayYmd();
+    if (barberCareerPicker) { barberCareerPicker.max = curToday; barberCareerPicker.value = curToday; }
+    if (barberCareerInput) barberCareerInput.value = dateInputDisplay(curToday);
     message(`Invitation email sent to ${res.email}. They will be added as a barber after approving the link.`);
     await refreshAll();
   } catch (reason) {
