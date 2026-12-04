@@ -1,5 +1,7 @@
 // @ts-nocheck
 // Existing dashboard behavior, loaded after its Angular template renders.
+import { fetchApi } from '../../api-client';
+
 let adminToken = sessionStorage.getItem("groomnizeAdminToken") || (sessionStorage.getItem("groomnizeIsPlatformAdmin") === "true" ? sessionStorage.getItem("groomnizeStaffToken") : null);
 const error = document.querySelector("#admin-error"), success = document.querySelector("#admin-success");
 
@@ -15,7 +17,7 @@ function formatApiError(detail) {
 }
 
 async function adminRequest(path, options = {}) {
-  const response = await fetch(path, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}`, ...(options.headers || {}) } });
+  const response = await fetchApi(path, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}`, ...(options.headers || {}) } });
   if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(formatApiError(body.detail)); }
   return response.json();
 }
@@ -25,7 +27,7 @@ function safe(text) { const node = document.createElement("span"); node.textCont
 document.querySelector("#admin-login-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = "";
   try {
-    const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: value("#admin-email"), password: value("#admin-password") }) });
+    const response = await fetchApi("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: value("#admin-email"), password: value("#admin-password") }) });
     const session = await response.json(); if (!response.ok) throw new Error(formatApiError(session.detail));
     if (!session.is_platform_admin) throw new Error("This account is not a platform administrator");
     adminToken = session.access_token; sessionStorage.setItem("groomnizeAdminToken", adminToken); showAdmin();
@@ -34,7 +36,7 @@ document.querySelector("#admin-login-form").addEventListener("submit", async (ev
 
 async function showAdmin() {
   document.querySelector("#admin-login").classList.add("hidden"); document.querySelector("#admin-dashboard").classList.remove("hidden");
-  const banner = await fetch("/api/platform/banner").then((response) => response.json());
+  const banner = await fetchApi("/api/platform/banner").then((response) => response.json());
   document.querySelector("#banner-admin-eyebrow").value = banner.eyebrow; document.querySelector("#banner-admin-title").value = banner.title; document.querySelector("#banner-admin-message").value = banner.message;
   document.querySelector("#software-name").value = banner.software_name;
   const imagePreview = document.querySelector("#admin-login-image-preview"); imagePreview.classList.toggle("hidden", !banner.login_image_url); if (banner.login_image_url) imagePreview.src = banner.login_image_url;
@@ -50,7 +52,7 @@ document.querySelector("#banner-form").addEventListener("submit", async (event) 
 document.querySelector("#login-image-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = ""; const file = document.querySelector("#admin-login-image").files[0]; if (!file) return;
   const form = new FormData(); form.append("image", file);
-  try { const response = await fetch("/api/admin/login-image", { method: "POST", headers: { Authorization: `Bearer ${adminToken}` }, body: form }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); document.querySelector("#admin-login-image-preview").src = body.login_image_url; document.querySelector("#admin-login-image-preview").classList.remove("hidden"); event.target.reset(); success.textContent = "Staff sign-in image updated."; }
+  try { const response = await fetchApi("/api/admin/login-image", { method: "POST", headers: { Authorization: `Bearer ${adminToken}` }, body: form }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); document.querySelector("#admin-login-image-preview").src = body.login_image_url; document.querySelector("#admin-login-image-preview").classList.remove("hidden"); event.target.reset(); success.textContent = "Staff sign-in image updated."; }
   catch (reason) { error.textContent = reason.message; }
 });
 

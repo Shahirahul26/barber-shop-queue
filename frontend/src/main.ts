@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { Component, isDevMode, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { apiRequestsPending } from './api-client';
 import { provideRouter, RouterOutlet, Routes } from '@angular/router';
 
 const routes: Routes = [
@@ -22,46 +23,132 @@ const routes: Routes = [
   host: {
     '(window:beforeinstallprompt)': 'captureInstallPrompt($event)',
     '(window:appinstalled)': 'installPrompt.set(null)',
-    '(window:online)': 'offline.set(false)',
+    '(window:online)': 'reconnect()',
     '(window:offline)': 'offline.set(true)',
   },
   template: `
-    <div class="pwa-status">
-      @if (offline()) {
-        <p role="status">You’re offline. Live queues and bookings need a connection.</p>
-      }
+    @if (offline()) {
+      <main class="offline-screen" aria-labelledby="offline-title">
+        <section class="offline-card">
+          <p class="offline-brand">Groom<span>Nize</span></p>
+          <h1 id="offline-title">You’re offline</h1>
+          <p>Reconnect to view live queues, book appointments, or manage your shop.</p>
+          <button type="button" (click)="retry()">Try again</button>
+        </section>
+      </main>
+    }
+    <div class="app-content" [hidden]="offline()">
       @if (installPrompt()) {
-        <button type="button" (click)="install()">Install GroomNize</button>
+        <button class="install-prompt" type="button" (click)="install()">Install GroomNize</button>
       }
+      <div class="api-status" role="status">
+        @if (apiRequestsPending()) {
+          <span class="loading-spinner" aria-hidden="true"></span>
+          Loading…
+        }
+      </div>
+      <div class="route-content" [attr.aria-busy]="apiRequestsPending() > 0">
+        <router-outlet />
+      </div>
     </div>
-    <router-outlet />
   `,
   styles: `
-    .pwa-status {
+    .app-content:not([hidden]), .route-content { display: contents; }
+    .app-content[hidden], .api-status:empty { display: none; }
+    .install-prompt, .api-status {
       position: fixed;
-      z-index: 1000;
+      z-index: 10000;
+      padding: .65rem 1rem;
+      border-radius: 999px;
+      color: #fffaf0;
+      background: #17231c;
+      font: 600 .875rem/1.4 system-ui, sans-serif;
+      box-shadow: 0 6px 20px #17231c33;
+    }
+    .install-prompt {
       right: max(1rem, env(safe-area-inset-right));
       bottom: max(1rem, env(safe-area-inset-bottom));
-      left: 1rem;
-      display: grid;
-      justify-items: end;
+    }
+    .api-status {
+      top: max(.75rem, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
       gap: .5rem;
       pointer-events: none;
     }
-    .pwa-status p, .pwa-status button {
-      margin: 0;
-      padding: .6rem .9rem;
-      border-radius: .5rem;
-      color: #fff;
-      background: #17231c;
-      font: 500 .875rem/1.4 system-ui, sans-serif;
-      pointer-events: auto;
+    .loading-spinner {
+      width: .875rem;
+      height: .875rem;
+      border: 2px solid #fffaf055;
+      border-top-color: #c8f04d;
+      border-radius: 50%;
+      animation: api-spin .8s linear infinite;
     }
+    @keyframes api-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; } }
+    .offline-screen {
+  position: fixed;
+  z-index: 10001;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1.25rem;
+  overflow: auto;
+  background: #f4f0e7;
+  color: #fffaf0;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+.offline-card {
+  box-sizing: border-box;
+  width: min(100%, 32rem);
+  padding: clamp(1.5rem, 6vw, 3.5rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, #17231c, #245c52);
+  box-shadow: 0 18px 45px #17231c33;
+}
+.offline-brand {
+  margin: 0 0 2rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.offline-brand span { color: #c8f04d; }
+.offline-card h1 {
+  margin: 0;
+  color: inherit;
+  font: 700 clamp(2.25rem, 7vw, 4rem)/1.05 'Playfair Display', Georgia, serif;
+}
+.offline-card > p:not(.offline-brand) { margin: 1rem 0 1.5rem; color: #e1f0ec; }
+.offline-card button {
+  padding: .75rem 1.2rem;
+  border: 0;
+  border-radius: .65rem;
+  background: #c8f04d;
+  color: #17231c;
+  font: 700 1rem/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+.offline-card button:focus-visible { outline: 2px solid #fffaf0; outline-offset: 4px; }
   `,
 })
 class App {
   readonly installPrompt = signal<InstallPromptEvent | null>(null);
   readonly offline = signal(!navigator.onLine);
+  readonly apiRequestsPending = apiRequestsPending;
+
+  reconnect(): void {
+    if (this.offline()) this.retry();
+  }
+
+  retry(): void {
+    window.location.reload();
+  }
 
   captureInstallPrompt(event: Event): void {
     event.preventDefault();

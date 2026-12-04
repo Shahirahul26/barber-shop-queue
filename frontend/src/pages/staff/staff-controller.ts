@@ -1,5 +1,7 @@
 // @ts-nocheck
 // Existing dashboard behavior, loaded after its Angular template renders.
+import { fetchApi } from '../../api-client';
+
 const error = document.querySelector("#staff-error"), success = document.querySelector("#staff-success");
 let errorTimer = null;
 new MutationObserver(() => {
@@ -105,7 +107,7 @@ consolidateWholeSection("#tab-settings");
 document.querySelector("#tab-settings .management-section").insertAdjacentHTML("afterbegin", '<section id="barber-invitations-panel" class="hidden"><h2>Shop invitations</h2><p class="muted">Only you can approve moving your permanent barber profile to another shop.</p><div id="barber-invitations-list"></div></section>');
 consolidateWholeSection("#tab-shop");
 
-fetch("/api/platform/banner").then((response) => response.json()).then((banner) => {
+fetchApi("/api/platform/banner").then((response) => response.json()).then((banner) => {
   document.querySelector("#banner-eyebrow").textContent = banner.eyebrow;
   document.querySelector("#banner-title").textContent = banner.title;
   document.querySelector("#banner-message").textContent = banner.message;
@@ -119,7 +121,7 @@ function formatApiError(detail) {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(path, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, ...(options.headers || {}) } });
+  const response = await fetchApi(path, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, ...(options.headers || {}) } });
   if (!response.ok) { const body = await response.json().catch(() => ({})); if (response.status === 401) logout(); throw new Error(formatApiError(body.detail)); }
   return response.json();
 }
@@ -376,13 +378,13 @@ function acceptSession(session, identifier = "") {
 
 async function handleGoogleCredential(googleResponse) {
   error.textContent = "";
-  try { const response = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential: googleResponse.credential, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) }); const session = await response.json(); if (!response.ok) throw new Error(formatApiError(session.detail)); acceptSession(session); }
+  try { const response = await fetchApi("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential: googleResponse.credential, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) }); const session = await response.json(); if (!response.ok) throw new Error(formatApiError(session.detail)); acceptSession(session); }
   catch (reason) { error.textContent = reason.message; }
 }
 window.handleGoogleCredential = handleGoogleCredential;
 
 async function initializeGoogleLogin() {
-  const config = await fetch("/api/auth/google/config").then((response) => response.json()).catch(() => ({ enabled: false }));
+  const config = await fetchApi("/api/auth/google/config").then((response) => response.json()).catch(() => ({ enabled: false }));
   if (!config.enabled) { const note = document.querySelector("#google-login-note"); note.textContent = "Google sign-in becomes available after GOOGLE_CLIENT_ID is configured."; note.classList.remove("hidden"); return; }
   if (!window.google?.accounts?.id) return;
   document.querySelector("#google-login-area").classList.remove("hidden");
@@ -397,7 +399,7 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
   try {
     button.disabled = true; button.textContent = "Signing in…";
     const identifier = document.querySelector("#email").value.trim();
-    const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, email: identifier, password: document.querySelector("#password").value, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) });
+    const response = await fetchApi("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, email: identifier, password: document.querySelector("#password").value, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) });
     if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(formatApiError(body.detail)); }
     acceptSession(await response.json(), identifier);
   } catch (reason) { error.textContent = reason.message; }
@@ -465,7 +467,7 @@ async function checkReturningStaffDevice() {
   const savedIdentifier = localStorage.getItem("groomnizeStaffIdentifier");
   if (!savedIdentifier || !staffDeviceId) return;
   try {
-    const check = await fetch("/api/auth/check-device", {
+    const check = await fetchApi("/api/auth/check-device", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ identifier: savedIdentifier, device_id: staffDeviceId })
@@ -527,7 +529,7 @@ document.querySelector("#staff-fast-mpin-form")?.addEventListener("submit", asyn
 
   try {
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Signing in…"; }
-    const response = await fetch("/api/auth/login-mpin", {
+    const response = await fetchApi("/api/auth/login-mpin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -564,7 +566,7 @@ document.querySelector("#show-mpin-login").addEventListener("click", async () =>
   const typedId = document.querySelector("#email")?.value.trim() || localStorage.getItem("groomnizeStaffIdentifier");
   if (typedId) {
     try {
-      const check = await fetch("/api/auth/check-device", {
+      const check = await fetchApi("/api/auth/check-device", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: typedId, device_id: staffDeviceId })
@@ -580,11 +582,11 @@ document.querySelector("#show-mpin-login").addEventListener("click", async () =>
   document.querySelector("#staff-mpin-login-panel").classList.remove("hidden");
 });
 document.querySelector("#staff-forgot-mpin").addEventListener("click", () => { document.querySelector("#staff-mpin-login-panel").classList.add("hidden"); document.querySelector("#forgot-password-panel").classList.remove("hidden"); document.querySelector("#forgot-identifier").value = document.querySelector("#staff-mpin-identifier").value; });
-document.querySelector("#staff-mpin-login-form").addEventListener("submit", async (event) => { event.preventDefault(); error.textContent = ""; const identifier = document.querySelector("#staff-mpin-identifier").value.trim(); try { const response = await fetch("/api/auth/login-mpin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, mpin: document.querySelector("#staff-login-mpin").value, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); document.querySelector("#staff-mpin-login-panel").classList.add("hidden"); acceptSession(body, identifier); } catch (reason) { error.textContent = reason.message; } });
+document.querySelector("#staff-mpin-login-form").addEventListener("submit", async (event) => { event.preventDefault(); error.textContent = ""; const identifier = document.querySelector("#staff-mpin-identifier").value.trim(); try { const response = await fetchApi("/api/auth/login-mpin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, mpin: document.querySelector("#staff-login-mpin").value, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); document.querySelector("#staff-mpin-login-panel").classList.add("hidden"); acceptSession(body, identifier); } catch (reason) { error.textContent = reason.message; } });
 document.querySelector("#staff-mpin-setup-form").addEventListener("submit", async (event) => { event.preventDefault(); error.textContent = ""; const mpin = document.querySelector("#staff-new-mpin").value, confirm = document.querySelector("#staff-confirm-mpin").value; try { const response = await request("/api/auth/set-mpin", { method: "POST", body: JSON.stringify({ mpin, confirm_mpin: confirm, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) }); document.querySelector("#staff-mpin-setup-panel").classList.add("hidden"); message(response.message); showBoard(); } catch (reason) { error.textContent = reason.message; } });
 
 async function requestPasswordReset(identifier, resultElement) {
-  const response = await fetch("/api/auth/forgot-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier }) });
+  const response = await fetchApi("/api/auth/forgot-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier }) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(formatApiError(body.detail));
   resultElement.replaceChildren(document.createTextNode(body.message));
@@ -596,7 +598,7 @@ document.querySelector("#settings-forgot-form").addEventListener("submit", async
 document.querySelector("#reset-password-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = ""; const newPassword = document.querySelector("#reset-new-password").value;
   if (newPassword !== document.querySelector("#reset-confirm-password").value) { error.textContent = "New password and confirmation do not match."; return; }
-  try { const response = await fetch("/api/auth/reset-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: new URLSearchParams(location.search).get("reset_token"), new_password: newPassword }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); history.replaceState({}, "", "/staff"); document.querySelector("#reset-password-panel").classList.add("hidden"); document.querySelector("#login-panel").classList.remove("hidden"); success.textContent = body.message; } catch (reason) { error.textContent = reason.message; }
+  try { const response = await fetchApi("/api/auth/reset-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: new URLSearchParams(location.search).get("reset_token"), new_password: newPassword }) }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); history.replaceState({}, "", "/staff"); document.querySelector("#reset-password-panel").classList.add("hidden"); document.querySelector("#login-panel").classList.remove("hidden"); success.textContent = body.message; } catch (reason) { error.textContent = reason.message; }
 });
 document.querySelector("#registration-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = ""; const button = event.submitter;
@@ -604,7 +606,7 @@ document.querySelector("#registration-form").addEventListener("submit", async (e
     button.disabled = true; button.textContent = "Creating shop…";
     const latitude = document.querySelector("#register-latitude").value, longitude = document.querySelector("#register-longitude").value;
     const genderType = document.querySelector("#register-gender-type")?.value || "unisex";
-    const response = await fetch("/api/auth/register-shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: document.querySelector("#register-shop-name").value.trim(), phone: document.querySelector("#register-phone").value.trim() || null, gst_number: document.querySelector("#register-gst").value.trim().toUpperCase() || null, address: document.querySelector("#register-address").value.trim(), latitude: latitude ? Number(latitude) : null, longitude: longitude ? Number(longitude) : null, gender_type: genderType, owner_name: document.querySelector("#register-owner-name").value.trim(), owner_email: document.querySelector("#register-email").value.trim().toLowerCase(), owner_password: document.querySelector("#register-password").value, terms_accepted: document.querySelector("#register-terms").checked }) });
+    const response = await fetchApi("/api/auth/register-shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: document.querySelector("#register-shop-name").value.trim(), phone: document.querySelector("#register-phone").value.trim() || null, gst_number: document.querySelector("#register-gst").value.trim().toUpperCase() || null, address: document.querySelector("#register-address").value.trim(), latitude: latitude ? Number(latitude) : null, longitude: longitude ? Number(longitude) : null, gender_type: genderType, owner_name: document.querySelector("#register-owner-name").value.trim(), owner_email: document.querySelector("#register-email").value.trim().toLowerCase(), owner_password: document.querySelector("#register-password").value, terms_accepted: document.querySelector("#register-terms").checked }) });
     const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail));
     document.querySelector("#registration-panel").classList.add("hidden");
     if (body.requires_approval || body.approval_status === "pending") {
@@ -665,7 +667,7 @@ async function showBoard() {
 }
 
 async function refreshAll() {
-  shop = await fetch(`/api/shops/${shopId}`).then((response) => response.json());
+  shop = await fetchApi(`/api/shops/${shopId}`).then((response) => response.json());
   document.querySelector("#pause-queue").textContent = shop.queue_paused ? "Resume new joins" : "Pause new joins";
   const walkInButton = document.querySelector("#staff-queue-submit");
   walkInButton.disabled = shop.queue_paused;
@@ -1036,7 +1038,7 @@ document.querySelector("#shop-form").addEventListener("submit", async (event) =>
 document.querySelector("#shop-photo-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = ""; const file = document.querySelector("#shop-photo").files[0]; if (!file) return;
   const form = new FormData(); form.append("photo", file);
-  try { const response = await fetch(`/api/shops/${shopId}/photo`, { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: form }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); event.target.reset(); message("Shop photo uploaded"); await refreshAll(); }
+  try { const response = await fetchApi(`/api/shops/${shopId}/photo`, { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: form }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); event.target.reset(); message("Shop photo uploaded"); await refreshAll(); }
   catch (reason) { error.textContent = reason.message; }
 });
 document.querySelector("#service-template").addEventListener("change", (event) => { const option = event.target.selectedOptions[0]; if (!option.dataset.name) return; document.querySelector("#service-name").value = option.dataset.name; document.querySelector("#service-duration").value = option.dataset.duration; document.querySelector("#service-price").value = option.dataset.price; });
@@ -1489,7 +1491,7 @@ async function loadOffersAndCampaigns() {
     request(`/api/staff/shops/${shopId}/offers`),
     request(`/api/staff/shops/${shopId}/offer-templates`),
     request(`/api/staff/shops/${shopId}/campaigns`),
-    fetch("/api/offer-themes").then((r) => r.json()).catch(() => []),
+    fetchApi("/api/offer-themes").then((r) => r.json()).catch(() => []),
   ]);
   staffOffers = offers || [];
   staffTemplates = templates || [];

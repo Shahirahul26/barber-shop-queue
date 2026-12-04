@@ -1,5 +1,7 @@
+import { fetchApi } from './api-client';
+
 export function applyBranding(): void {
-  fetch('/api/platform/banner').then((response) => response.json()).then((branding) => {
+  fetchApi('/api/platform/banner').then((response) => response.json()).then((branding) => {
     const name = branding.software_name || 'GroomNize';
     document.querySelectorAll('.brand').forEach((element) => {
       element.textContent = name;

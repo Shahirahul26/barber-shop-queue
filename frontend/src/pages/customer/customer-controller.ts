@@ -1,5 +1,7 @@
 // @ts-nocheck
 // Existing dashboard behavior, loaded after its Angular template renders.
+import { fetchApi } from '../../api-client';
+
 function getInitialShopId() {
   const urlShop = Number(new URLSearchParams(location.search).get("shop"));
   if (urlShop) {
@@ -123,7 +125,7 @@ function setCustomerAuthMode(mode) {
     document.querySelector("#customer-signin-panel")?.classList.remove("hidden");
     const savedEmail = localStorage.getItem("groomnizeCustomerEmail");
     if (savedEmail && customerDeviceId) {
-      fetch("/api/customer-auth/check-device", {
+      fetchApi("/api/customer-auth/check-device", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: savedEmail, device_id: customerDeviceId })
@@ -159,7 +161,7 @@ function formatApiError(detail) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, { ...options, headers: { "Content-Type": "application/json", ...(customerToken ? { Authorization: `Bearer ${customerToken}` } : {}), ...(options.headers || {}) } });
+  const response = await fetchApi(path, { ...options, headers: { "Content-Type": "application/json", ...(customerToken ? { Authorization: `Bearer ${customerToken}` } : {}), ...(options.headers || {}) } });
   if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(formatApiError(body.detail)); }
   return response.json();
 }
@@ -331,7 +333,7 @@ document.querySelector("#history-rating-form")?.addEventListener("submit", async
 async function restoreCustomerSession() {
   if (customerToken) {
     try {
-      const response = await fetch("/api/customer-auth/me", { headers: { Authorization: `Bearer ${customerToken}` } });
+      const response = await fetchApi("/api/customer-auth/me", { headers: { Authorization: `Bearer ${customerToken}` } });
       if (response.ok) {
         showCustomerApp(await response.json());
         return;
@@ -345,7 +347,7 @@ async function restoreCustomerSession() {
   const savedEmail = localStorage.getItem("groomnizeCustomerEmail");
   if (savedEmail && customerDeviceId && currentCustomerAuthMode !== "signup") {
     try {
-      const check = await fetch("/api/customer-auth/check-device", {
+      const check = await fetchApi("/api/customer-auth/check-device", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: savedEmail, device_id: customerDeviceId })
@@ -363,7 +365,7 @@ async function restoreCustomerSession() {
 async function requestOtp(identifier, resetMpin = false) {
   resetCustomerMpin = resetMpin;
   const cleanEmail = identifier.trim().toLowerCase();
-  const response = await fetch("/api/customer-auth/request-otp", {
+  const response = await fetchApi("/api/customer-auth/request-otp", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ identifier: cleanEmail, device_id: customerDeviceId })
@@ -456,7 +458,7 @@ document.querySelector("#otp-request-form")?.addEventListener("submit", async (e
   pendingSignupProfile = null;
   try {
     if (currentCustomerAuthMode === "signin") {
-      const check = await fetch("/api/customer-auth/check-device", {
+      const check = await fetchApi("/api/customer-auth/check-device", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: pendingIdentifier, device_id: customerDeviceId })
@@ -533,7 +535,7 @@ document.querySelector("#otp-back-btn")?.addEventListener("click", () => {
 });
 
 async function completeOtpVerification(profile = {}) {
-  const response = await fetch("/api/customer-auth/verify-otp", {
+  const response = await fetchApi("/api/customer-auth/verify-otp", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -613,7 +615,7 @@ document.querySelector("#customer-mpin-form")?.addEventListener("submit", async 
     const payload = customerMpinMode === "login"
       ? { identifier: pendingIdentifier, mpin, device_id: customerDeviceId, device_name: navigator.userAgent.slice(0, 160) }
       : { verification_token: customerMpinVerification, mpin, confirm_mpin: document.querySelector("#customer-confirm-mpin")?.value || null, device_id: customerDeviceId, device_name: navigator.userAgent.slice(0, 160) };
-    const response = await fetch(path, {
+    const response = await fetchApi(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -638,7 +640,7 @@ document.querySelector("#forgot-customer-mpin")?.addEventListener("click", async
     identInput.value = pendingIdentifier;
   }
 });
-fetch("/api/platform/banner").then((response) => response.json()).then((banner) => { document.querySelectorAll(".brand-name").forEach((item) => item.textContent = banner.software_name); if (banner.login_image_url) { document.querySelector("#customer-auth-image").style.backgroundImage = `linear-gradient(135deg,#173c35cc,#245c5277),url("${banner.login_image_url}")`; document.querySelector("#customer-profile-ad").style.backgroundImage = `url("${banner.login_image_url}")`; } }).catch(() => {});
+fetchApi("/api/platform/banner").then((response) => response.json()).then((banner) => { document.querySelectorAll(".brand-name").forEach((item) => item.textContent = banner.software_name); if (banner.login_image_url) { document.querySelector("#customer-auth-image").style.backgroundImage = `linear-gradient(135deg,#173c35cc,#245c5277),url("${banner.login_image_url}")`; document.querySelector("#customer-profile-ad").style.backgroundImage = `url("${banner.login_image_url}")`; } }).catch(() => {});
 
 function fillSelect(selector, items, label) {
   const select = document.querySelector(selector); select.replaceChildren();

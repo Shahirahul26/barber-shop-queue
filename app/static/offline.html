@@ -6,16 +6,66 @@
   <meta name="theme-color" content="#17231c">
   <title>GroomNize is offline</title>
   <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f0e7; color: #17231c; font: 1rem/1.6 system-ui, sans-serif; }
-    main { max-width: 28rem; padding: 2rem; }
-    button { background: #17231c; color: white; border: 0; border-radius: .5rem; padding: .7rem 1rem; font: inherit; cursor: pointer; }
+    .offline-screen {
+  position: fixed;
+  z-index: 10001;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1.25rem;
+  overflow: auto;
+  background: #f4f0e7;
+  color: #fffaf0;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+.offline-card {
+  box-sizing: border-box;
+  width: min(100%, 32rem);
+  padding: clamp(1.5rem, 6vw, 3.5rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, #17231c, #245c52);
+  box-shadow: 0 18px 45px #17231c33;
+}
+.offline-brand {
+  margin: 0 0 2rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.offline-brand span { color: #c8f04d; }
+.offline-card h1 {
+  margin: 0;
+  color: inherit;
+  font: 700 clamp(2.25rem, 7vw, 4rem)/1.05 'Playfair Display', Georgia, serif;
+}
+.offline-card > p:not(.offline-brand) { margin: 1rem 0 1.5rem; color: #e1f0ec; }
+.offline-card button {
+  padding: .75rem 1.2rem;
+  border: 0;
+  border-radius: .65rem;
+  background: #c8f04d;
+  color: #17231c;
+  font: 700 1rem/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+.offline-card button:focus-visible { outline: 2px solid #fffaf0; outline-offset: 4px; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>GroomNize is offline</h1>
-    <p>Reconnect to see the live queue, manage appointments, or sign in.</p>
-    <button type="button" onclick="location.reload()">Try again</button>
+  <main class="offline-screen" aria-labelledby="offline-title">
+    <section class="offline-card">
+      <p class="offline-brand">Groom<span>Nize</span></p>
+      <h1 id="offline-title">You’re offline</h1>
+      <p>Reconnect to view live queues, book appointments, or manage your shop.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </section>
   </main>
+  <script>
+    window.addEventListener('online', () => location.reload());
+  </script>
 </body>
 </html>

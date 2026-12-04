@@ -1,4 +1,4 @@
-const CACHE_NAME = "groomnize-offline-v1";
+const CACHE_NAME = "groomnize-offline-v2";
 const OFFLINE_URL = "/static/offline.html";
 const APP_ROUTES = new Set([
   "/", "/customer", "/staff", "/admin", "/shop", "/terms",
@@ -8,7 +8,7 @@ const APP_ROUTES = new Set([
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.add(
     new Request(OFFLINE_URL, { cache: "reload" }),
-  )));
+  )).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -32,12 +32,12 @@ self.addEventListener("fetch", (event) => {
     url.origin !== self.location.origin || !APP_ROUTES.has(path)
   ) return;
 
-  event.respondWith(fetch(request).catch(async () => {
+  event.respondWith(fetch(request, { cache: "no-store" }).catch(async () => {
     const cache = await caches.open(CACHE_NAME);
     // Return a copy without the cached response URL so the requested shop link stays intact.
     const fallback = await cache.match(OFFLINE_URL);
     return fallback
-      ? new Response(fallback.body, { status: 503, headers: fallback.headers })
+      ? new Response(fallback.body, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } })
       : new Response("GroomNize is offline. Reconnect and reload.", { status: 503 });
   }));
 });

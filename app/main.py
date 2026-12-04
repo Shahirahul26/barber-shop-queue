@@ -50,7 +50,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 ANGULAR_DIR = STATIC_DIR.parent.parent / "frontend" / "dist" / "groomnize" / "browser"
 UPLOAD_DIR = STATIC_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
-DEFAULT_BANNER = {"software_name": "GroomNize", "eyebrow": "GROOMNIZE FOR SHOPS", "title": "Less waiting. More great cuts.", "message": "Keep every chair productive while customers follow their queue from anywhere.", "login_image_url": None}
+DEFAULT_BANNER = {"software_name": "GroomNize", "eyebrow": "GROOMNIZE FOR SHOPS", "title": "Less waiting. More Great Groom.", "message": "Keep every chair productive while customers follow their queue from anywhere.", "login_image_url": None}
 TRUSTED_DEVICE_DAYS = 90
 MPIN_MAX_ATTEMPTS = 5
 MPIN_LOCK_MINUTES = 15
@@ -416,6 +416,14 @@ ANGULAR_INDEX = ANGULAR_DIR / "index.html"
 SERVE_ANGULAR = ANGULAR_INDEX.is_file()
 if SERVE_ANGULAR:
     app.mount("/frontend-assets", StaticFiles(directory=ANGULAR_DIR), name="frontend-assets")
+
+
+@app.middleware("http")
+async def prevent_api_caching(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def load_entry(db: Session, entry_id: int) -> QueueEntry:
