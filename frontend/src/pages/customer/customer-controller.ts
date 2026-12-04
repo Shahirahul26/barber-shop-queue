@@ -993,9 +993,22 @@ async function loadShopOffers() {
     banner.classList.remove("hidden");
     banner.innerHTML = offers.map((o) => {
       const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
-      return `<div class="mini-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:8px;border:1px dashed var(--accent, #0f766e);border-radius:10px;">
-        <div><strong>🎉 ${escapeHtml(o.title)} (${disc})</strong><br/><small class="muted">Code: <code>${escapeHtml(o.promo_code)}</code> · Valid till ${new Date(o.valid_until).toLocaleDateString()}</small></div>
-        <button type="button" class="secondary small" data-apply-offer-code="${escapeHtml(o.promo_code)}">Apply</button>
+      const imgUrl = o.image_url || "/static/offer-themes/salon-men.jpg";
+      const occWord = (o.occasion || "FESTIVAL").toUpperCase();
+      const genderTag = o.target_gender && o.target_gender !== "unisex" ? ` · ${o.target_gender.toUpperCase()}` : "";
+      return `<div style="display:grid;grid-template-columns:110px 1fr;background:#08090d;color:#fff;border:1px solid #d4a234;border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.22);">
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(o.title)}" style="width:100%;height:100%;min-height:120px;object-fit:cover;display:block;" />
+        <div style="padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
+          <div>
+            <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.8px;color:#c084fc;">${escapeHtml(occWord)} SPECIAL${escapeHtml(genderTag)}</div>
+            <strong style="font-size:1rem;color:#fff;">${escapeHtml(o.title)} · <span style="color:#f5c451;">${disc}</span></strong>
+            <div style="font-size:0.78rem;color:#cbd5e1;margin-top:2px;">Code: <code style="color:#f5c451;font-weight:800;">${escapeHtml(o.promo_code)}</code> · Valid till ${new Date(o.valid_until).toLocaleDateString()}</div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <small style="color:#94a3b8;">Hurry Up! Don't miss out ✨</small>
+            <button type="button" class="secondary small" style="background:#f5c451;color:#080911;font-weight:800;border:none;" data-apply-offer-code="${escapeHtml(o.promo_code)}">Apply &amp; Book</button>
+          </div>
+        </div>
       </div>`;
     }).join("");
     banner.querySelectorAll("[data-apply-offer-code]").forEach((btn) => btn.addEventListener("click", () => {

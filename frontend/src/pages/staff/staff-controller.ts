@@ -1304,7 +1304,45 @@ setupGeoHelper({
   mapViewId: "shop-profile-map-view"
 });
 
-let staffOffers = [], staffTemplates = [], staffCampaigns = [];
+let staffOffers = [], staffTemplates = [], staffCampaigns = [], offerThemes = [];
+
+function pickDefaultThemeUrl(occasion, gender) {
+  const occ = (occasion || "custom").toLowerCase();
+  const gen = (gender || "unisex").toLowerCase();
+  const exact = offerThemes.find((t) => t.occasion === occ && t.gender === gen);
+  if (exact) return exact.url;
+  const byOcc = offerThemes.find((t) => t.occasion === occ);
+  if (byOcc) return byOcc.url;
+  const byGen = offerThemes.find((t) => t.gender === gen);
+  return byGen ? byGen.url : "/static/offer-themes/salon-men.jpg";
+}
+
+function renderOfferThemeGallery() {
+  const gallery = document.querySelector("#offer-theme-gallery");
+  const hiddenInput = document.querySelector("#offer-image-url");
+  const campImgSelect = document.querySelector("#campaign-image-select");
+  if (campImgSelect && offerThemes.length) {
+    const prev = campImgSelect.value;
+    campImgSelect.innerHTML = offerThemes.map((t) => `<option value="${escapeHtml(t.url)}">${escapeHtml(t.label)}</option>`).join("");
+    if (prev) campImgSelect.value = prev;
+  }
+  if (!gallery || !offerThemes.length) return;
+  if (hiddenInput && !hiddenInput.value) {
+    hiddenInput.value = pickDefaultThemeUrl(document.querySelector("#offer-occasion")?.value, document.querySelector("#offer-gender")?.value);
+  }
+  const activeUrl = hiddenInput?.value || "";
+  gallery.innerHTML = offerThemes.map((t) => {
+    const selected = t.url === activeUrl;
+    return `<button type="button" data-theme-url="${escapeHtml(t.url)}" style="padding:3px;border-radius:10px;border:${selected ? "2px solid #0f766e" : "1px solid #cbd5e1"};background:${selected ? "#ecfdf5" : "#fff"};display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;">
+      <img src="${escapeHtml(t.url)}" alt="${escapeHtml(t.label)}" style="width:58px;height:72px;object-fit:cover;border-radius:7px;" />
+      <small style="font-size:0.68rem;font-weight:700;color:#1e293b;">${escapeHtml(t.label)}</small>
+    </button>`;
+  }).join("");
+  gallery.querySelectorAll("[data-theme-url]").forEach((btn) => btn.addEventListener("click", () => {
+    if (hiddenInput) hiddenInput.value = btn.dataset.themeUrl;
+    renderOfferThemeGallery();
+  }));
+}
 
 function renderOfferServiceCheckboxes() {
   const box = document.querySelector("#offer-services-checkboxes");
@@ -1332,6 +1370,27 @@ function updateCampaignPreview() {
   const prevBody = document.querySelector("#campaign-preview-body");
   if (prevSubj) prevSubj.textContent = replaceVars(subjInput) || "Subject preview...";
   if (prevBody) prevBody.textContent = replaceVars(bodyInput) || "Message preview...";
+
+  const flyerHeadline = document.querySelector("#flyer-preview-headline");
+  const flyerImg = document.querySelector("#flyer-preview-img");
+  const flyerOcc = document.querySelector("#flyer-preview-occasion");
+  const flyerSvcs = document.querySelector("#flyer-preview-services");
+  const flyerDisc = document.querySelector("#flyer-preview-discount");
+  const flyerCode = document.querySelector("#flyer-preview-code");
+  const chosenImg = document.querySelector("#campaign-image-select")?.value || offer?.image_url || pickDefaultThemeUrl(offer?.occasion, offer?.target_gender);
+  if (flyerImg && chosenImg) flyerImg.src = chosenImg;
+  const occWord = (offer?.occasion || "FESTIVAL").toUpperCase();
+  if (flyerHeadline) flyerHeadline.textContent = offer ? `${offer.title} Valid Till ${validStr} ✨` : (replaceVars(subjInput) || "Festival Special Offer ✨");
+  if (flyerOcc) flyerOcc.innerHTML = `<span style="color:#c084fc;">${escapeHtml(occWord)}</span> <span style="color:#f5c451;">SPECIAL</span>`;
+  if (flyerSvcs) {
+    const svcIds = offer?.service_ids || [];
+    const matchingSvcs = (shop?.services || []).filter((s) => !svcIds.length || svcIds.includes(s.id)).slice(0, 6);
+    flyerSvcs.innerHTML = matchingSvcs.length
+      ? matchingSvcs.map((s) => `<div>${escapeHtml(s.name)}</div>`).join("")
+      : "<div>All Salon Services</div>";
+  }
+  if (flyerDisc) flyerDisc.textContent = discountStr;
+  if (flyerCode) flyerCode.textContent = offer?.promo_code ? `Use Code: ${offer.promo_code}` : "";
 }
 
 function renderStaffOffers() {
@@ -1351,9 +1410,11 @@ function renderStaffOffers() {
     const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
     const maxTxt = o.max_redemptions ? `${o.redemption_count} / ${o.max_redemptions} redeemed` : `${o.redemption_count} redeemed`;
     const statusLabel = o.is_active ? "Active" : "Paused";
+    const imgTag = o.image_url ? `<img src="${escapeHtml(o.image_url)}" alt="${escapeHtml(o.title)}" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:6px;" />` : "";
     return `<article class="mini-card">
+      ${imgTag}
       <strong>${escapeHtml(o.title)}</strong>
-      <span>Code: <code>${escapeHtml(o.promo_code)}</code> · ${disc} · ${escapeHtml(o.occasion.toUpperCase())}</span>
+      <span>Code: <code>${escapeHtml(o.promo_code)}</code> · ${disc} · ${escapeHtml(o.occasion.toUpperCase())} · ${escapeHtml((o.target_gender || "unisex").toUpperCase())}</span>
       <small>Valid until ${formatAppDateTime(o.valid_until)} · ${maxTxt} · ${statusLabel}</small>
       <div class="actions">
         <button type="button" data-use-offer="${o.id}">Broadcast</button>
@@ -1364,6 +1425,9 @@ function renderStaffOffers() {
   }).join("");
   list.querySelectorAll("[data-use-offer]").forEach((btn) => btn.addEventListener("click", () => {
     const sel = document.querySelector("#campaign-offer-select");
+    const offerObj = staffOffers.find((o) => o.id === Number(btn.dataset.useOffer));
+    const campImgSel = document.querySelector("#campaign-image-select");
+    if (campImgSel && offerObj?.image_url) campImgSel.value = offerObj.image_url;
     if (sel) { sel.value = btn.dataset.useOffer; updateCampaignPreview(); sel.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }));
   list.querySelectorAll("[data-toggle-offer]").forEach((btn) => btn.addEventListener("click", async () => {
@@ -1421,19 +1485,32 @@ function renderStaffCampaigns() {
 async function loadOffersAndCampaigns() {
   if (!shopId || !["owner", "manager"].includes(staffRole)) return;
   renderOfferServiceCheckboxes();
-  const [offers, templates, campaigns] = await Promise.all([
+  const [offers, templates, campaigns, themes] = await Promise.all([
     request(`/api/staff/shops/${shopId}/offers`),
     request(`/api/staff/shops/${shopId}/offer-templates`),
     request(`/api/staff/shops/${shopId}/campaigns`),
+    fetch("/api/offer-themes").then((r) => r.json()).catch(() => []),
   ]);
   staffOffers = offers || [];
   staffTemplates = templates || [];
   staffCampaigns = campaigns || [];
+  offerThemes = themes || [];
+  renderOfferThemeGallery();
   renderStaffOffers();
   renderStaffTemplates();
   renderStaffCampaigns();
   updateCampaignPreview();
 }
+
+["#offer-occasion", "#offer-gender"].forEach((sel) => {
+  document.querySelector(sel)?.addEventListener("change", () => {
+    const hiddenInput = document.querySelector("#offer-image-url");
+    if (hiddenInput) {
+      hiddenInput.value = pickDefaultThemeUrl(document.querySelector("#offer-occasion")?.value, document.querySelector("#offer-gender")?.value);
+      renderOfferThemeGallery();
+    }
+  });
+});
 
 document.querySelector("#offer-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1446,6 +1523,8 @@ document.querySelector("#offer-form")?.addEventListener("submit", async (event) 
       body: JSON.stringify({
         title: document.querySelector("#offer-title").value.trim(),
         occasion: document.querySelector("#offer-occasion").value,
+        target_gender: document.querySelector("#offer-gender")?.value || "unisex",
+        image_url: document.querySelector("#offer-image-url")?.value || null,
         discount_type: document.querySelector("#offer-discount-type").value,
         discount_value: Number(document.querySelector("#offer-discount-value").value),
         promo_code: document.querySelector("#offer-promo-code").value.trim().toUpperCase(),
@@ -1456,6 +1535,8 @@ document.querySelector("#offer-form")?.addEventListener("submit", async (event) 
       }),
     });
     event.target.reset();
+    if (document.querySelector("#offer-image-url")) document.querySelector("#offer-image-url").value = "";
+    renderOfferThemeGallery();
     message("Festival offer created");
     await loadOffersAndCampaigns();
   } catch (reason) { error.textContent = reason.message; }
@@ -1468,12 +1549,52 @@ document.querySelector("#campaign-template-select")?.addEventListener("change", 
   if (!tpl) return;
   document.querySelector("#campaign-subject").value = tpl.subject;
   document.querySelector("#campaign-body").value = tpl.body_template;
+  const campImgSel = document.querySelector("#campaign-image-select");
+  if (campImgSel && tpl.image_url) campImgSel.value = tpl.image_url;
   updateCampaignPreview();
 });
 
-["#campaign-offer-select", "#campaign-subject", "#campaign-body"].forEach((sel) => {
+["#campaign-offer-select", "#campaign-image-select", "#campaign-subject", "#campaign-body"].forEach((sel) => {
   document.querySelector(sel)?.addEventListener("input", updateCampaignPreview);
   document.querySelector(sel)?.addEventListener("change", updateCampaignPreview);
+});
+
+document.querySelector("#download-flyer-btn")?.addEventListener("click", async () => {
+  const offerId = Number(document.querySelector("#campaign-offer-select")?.value || 0);
+  const offer = staffOffers.find((o) => o.id === offerId) || null;
+  const imgUrl = document.querySelector("#campaign-image-select")?.value || offer?.image_url || "/static/offer-themes/holi-women.jpg";
+  const canvas = document.createElement("canvas");
+  canvas.width = 640; canvas.height = 860;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#06070b"; ctx.fillRect(0, 0, 640, 860);
+  ctx.fillStyle = "#f5c451"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText((shop?.name || "GROOMNIZE SALON").toUpperCase(), 320, 42);
+  ctx.fillStyle = "#ffffff"; ctx.font = "italic bold 28px sans-serif";
+  const validStr = offer?.valid_until ? new Date(offer.valid_until).toLocaleDateString() : "Limited Time";
+  ctx.fillText(offer ? `${offer.title} Valid Till ${validStr}` : "Festival Special Offer", 320, 86);
+  try {
+    const img = new Image(); img.crossOrigin = "anonymous";
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = imgUrl; });
+    ctx.drawImage(img, 20, 120, 280, 560);
+  } catch (_) {}
+  ctx.fillStyle = "#c084fc"; ctx.font = "900 32px sans-serif";
+  ctx.fillText(`${(offer?.occasion || "FESTIVAL").toUpperCase()} SPECIAL`, 470, 195);
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 20px sans-serif";
+  const svcIds = offer?.service_ids || [];
+  const svcs = (shop?.services || []).filter((s) => !svcIds.length || svcIds.includes(s.id)).slice(0, 6);
+  (svcs.length ? svcs.map((s) => s.name) : ["All Salon Services"]).forEach((name, idx) => ctx.fillText(name, 470, 265 + idx * 38));
+  ctx.fillStyle = "#f5c451"; ctx.font = "900 34px sans-serif";
+  const discTxt = offer ? (offer.discount_type === "percent" ? `${offer.discount_value}% OFF` : `₹${offer.discount_value} OFF`) : "SPECIAL DEAL";
+  ctx.fillText(discTxt, 470, 560);
+  if (offer?.promo_code) { ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 20px monospace"; ctx.fillText(`CODE: ${offer.promo_code}`, 470, 605); }
+  ctx.fillStyle = "#ffffff"; ctx.font = "italic bold 28px sans-serif";
+  ctx.fillText("Book your appointment", 320, 760);
+  ctx.fillStyle = "#f5c451"; ctx.font = "bold 18px sans-serif";
+  ctx.fillText("Hurry Up! Don't miss this opportunity", 320, 805);
+  const a = document.createElement("a");
+  a.download = `${(offer?.promo_code || "offer").toLowerCase()}-flyer.png`;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
 });
 
 document.querySelectorAll("[data-placeholder]").forEach((btn) => {
@@ -1516,6 +1637,7 @@ document.querySelector("#campaign-form")?.addEventListener("submit", async (even
         body_template: document.querySelector("#campaign-body").value.trim(),
         audience_segment: document.querySelector("#campaign-audience").value,
         channel: document.querySelector("#campaign-channel").value,
+        image_url: document.querySelector("#campaign-image-select")?.value || null,
       }),
     });
     message(`Broadcast complete: ${res.sent_count} sent, ${res.failed_count} failed (out of ${res.recipient_count} past customers)`);

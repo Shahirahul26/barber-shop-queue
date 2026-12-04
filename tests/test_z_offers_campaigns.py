@@ -14,7 +14,7 @@ from app.main import app
 def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
     sent_emails: list[dict] = []
 
-    def fake_send_campaign_email(recipient: str, shop_name: str, subject: str, body_text: str, booking_url: str, promo_code: str | None = None) -> bool:
+    def fake_send_campaign_email(recipient: str, shop_name: str, subject: str, body_text: str, booking_url: str, promo_code: str | None = None, **kwargs) -> bool:
         sent_emails.append({
             "recipient": recipient,
             "shop_name": shop_name,
@@ -22,6 +22,7 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
             "body_text": body_text,
             "booking_url": booking_url,
             "promo_code": promo_code,
+            "image_url": kwargs.get("image_url"),
         })
         return True
 

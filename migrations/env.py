@@ -40,6 +40,17 @@ def _bootstrap_unstamped_db(connection) -> bool:
                 connection.execute(text(f"ALTER TABLE {tbl} ADD COLUMN promo_code VARCHAR(30)"))
             if "discount_rupees" not in tcols:
                 connection.execute(text(f"ALTER TABLE {tbl} ADD COLUMN discount_rupees INTEGER DEFAULT 0 NOT NULL"))
+    for tbl in ("offers", "offer_templates"):
+        if tbl in tables:
+            tcols = {c["name"] for c in insp.get_columns(tbl)}
+            if "target_gender" not in tcols:
+                connection.execute(text(f"ALTER TABLE {tbl} ADD COLUMN target_gender VARCHAR(20) DEFAULT 'unisex' NOT NULL"))
+            if "image_url" not in tcols:
+                connection.execute(text(f"ALTER TABLE {tbl} ADD COLUMN image_url VARCHAR(300)"))
+    if "offer_campaigns" in tables:
+        ccols = {c["name"] for c in insp.get_columns("offer_campaigns")}
+        if "image_url" not in ccols:
+            connection.execute(text("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)"))
 
     head_rev = ScriptDirectory.from_config(config).get_current_head()
     if head_rev:

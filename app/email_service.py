@@ -391,8 +391,14 @@ def send_offer_campaign_email(
     body_text: str,
     booking_url: str,
     promo_code: str | None = None,
+    offer_title: str | None = None,
+    occasion: str | None = None,
+    discount_label: str | None = None,
+    valid_until_str: str | None = None,
+    service_lines: list[str] | None = None,
+    image_url: str | None = None,
 ) -> bool:
-    """Send a festival/occasion offer campaign email to a past customer."""
+    """Send a visual festival/occasion offer flyer email to a past customer."""
     if not smtp_is_configured():
         logger.warning("Email service not configured. Cannot send campaign email to %s", recipient)
         return False
@@ -413,35 +419,74 @@ def send_offer_campaign_email(
         escaped_subject = html.escape(subject)
         escaped_body = "<br/>".join(html.escape(line) for line in body_text.splitlines())
         escaped_url = html.escape(booking_url)
+        occ_upper = html.escape((occasion or "FESTIVAL").upper())
+        headline = html.escape(
+            f"{offer_title or subject} Valid Till {valid_until_str} ✨"
+            if valid_until_str
+            else (offer_title or subject)
+        )
+        services_html = (
+            "".join(
+                f'<div style="font-size:14px;font-weight:700;color:#ffffff;line-height:1.55;">{html.escape(s)}</div>'
+                for s in service_lines[:7]
+            )
+            if service_lines
+            else f'<div style="font-size:13px;color:#e2e8f0;line-height:1.55;">{escaped_body}</div>'
+        )
+        disc_html = (
+            f'<div style="font-size:12px;color:#f5c451;margin-top:8px;">Special Offer</div>'
+            f'<div style="font-size:22px;font-weight:900;color:#ffffff;margin:2px 0;">{html.escape(discount_label)}</div>'
+            if discount_label
+            else ""
+        )
         promo_block = (
-            f'<div style="background:#080911;border:2px dashed #f5c451;border-radius:12px;padding:12px 20px;display:inline-block;margin:16px 0;">'
-            f'<span style="font-size:11px;color:#94a3b8;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Use Promo Code</span>'
-            f'<span style="font-size:24px;font-weight:800;letter-spacing:4px;color:#f5c451;font-family:ui-monospace,Menlo,Consolas,monospace;">{html.escape(promo_code)}</span>'
+            f'<div style="background:#11131f;border:2px dashed #f5c451;border-radius:10px;padding:8px 14px;display:inline-block;margin-top:8px;">'
+            f'<span style="font-size:10px;color:#94a3b8;display:block;text-transform:uppercase;letter-spacing:1px;">Promo Code</span>'
+            f'<span style="font-size:18px;font-weight:800;letter-spacing:3px;color:#f5c451;font-family:ui-monospace,Menlo,Consolas,monospace;">{html.escape(promo_code)}</span>'
             f"</div>"
             if promo_code
+            else ""
+        )
+        img_cell = (
+            f'<td width="46%" valign="top" style="padding:0;background:#080911;">'
+            f'<img src="{html.escape(image_url)}" alt="{occ_upper} Offer" style="width:100%;height:100%;min-height:260px;object-fit:cover;display:block;" />'
+            f"</td>"
+            if image_url
             else ""
         )
 
         html_text = f"""<!doctype html>
 <html>
 <head><meta charset="utf-8" /></head>
-<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;background-color:#0b0c15;margin:0;padding:32px 16px;color:#f8fafc;">
-  <div style="max-width:520px;margin:0 auto;background:#14172a;border-radius:16px;border:1px solid #d4a234;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.45);">
-    <div style="background:#080911;padding:20px 24px;text-align:center;border-bottom:1px solid rgba(245,196,81,0.25);">
-      <span style="font-size:22px;font-weight:900;letter-spacing:-0.5px;color:#ffffff;">GROOM<span style="color:#f5c451;">NIZE</span></span>
-      <div style="font-size:12px;color:#f5c451;margin-top:4px;font-weight:600;">{escaped_shop}</div>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;background-color:#05060a;margin:0;padding:24px 12px;color:#f8fafc;">
+  <div style="max-width:560px;margin:0 auto;background:#090a0f;border-radius:16px;border:1px solid #d4a234;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,0.6);">
+    <div style="background:#000000;padding:18px 20px;text-align:center;border-bottom:1px solid rgba(245,196,81,0.2);">
+      <div style="font-size:11px;letter-spacing:1.4px;color:#f5c451;font-weight:700;text-transform:uppercase;margin-bottom:6px;">{escaped_shop} &middot; GROOMNIZE</div>
+      <h1 style="font-size:20px;font-weight:900;font-style:italic;margin:0;color:#ffffff;line-height:1.3;">{headline}</h1>
     </div>
-    <div style="padding:28px 24px;">
-      <h1 style="font-size:20px;font-weight:700;margin:0 0 14px;color:#ffffff;">{escaped_subject}</h1>
-      <p style="font-size:14px;color:#e2e8f0;line-height:1.65;margin:0 0 18px;">{escaped_body}</p>
-      <div style="text-align:center;">
-        {promo_block}
-        <div style="margin-top:14px;">
-          <a href="{escaped_url}" style="display:inline-block;background:#f5c451;color:#080911;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:14px;">Claim Offer &amp; Book Now</a>
-        </div>
-      </div>
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;background:#08090d;">
+      <tr>
+        {img_cell}
+        <td valign="middle" style="padding:20px 16px;text-align:center;">
+          <div style="font-size:24px;font-weight:900;letter-spacing:1px;margin-bottom:6px;">
+            <span style="color:#a855f7;">{occ_upper}</span> <span style="color:#f5c451;">SPECIAL</span>
+          </div>
+          <div style="font-size:18px;margin-bottom:10px;">&#129395;&#128536;&#129321;&#129395;</div>
+          {services_html}
+          <div style="border-top:2px dotted rgba(245,196,81,0.55);margin:12px auto 6px;width:85%;"></div>
+          {disc_html}
+          {promo_block}
+        </td>
+      </tr>
+    </table>
+    <div style="padding:16px 20px;background:#0d101c;font-size:13px;color:#cbd5e1;line-height:1.55;border-top:1px solid rgba(255,255,255,0.08);">
+      <strong style="color:#ffffff;">{escaped_subject}</strong><br/>{escaped_body}
     </div>
-    <div style="background:#080911;padding:14px 24px;text-align:center;border-top:1px solid rgba(245,196,81,0.2);font-size:11px;color:#94a3b8;">
+    <div style="background:#000000;padding:18px 20px;text-align:center;">
+      <a href="{escaped_url}" style="display:inline-block;background:#f5c451;color:#080911;font-weight:900;font-style:italic;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:16px;">Book your appointment &rarr;</a>
+      <div style="font-size:14px;color:#ffffff;font-weight:600;margin-top:10px;">Hurry Up &#9786;&#65039;&#128149; Don't miss this opportunity &#128525;</div>
+    </div>
+    <div style="background:#05060a;padding:10px 20px;text-align:center;font-size:11px;color:#64748b;">
       &copy; {current_year} {escaped_shop} &middot; Powered by GroomNize
     </div>
   </div>

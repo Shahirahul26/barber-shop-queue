@@ -420,6 +420,8 @@ class RatingCreate(BaseModel):
 class OfferCreate(BaseModel):
     title: str = Field(min_length=2, max_length=120)
     occasion: str = Field(default="custom", pattern="^(diwali|holi|eid|wedding|weekend|custom)$")
+    target_gender: str = Field(default="unisex", pattern="^(unisex|men|women)$")
+    image_url: str | None = Field(default=None, max_length=300)
     description: str | None = Field(default=None, max_length=500)
     discount_type: str = Field(default="percent", pattern="^(percent|flat)$")
     discount_value: int = Field(ge=1, le=100000)
@@ -442,6 +444,8 @@ class OfferOut(BaseModel):
     shop_id: int
     title: str
     occasion: str
+    target_gender: str = "unisex"
+    image_url: str | None = None
     description: str | None
     discount_type: str
     discount_value: int
@@ -470,6 +474,8 @@ class PromoValidateOut(BaseModel):
 class OfferTemplateCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     occasion: str = Field(default="custom", pattern="^(diwali|holi|eid|wedding|weekend|custom)$")
+    target_gender: str = Field(default="unisex", pattern="^(unisex|men|women)$")
+    image_url: str | None = Field(default=None, max_length=300)
     subject: str = Field(min_length=2, max_length=160)
     body_template: str = Field(min_length=5, max_length=2000)
 
@@ -479,6 +485,8 @@ class OfferTemplateOut(BaseModel):
     shop_id: int | None
     name: str
     occasion: str
+    target_gender: str = "unisex"
+    image_url: str | None = None
     subject: str
     body_template: str
     is_preset: bool = False
@@ -491,6 +499,7 @@ class CampaignBroadcastCreate(BaseModel):
     body_template: str = Field(min_length=5, max_length=2000)
     audience_segment: str = Field(default="all_past", pattern="^(all_past|recent_90d|inactive_30d)$")
     channel: str = Field(default="email", pattern="^(email|push|both)$")
+    image_url: str | None = Field(default=None, max_length=300)
 
 
 class CampaignOut(BaseModel):
@@ -502,6 +511,7 @@ class CampaignOut(BaseModel):
     body_rendered: str
     audience_segment: str
     channel: str
+    image_url: str | None = None
     recipient_count: int
     sent_count: int
     failed_count: int

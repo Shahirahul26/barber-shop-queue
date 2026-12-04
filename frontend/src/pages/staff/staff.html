@@ -140,6 +140,8 @@
           <p class="muted">Create a promo code for Diwali, Holi, Eid, Wedding season, or any special occasion.</p>
           <label>Offer title<input id="offer-title" placeholder="e.g. Diwali Festive Grooming" required minlength="2" /></label>
           <label>Occasion<select id="offer-occasion"><option value="diwali">Diwali</option><option value="holi">Holi</option><option value="eid">Eid</option><option value="wedding">Wedding Season</option><option value="weekend">Weekend Special</option><option value="custom">Custom Occasion</option></select></label>
+          <label>Target gender<select id="offer-gender"><option value="unisex">Unisex (Men &amp; Women)</option><option value="women">Women &amp; Ladies</option><option value="men">Men &amp; Gents</option></select></label>
+          <div><span class="muted">Offer flyer image (auto-selected by occasion &amp; gender, or pick one):</span><input type="hidden" id="offer-image-url" /><div id="offer-theme-gallery" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;"></div></div>
           <label>Discount type<select id="offer-discount-type"><option value="percent">Percentage (% OFF)</option><option value="flat">Flat Amount (₹ OFF)</option></select></label>
           <label>Discount value<input id="offer-discount-value" type="number" min="1" placeholder="e.g. 20" required /></label>
           <label>Promo code<input id="offer-promo-code" placeholder="e.g. DIWALI20" minlength="3" maxlength="30" required /></label>
@@ -157,11 +159,36 @@
           <label>Load template (presets &amp; saved)<select id="campaign-template-select"><option value="">-- Choose a template --</option></select></label>
           <label>Target past customers<select id="campaign-audience"><option value="all_past">All past customers</option><option value="recent_90d">Visited in last 90 days</option><option value="inactive_30d">Inactive &gt; 30 days (Win-back)</option></select></label>
           <label>Channel<select id="campaign-channel"><option value="email">Email</option><option value="push">Web Push Notification</option><option value="both">Email &amp; Web Push</option></select></label>
+          <label>Flyer theme image<select id="campaign-image-select"></select></label>
           <label>Subject<input id="campaign-subject" placeholder="e.g. Happy Diwali from our salon!" required /></label>
-          <label>Message template<textarea id="campaign-body" rows="5" placeholder="Write your message using placeholders below..." required></textarea></label>
+          <label>Message template<textarea id="campaign-body" rows="4" placeholder="Write your message using placeholders below..." required></textarea></label>
           <div class="placeholder-chips"><span class="muted">Insert placeholder:</span> <button type="button" class="ghost small-btn" data-placeholder="customer_name">+ Customer Name</button> <button type="button" class="ghost small-btn" data-placeholder="shop_name">+ Shop Name</button> <button type="button" class="ghost small-btn" data-placeholder="offer_title">+ Offer Title</button> <button type="button" class="ghost small-btn" data-placeholder="discount">+ Discount</button> <button type="button" class="ghost small-btn" data-placeholder="promo_code">+ Promo Code</button> <button type="button" class="ghost small-btn" data-placeholder="valid_until">+ Valid Until</button> <button type="button" class="ghost small-btn" data-placeholder="booking_link">+ Booking Link</button></div>
-          <div class="mini-card"><strong>Live preview</strong><div id="campaign-preview-subject" style="font-weight:700;margin-top:6px;"></div><pre id="campaign-preview-body" style="white-space:pre-wrap;font-family:inherit;margin:6px 0 0;"></pre></div>
-          <div class="actions"><button type="button" id="save-template-btn" class="secondary">Save as custom template</button><button type="submit">Send broadcast now</button></div>
+          <div class="mini-card" style="padding:0;overflow:hidden;border:1px solid #d4a234;background:#08090d;color:#fff;border-radius:14px;">
+            <div style="background:#000;padding:12px 16px;text-align:center;border-bottom:1px solid rgba(245,196,81,0.25);">
+              <small style="color:#f5c451;letter-spacing:1.2px;font-weight:700;text-transform:uppercase;">Visual Flyer Preview</small>
+              <div id="flyer-preview-headline" style="font-size:1.1rem;font-weight:900;font-style:italic;margin-top:4px;color:#fff;">Festival Special Offer ✨</div>
+            </div>
+            <div style="display:grid;grid-template-columns:44% 56%;align-items:stretch;min-height:220px;">
+              <img id="flyer-preview-img" src="/static/offer-themes/holi-women.jpg" alt="Offer flyer" style="width:100%;height:100%;min-height:220px;object-fit:cover;display:block;" />
+              <div style="padding:14px 12px;text-align:center;display:flex;flex-direction:column;justify-content:center;">
+                <div id="flyer-preview-occasion" style="font-size:1.25rem;font-weight:900;letter-spacing:0.5px;"><span style="color:#c084fc;">FESTIVAL</span> <span style="color:#f5c451;">SPECIAL</span></div>
+                <div style="font-size:1rem;margin:4px 0 8px;">🥳😘🤩🥳</div>
+                <div id="flyer-preview-services" style="font-size:0.85rem;font-weight:700;line-height:1.45;color:#fff;"></div>
+                <div style="border-top:2px dotted rgba(245,196,81,0.6);margin:8px auto 6px;width:82%;"></div>
+                <div id="flyer-preview-discount" style="font-size:1.15rem;font-weight:900;color:#f5c451;"></div>
+                <div id="flyer-preview-code" style="font-size:0.78rem;color:#cbd5e1;margin-top:2px;"></div>
+              </div>
+            </div>
+            <div style="padding:10px 14px;background:#10131f;border-top:1px solid rgba(255,255,255,0.08);">
+              <div id="campaign-preview-subject" style="font-weight:700;font-size:0.85rem;color:#f5c451;"></div>
+              <pre id="campaign-preview-body" style="white-space:pre-wrap;font-family:inherit;margin:4px 0 0;font-size:0.8rem;color:#cbd5e1;"></pre>
+            </div>
+            <div style="background:#000;padding:12px 14px;text-align:center;">
+              <div style="font-weight:900;font-style:italic;font-size:1rem;color:#fff;">Book your appointment</div>
+              <div style="font-size:0.82rem;color:#e2e8f0;margin-top:3px;">Hurry Up ☺️💕 Don't miss this opportunity 😍</div>
+            </div>
+          </div>
+          <div class="actions"><button type="button" id="download-flyer-btn" class="secondary">Download Flyer PNG</button><button type="button" id="save-template-btn" class="secondary">Save as custom template</button><button type="submit">Send broadcast now</button></div>
         </form>
         <div class="panel"><h2>Saved custom templates</h2><div id="templates-list" class="management-grid"></div></div>
         <div class="panel"><h2>Broadcast campaign history</h2><div id="campaigns-list" class="management-grid"></div></div>

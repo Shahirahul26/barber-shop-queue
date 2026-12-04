@@ -366,6 +366,17 @@ def ensure_schema_compatibility(db_engine):
                         conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN promo_code VARCHAR(30)"))
                     if "discount_rupees" not in tcols:
                         conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN discount_rupees INTEGER DEFAULT 0 NOT NULL"))
+            for tbl in ("offers", "offer_templates"):
+                if tbl in tables:
+                    tcols = {c["name"] for c in insp.get_columns(tbl)}
+                    if "target_gender" not in tcols:
+                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN target_gender VARCHAR(20) DEFAULT 'unisex' NOT NULL"))
+                    if "image_url" not in tcols:
+                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN image_url VARCHAR(300)"))
+            if "offer_campaigns" in tables:
+                ccols = {c["name"] for c in insp.get_columns("offer_campaigns")}
+                if "image_url" not in ccols:
+                    conn.execute(text("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)"))
     except Exception:
         pass
 
@@ -2346,12 +2357,53 @@ async def staff_socket(websocket: WebSocket, shop_id: int, token: str):
         manager.disconnect(shop_id, websocket)
 
 
+_OFFER_THEME_GALLERY = [
+    {"id": "holi-women", "label": "Holi · Women", "occasion": "holi", "gender": "women", "url": "/static/offer-themes/holi-women.jpg"},
+    {"id": "holi-men", "label": "Holi · Men", "occasion": "holi", "gender": "men", "url": "/static/offer-themes/holi-men.jpg"},
+    {"id": "diwali-women", "label": "Diwali · Women", "occasion": "diwali", "gender": "women", "url": "/static/offer-themes/diwali-women.jpg"},
+    {"id": "diwali-men", "label": "Diwali · Men", "occasion": "diwali", "gender": "men", "url": "/static/offer-themes/diwali-men.jpg"},
+    {"id": "eid-men", "label": "Eid · Men", "occasion": "eid", "gender": "men", "url": "/static/offer-themes/eid-men.jpg"},
+    {"id": "wedding-unisex", "label": "Wedding · Unisex", "occasion": "wedding", "gender": "unisex", "url": "/static/offer-themes/wedding-unisex.jpg"},
+    {"id": "salon-women", "label": "Salon · Women", "occasion": "custom", "gender": "women", "url": "/static/offer-themes/salon-women.jpg"},
+    {"id": "salon-men", "label": "Salon · Men", "occasion": "custom", "gender": "men", "url": "/static/offer-themes/salon-men.jpg"},
+]
+
+
+def _default_offer_image(occasion: str, target_gender: str) -> str:
+    occ = (occasion or "custom").lower()
+    gen = (target_gender or "unisex").lower()
+    mapping = {
+        ("holi", "women"): "/static/offer-themes/holi-women.jpg",
+        ("holi", "men"): "/static/offer-themes/holi-men.jpg",
+        ("holi", "unisex"): "/static/offer-themes/holi-women.jpg",
+        ("diwali", "women"): "/static/offer-themes/diwali-women.jpg",
+        ("diwali", "men"): "/static/offer-themes/diwali-men.jpg",
+        ("diwali", "unisex"): "/static/offer-themes/diwali-women.jpg",
+        ("eid", "men"): "/static/offer-themes/eid-men.jpg",
+        ("eid", "women"): "/static/offer-themes/diwali-women.jpg",
+        ("eid", "unisex"): "/static/offer-themes/eid-men.jpg",
+        ("wedding", "women"): "/static/offer-themes/wedding-unisex.jpg",
+        ("wedding", "men"): "/static/offer-themes/wedding-unisex.jpg",
+        ("wedding", "unisex"): "/static/offer-themes/wedding-unisex.jpg",
+    }
+    if (occ, gen) in mapping:
+        return mapping[(occ, gen)]
+    return "/static/offer-themes/salon-women.jpg" if gen == "women" else "/static/offer-themes/salon-men.jpg"
+
+
+@app.get("/api/offer-themes")
+def list_offer_themes():
+    return _OFFER_THEME_GALLERY
+
+
 _PRESET_OFFER_TEMPLATES = [
     {
         "id": None,
         "shop_id": None,
         "name": "Diwali Festive Glow",
         "occasion": "diwali",
+        "target_gender": "unisex",
+        "image_url": "/static/offer-themes/diwali-women.jpg",
         "subject": "Happy Diwali from {{shop_name}}! Enjoy {{discount}} off",
         "body_template": "Hi {{customer_name}},\n\nWishing you a bright and joyful Diwali! Celebrate the festive season with {{offer_title}} ({{discount}} off) at {{shop_name}}.\n\nUse promo code {{promo_code}} before {{valid_until}} when you book your next grooming session.\n\nSee you soon!",
         "is_preset": True,
@@ -2361,6 +2413,8 @@ _PRESET_OFFER_TEMPLATES = [
         "shop_id": None,
         "name": "Holi Colour & Care Special",
         "occasion": "holi",
+        "target_gender": "unisex",
+        "image_url": "/static/offer-themes/holi-women.jpg",
         "subject": "Holi Special at {{shop_name}}: {{discount}} OFF",
         "body_template": "Hi {{customer_name}},\n\nGet festival-ready or refresh after Holi with {{offer_title}} at {{shop_name}}! Enjoy {{discount}} off using code {{promo_code}} (valid until {{valid_until}}).\n\nBook your slot online and skip the wait!",
         "is_preset": True,
@@ -2370,6 +2424,8 @@ _PRESET_OFFER_TEMPLATES = [
         "shop_id": None,
         "name": "Eid Mubarak Grooming Offer",
         "occasion": "eid",
+        "target_gender": "men",
+        "image_url": "/static/offer-themes/eid-men.jpg",
         "subject": "Eid Mubarak from {{shop_name}} — {{discount}} Off",
         "body_template": "Hi {{customer_name}},\n\nEid Mubarak! Look your sharpest this Eid with {{offer_title}} at {{shop_name}}.\n\nApply promo code {{promo_code}} for {{discount}} off until {{valid_until}}.",
         "is_preset": True,
@@ -2379,6 +2435,8 @@ _PRESET_OFFER_TEMPLATES = [
         "shop_id": None,
         "name": "Wedding Season Grooming",
         "occasion": "wedding",
+        "target_gender": "unisex",
+        "image_url": "/static/offer-themes/wedding-unisex.jpg",
         "subject": "Wedding Season Look at {{shop_name}} — {{discount}} Off",
         "body_template": "Hi {{customer_name}},\n\nHave a wedding coming up? Book {{offer_title}} at {{shop_name}} and get {{discount}} off with code {{promo_code}} (valid till {{valid_until}}).",
         "is_preset": True,
@@ -2388,6 +2446,8 @@ _PRESET_OFFER_TEMPLATES = [
         "shop_id": None,
         "name": "We Miss You (Win-Back)",
         "occasion": "custom",
+        "target_gender": "unisex",
+        "image_url": "/static/offer-themes/salon-men.jpg",
         "subject": "We miss you at {{shop_name}}! Here is {{discount}} off",
         "body_template": "Hi {{customer_name}},\n\nIt has been a while since your last visit to {{shop_name}}. Come back and enjoy {{offer_title}} ({{discount}} off) with code {{promo_code}} before {{valid_until}}!",
         "is_preset": True,
@@ -2500,6 +2560,8 @@ def create_staff_offer(
         shop_id=shop_id,
         title=payload.title.strip(),
         occasion=payload.occasion,
+        target_gender=payload.target_gender,
+        image_url=payload.image_url.strip() if payload.image_url else _default_offer_image(payload.occasion, payload.target_gender),
         description=payload.description.strip() if payload.description else None,
         discount_type=payload.discount_type,
         discount_value=payload.discount_value,
@@ -2567,6 +2629,8 @@ def list_offer_templates(shop_id: int, staff: StaffUser = Depends(current_staff)
     out = [
         OfferTemplateOut(
             id=t.id, shop_id=t.shop_id, name=t.name, occasion=t.occasion,
+            target_gender=t.target_gender,
+            image_url=t.image_url or _default_offer_image(t.occasion, t.target_gender),
             subject=t.subject, body_template=t.body_template, is_preset=False,
         )
         for t in custom
@@ -2588,6 +2652,8 @@ def create_offer_template(
         shop_id=shop_id,
         name=payload.name.strip(),
         occasion=payload.occasion,
+        target_gender=payload.target_gender,
+        image_url=payload.image_url.strip() if payload.image_url else _default_offer_image(payload.occasion, payload.target_gender),
         subject=payload.subject.strip(),
         body_template=payload.body_template.strip(),
     )
@@ -2596,6 +2662,7 @@ def create_offer_template(
     db.refresh(tpl)
     return OfferTemplateOut(
         id=tpl.id, shop_id=tpl.shop_id, name=tpl.name, occasion=tpl.occasion,
+        target_gender=tpl.target_gender, image_url=tpl.image_url,
         subject=tpl.subject, body_template=tpl.body_template, is_preset=False,
     )
 
@@ -2693,6 +2760,26 @@ def broadcast_offer_campaign(
     base_url = str(request.base_url).rstrip("/")
     booking_url = f"{base_url}/customer?shop={shop_id}" + (f"&offer={offer.promo_code}" if offer else "")
 
+    flyer_rel_img = (
+        (payload.image_url.strip() if payload.image_url else None)
+        or (offer.image_url if offer and offer.image_url else None)
+        or (_default_offer_image(offer.occasion, offer.target_gender) if offer else "/static/offer-themes/salon-men.jpg")
+    )
+    flyer_full_img = flyer_rel_img if flyer_rel_img.startswith("http") else f"{base_url}{flyer_rel_img}"
+    service_lines: list[str] = []
+    if offer and offer.service_ids:
+        svcs = list(db.scalars(select(Service).where(Service.id.in_(offer.service_ids), Service.shop_id == shop_id)).all())
+        service_lines = [s.name for s in svcs]
+    elif offer:
+        svcs = list(db.scalars(select(Service).where(Service.shop_id == shop_id, Service.is_active.is_(True))).all())
+        service_lines = [s.name for s in svcs[:6]]
+    discount_label = (
+        f"{offer.discount_value}% OFF" if offer and offer.discount_type == "percent"
+        else f"₹{offer.discount_value} OFF" if offer
+        else None
+    )
+    valid_until_str = offer.valid_until.strftime("%d %b %Y") if offer and offer.valid_until else None
+
     sent_count = 0
     failed_count = 0
     seen_emails: set[str] = set()
@@ -2705,7 +2792,20 @@ def broadcast_offer_campaign(
                 seen_emails.add(em)
                 subj = _render_campaign_text(payload.subject, rec["name"], shop.name, offer, booking_url)
                 body = _render_campaign_text(payload.body_template, rec["name"], shop.name, offer, booking_url)
-                if send_offer_campaign_email(em, shop.name, subj, body, booking_url, offer.promo_code if offer else None):
+                if send_offer_campaign_email(
+                    em,
+                    shop.name,
+                    subj,
+                    body,
+                    booking_url,
+                    promo_code=offer.promo_code if offer else None,
+                    offer_title=offer.title if offer else None,
+                    occasion=offer.occasion if offer else None,
+                    discount_label=discount_label,
+                    valid_until_str=valid_until_str,
+                    service_lines=service_lines,
+                    image_url=flyer_full_img,
+                ):
                     sent_count += 1
                 else:
                     failed_count += 1
@@ -2729,6 +2829,7 @@ def broadcast_offer_campaign(
         body_rendered=sample_body,
         audience_segment=payload.audience_segment,
         channel=payload.channel,
+        image_url=flyer_rel_img,
         recipient_count=len(targeted),
         sent_count=sent_count,
         failed_count=failed_count,
