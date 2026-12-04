@@ -50,8 +50,13 @@
     "start": 132.52
   },
   {
-    "id": "logout",
-    "title": "11. Logout",
+    "id": "offers",
+    "title": "11. Festival Offers & Broadcast",
     "start": 145.2
+  },
+  {
+    "id": "logout",
+    "title": "12. Logout",
+    "start": 165.0
   }
 ]

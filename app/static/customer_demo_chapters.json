@@ -16,32 +16,32 @@
   },
   {
     "id": "c_shop",
-    "title": "4. Shop Details, Photo & Maps",
+    "title": "4. Shop Details, Festival Offers & Maps",
     "start": 41.77
   },
   {
     "id": "c_join",
-    "title": "5. Join Live Queue (Multi-Service)",
-    "start": 50.77
+    "title": "5. Apply Offer & Join Live Queue",
+    "start": 52.81
   },
   {
     "id": "c_track",
     "title": "6. Live Queue Tracking",
-    "start": 62.37
+    "start": 65.53
   },
   {
     "id": "c_appt",
     "title": "7. Book Appointment (Self or Other)",
-    "start": 70.41
+    "start": 73.57
   },
   {
     "id": "c_profile",
     "title": "8. My Profile & Service History",
-    "start": 82.58
+    "start": 85.74
   },
   {
     "id": "c_logout",
     "title": "9. Logout",
-    "start": 90.19
+    "start": 93.35
   }
 ]
