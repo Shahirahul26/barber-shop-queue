@@ -7,6 +7,7 @@ new MutationObserver(() => {
   if (error.textContent.trim()) errorTimer = setTimeout(() => { error.textContent = ""; }, 4000);
 }).observe(error, { childList: true, characterData: true, subtree: true });
 let accessToken = sessionStorage.getItem("groomnizeStaffToken");
+if (sessionStorage.getItem("groomnizeIsPlatformAdmin") === "true") { document.querySelector("#staff-admin-link")?.classList.remove("hidden"); }
 const staffDeviceId = localStorage.getItem("groomnizeStaffDeviceId") || crypto.randomUUID();
 localStorage.setItem("groomnizeStaffDeviceId", staffDeviceId);
 let shopId = Number(sessionStorage.getItem("groomnizeShopId")) || 1;
@@ -361,6 +362,9 @@ function acceptSession(session, identifier = "") {
   requiresMpinSetup = Boolean(session.requires_mpin_setup);
   accessToken = session.access_token; shopId = session.shop_id; staffRole = session.role; staffBarberId = session.barber_id;
   sessionStorage.setItem("groomnizeStaffToken", accessToken); sessionStorage.setItem("groomnizeShopId", shopId); sessionStorage.setItem("groomnizeStaffRole", staffRole); sessionStorage.setItem("groomnizeBarberId", staffBarberId || ""); sessionStorage.setItem("groomnizeLoginIdentifier", identifier);
+  sessionStorage.setItem("groomnizeIsPlatformAdmin", session.is_platform_admin ? "true" : "false");
+  const adminLink = document.querySelector("#staff-admin-link");
+  if (adminLink) adminLink.classList.toggle("hidden", !session.is_platform_admin);
   const savedIdentifier = identifier || session.staff_email || session.identifier;
   if (savedIdentifier) {
     localStorage.setItem("groomnizeStaffIdentifier", savedIdentifier);

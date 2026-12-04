@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Existing dashboard behavior, loaded after its Angular template renders.
-let adminToken = sessionStorage.getItem("groomnizeAdminToken");
+let adminToken = sessionStorage.getItem("groomnizeAdminToken") || (sessionStorage.getItem("groomnizeIsPlatformAdmin") === "true" ? sessionStorage.getItem("groomnizeStaffToken") : null);
 const error = document.querySelector("#admin-error"), success = document.querySelector("#admin-success");
 
 function formatApiError(detail) {
@@ -54,22 +54,39 @@ document.querySelector("#login-image-form").addEventListener("submit", async (ev
   catch (reason) { error.textContent = reason.message; }
 });
 
+function renderShopCardHtml(shop, staffListPrefix = "admin-staff") {
+  const isPending = shop.approval_status === "pending";
+  const isApproved = shop.approval_status === "approved";
+  const badgeStyle = isPending
+    ? "background:#fef3c7;color:#92400e;border:1px solid #fde68a;"
+    : isApproved
+    ? "background:#dcfce7;color:#166534;border:1px solid #bbf7d0;"
+    : "background:#fee2e2;color:#991b1b;border:1px solid #fecaca;";
+  const badgeText = isPending ? "⏳ PENDING ADMIN APPROVAL" : isApproved ? "✓ APPROVED & ACTIVE" : "✕ SUSPENDED";
+  const actionBtn = isApproved
+    ? `<button data-id="${shop.id}" data-status="suspended" class="secondary">Suspend</button>`
+    : isPending
+    ? `<button data-id="${shop.id}" data-status="approved" class="primary" style="background:#0f3d32;color:white;font-weight:700;">Approve Shop ✓</button><button data-id="${shop.id}" data-status="suspended" class="ghost">Reject</button>`
+    : `<button data-id="${shop.id}" data-status="approved" class="primary" style="background:#0f3d32;color:white;font-weight:700;">Approve Shop ✓</button>`;
+  return `<article class="panel admin-shop-card"><div><span class="eyebrow" style="${badgeStyle}padding:3px 9px;border-radius:999px;font-weight:800;font-size:0.72rem;">${badgeText}</span><h3>${safe(shop.name)}</h3><p>${safe(shop.address)}</p><small>Category: <strong>${safe(shop.gender_type || "unisex").toUpperCase()}</strong> · Customer QR route: /customer?shop=${shop.id}</small><div class="shop-admin-features" style="margin-top:10px;display:flex;align-items:center;gap:10px;"><strong style="font-size:0.85rem;">Book Appointment:</strong><button type="button" data-appointment-toggle="${shop.id}" data-enabled="${shop.appointments_enabled ? "true" : "false"}" class="${shop.appointments_enabled ? "secondary" : "ghost"}" style="padding:4px 10px;font-size:0.82rem;">${shop.appointments_enabled ? "✓ Enabled" : "✕ Disabled"}</button></div></div><img src="/api/shops/${shop.id}/qr" alt="QR for ${safe(shop.name)}" /><div class="actions"><a class="button-link" href="/customer?shop=${shop.id}" target="_blank">Open</a>${actionBtn}</div><div id="${staffListPrefix}-${shop.id}" class="admin-staff-list"><small>Loading staff…</small></div></article>`;
+}
+
 async function loadAdminShops() {
   const shops = await adminRequest("/api/admin/shops");
-  document.querySelector("#admin-shop-list").innerHTML = shops.map((shop) => {
-    const isPending = shop.approval_status === "pending";
-    const isApproved = shop.approval_status === "approved";
-    const badgeStyle = isPending
-      ? "background:#fef3c7;color:#92400e;border:1px solid #fde68a;"
-      : isApproved
-      ? "background:#dcfce7;color:#166534;border:1px solid #bbf7d0;"
-      : "background:#fee2e2;color:#991b1b;border:1px solid #fecaca;";
-    const badgeText = isPending ? "⏳ PENDING ADMIN APPROVAL" : isApproved ? "✓ APPROVED & ACTIVE" : "✕ SUSPENDED";
-    const actionBtn = isApproved
-      ? `<button data-id="${shop.id}" data-status="suspended" class="secondary">Suspend</button>`
-      : `<button data-id="${shop.id}" data-status="approved" class="primary" style="background:#0f3d32;color:white;font-weight:700;">Approve Shop ✓</button>`;
-    return `<article class="panel admin-shop-card"><div><span class="eyebrow" style="${badgeStyle}padding:3px 9px;border-radius:999px;font-weight:800;font-size:0.72rem;">${badgeText}</span><h3>${safe(shop.name)}</h3><p>${safe(shop.address)}</p><small>Category: <strong>${safe(shop.gender_type || "unisex").toUpperCase()}</strong> · Customer QR route: /customer?shop=${shop.id}</small><div class="shop-admin-features" style="margin-top:10px;display:flex;align-items:center;gap:10px;"><strong style="font-size:0.85rem;">Book Appointment:</strong><button type="button" data-appointment-toggle="${shop.id}" data-enabled="${shop.appointments_enabled ? "true" : "false"}" class="${shop.appointments_enabled ? "secondary" : "ghost"}" style="padding:4px 10px;font-size:0.82rem;">${shop.appointments_enabled ? "✓ Enabled" : "✕ Disabled"}</button></div></div><img src="/api/shops/${shop.id}/qr" alt="QR for ${safe(shop.name)}" /><div class="actions"><a class="button-link" href="/customer?shop=${shop.id}" target="_blank">Open</a>${actionBtn}</div><div id="admin-staff-${shop.id}" class="admin-staff-list"><small>Loading staff…</small></div></article>`;
-  }).join("");
+  shops.sort((a, b) => {
+    const rank = (s) => (s.approval_status === "pending" ? 0 : s.approval_status === "approved" ? 1 : 2);
+    return rank(a) - rank(b) || b.id - a.id;
+  });
+  const pendingShops = shops.filter((s) => s.approval_status === "pending");
+  const pendingCountEl = document.querySelector("#pending-shops-count");
+  const pendingListEl = document.querySelector("#admin-pending-list");
+  if (pendingCountEl) pendingCountEl.textContent = String(pendingShops.length);
+  if (pendingListEl) {
+    pendingListEl.innerHTML = pendingShops.length
+      ? pendingShops.map((shop) => renderShopCardHtml(shop, "admin-pending-staff")).join("")
+      : '<p class="muted">No shops currently waiting for approval.</p>';
+  }
+  document.querySelector("#admin-shop-list").innerHTML = shops.map((shop) => renderShopCardHtml(shop, "admin-staff")).join("");
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", async () => { await adminRequest(`/api/admin/shops/${button.dataset.id}/approval`, { method: "PATCH", body: JSON.stringify({ approval_status: button.dataset.status }) }); await loadAdminShops(); }));
   document.querySelectorAll("[data-appointment-toggle]").forEach((button) => button.addEventListener("click", async () => {
     const nextState = button.dataset.enabled !== "true";
@@ -79,11 +96,18 @@ async function loadAdminShops() {
     });
     await loadAdminShops();
   }));
-  await Promise.all(shops.map(async (shop) => renderAdminStaff(shop.id, await adminRequest(`/api/shops/${shop.id}/staff`))));
+  await Promise.all(shops.map(async (shop) => {
+    try {
+      const users = await adminRequest(`/api/shops/${shop.id}/staff`);
+      renderAdminStaff(shop.id, users, "admin-staff");
+      if (shop.approval_status === "pending") renderAdminStaff(shop.id, users, "admin-pending-staff");
+    } catch (_) {}
+  }));
 }
 
-function renderAdminStaff(shopId, users) {
-  const list = document.querySelector(`#admin-staff-${shopId}`);
+function renderAdminStaff(shopId, users, prefix = "admin-staff") {
+  const list = document.querySelector(`#${prefix}-${shopId}`);
+  if (!list) return;
   list.innerHTML = `<h4>Staff accounts</h4>${users.map((user) => `<div class="admin-staff-row"><span><strong>${safe(user.name)}</strong><small>${safe(user.email)} · ${safe(user.role)} · ${user.is_active ? "Active" : "Inactive"}${user.must_change_password ? " · Password change required" : ""}</small></span><div class="actions"><button type="button" data-admin-reset="${user.id}" class="secondary">Reset password</button><button type="button" data-admin-toggle="${user.id}" data-active="${!user.is_active}" class="ghost">${user.is_active ? "Deactivate" : "Activate"}</button></div></div>`).join("")}`;
   list.querySelectorAll("[data-admin-reset]").forEach((button) => button.addEventListener("click", () => adminResetPassword(Number(button.dataset.adminReset))));
   list.querySelectorAll("[data-admin-toggle]").forEach((button) => button.addEventListener("click", () => adminSetStatus(Number(button.dataset.adminToggle), button.dataset.active === "true")));
