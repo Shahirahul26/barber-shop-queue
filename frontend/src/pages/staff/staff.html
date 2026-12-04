@@ -7,6 +7,7 @@
         <button type="button" id="tab-staff-register" class="staff-tab-btn" role="tab" aria-selected="false">Register New Barber Shop</button>
       </div>
     </div>
+    <section id="staff-error" class="error" role="alert" aria-live="assertive" style="margin:0 0 12px;"></section><p id="staff-success" class="success" role="status" aria-live="polite" style="margin:0 0 12px;"></p>
     <section id="login-panel" class="auth-layout grid-cols-1! gap-4! lg:grid-cols-2! lg:gap-6! [&>div]:min-w-0 [&>.panel]:p-5! sm:[&>.panel]:p-8!">
       <div class="panel signin-card">
         <!-- Fast MPIN Step for returning staff on trusted device -->
@@ -196,5 +197,4 @@
       <section id="tab-account" class="tab-section hidden"></section>
       <section id="tab-settings" class="tab-section hidden"><div class="panel"><h2>Account settings</h2><p class="muted">Manage your login security, MPIN and password.</p></div><form id="settings-mpin-form" class="panel"><h2>Change MPIN</h2><label>Current MPIN or account password<input id="settings-current-secret" type="password" required /></label><label>New 6-digit MPIN<input id="settings-new-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><label>Confirm MPIN<input id="settings-confirm-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><button>Save MPIN</button></form><form id="change-password-form" class="panel"><h2>Reset my password</h2><p id="password-notice" class="muted">Enter your current password, then choose a unique new password with at least 8 characters.</p><label>Current password<input id="current-password" type="password" minlength="8" autocomplete="current-password" required /></label><label>New password<input id="new-password" type="password" minlength="8" autocomplete="new-password" required /></label><label>Confirm new password<input id="confirm-password" type="password" minlength="8" autocomplete="new-password" required /></label><button type="submit">Reset password</button></form><form id="settings-forgot-form" class="panel"><h2>Email me a reset link</h2><p class="muted">Use this when you cannot remember the current password.</p><label>Registered email or phone<input id="settings-forgot-identifier" required /></label><button type="submit">Send reset email</button></form><p id="settings-forgot-result" class="success"></p></section>
     </div>
-    <section id="staff-error" class="error"></section><p id="staff-success" class="success"></p>
   </main>

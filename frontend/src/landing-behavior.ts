@@ -15,7 +15,12 @@ export class LandingBehavior extends PageView {
   readonly feedback = signal<Feedback[]>([]);
   readonly index = signal(0);
   readonly brand = signal('GroomNize');
+  readonly accessRole = signal<'customer' | 'partner'>('customer');
   readonly year = new Date().getFullYear();
+
+  setAccessRole(role: 'customer' | 'partner'): void {
+    this.accessRole.set(role);
+  }
 
   protected override start(): void {
     const shop = new URLSearchParams(location.search).get('shop');

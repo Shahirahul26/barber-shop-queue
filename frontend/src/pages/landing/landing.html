@@ -6,11 +6,6 @@
       <a href="#feedback">Reviews</a>
       <a href="/customer">Find shops</a>
     </nav>
-    <div class="header-actions w-full flex-wrap gap-2! sm:w-auto">
-      <a class="header-pdf-link" href="/presentation/pdf" download="GroomNize_Presentation.pdf" title="Download Why GroomNize PDF Guide" style="padding:6px 12px; border-radius:999px; background:#eef7ed; color:#0f3d32; border:1px solid #c8e6d2; font-size:0.75rem; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:5px;"><span>📥</span> Why GroomNize? (PDF)</a>
-      <a class="header-partner-pill" href="/shop" title="Are you a barber shop owner or salon?">For Barber Shops ↗</a>
-      <a class="header-cta" href="/customer?auth=signin">Customer Sign In</a>
-    </div>
   </header>
 
   <main>
@@ -20,26 +15,39 @@
         <h1>Great cuts.<br /><em>Zero waiting.</em></h1>
         <p class="hero-lede">Join your barber's live queue from your phone, track wait times minute-by-minute, and arrive right when your chair is ready. No crowded waiting bench. No guessing.</p>
         
+        <div class="access-toggle max-w-[590px] w-full mb-3!" role="tablist" aria-label="Choose Customer or Partner access">
+          <button type="button" role="tab" [attr.aria-selected]="accessRole() === 'customer'" [class.active]="accessRole() === 'customer'" (click)="setAccessRole('customer')">Customer</button>
+          <button type="button" role="tab" [attr.aria-selected]="accessRole() === 'partner'" [class.active]="accessRole() === 'partner'" (click)="setAccessRole('partner')">Partner / Staff</button>
+        </div>
+
         <div id="access" class="access-card customer-hero-card">
-          <div class="customer-card-header">
-            <span class="customer-pill">CUSTOMER ACCESS</span>
-            <h3>Join a queue or book your next cut</h3>
-          </div>
-          <p class="customer-card-desc">Track your position in real-time, get notified when you're almost next, and manage all your bookings from one place.</p>
-          <div class="access-actions">
-            <a id="access-signin" class="primary-cta" href="/customer?auth=signin">Customer Sign In <span>→</span></a>
-            <a id="access-signup" class="access-secondary" href="/customer?auth=signup">New customer? Sign up</a>
-          </div>
-          <div class="customer-direct-action">
-            <a href="/customer" class="explore-shops-link"><span>🔍</span> Explore Nearby Barber Shops & Live Queues →</a>
-          </div>
-          <div class="landing-pdf-banner" style="margin-top:14px; padding:12px 16px; background:#eef7ed; border:1px solid #c8e6d2; border-radius:14px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
-            <div>
-              <strong style="display:block; font-size:0.85rem; color:#0f3d32;">📄 Why GroomNize? Download Free Guide (PDF)</strong>
-              <small style="color:#4a6b5d; font-size:0.75rem;">How virtual queues stop waiting rooms &amp; boost salon profit</small>
+          @if (accessRole() === 'customer') {
+            <div class="customer-card-header">
+              <span class="customer-pill">CUSTOMER ACCESS</span>
+              <h3>Join a queue or book your next cut</h3>
             </div>
-            <a href="/presentation/pdf" download="GroomNize_Presentation.pdf" class="download-guide-pill" style="padding:7px 14px; background:#0f3d32; color:white; border-radius:8px; font-weight:700; font-size:0.78rem; text-decoration:none; white-space:nowrap;">Download PDF 📥</a>
-          </div>
+            <p class="customer-card-desc">Track your position in real-time, get notified when you're almost next, and manage all your bookings from one place.</p>
+            <div class="access-actions">
+              <a id="access-signin" class="primary-cta" href="/customer?auth=signin">Customer Sign In <span>→</span></a>
+              <a id="access-signup" class="access-secondary" href="/customer?auth=signup">New customer? Sign up</a>
+            </div>
+            <div class="customer-direct-action">
+              <a href="/customer" class="explore-shops-link"><span>🔍</span> Explore Nearby Barber Shops & Live Queues →</a>
+            </div>
+          } @else {
+            <div class="customer-card-header">
+              <span class="customer-pill" style="background:#0f3d32;color:#d8ed63;">PARTNER / STAFF ACCESS</span>
+              <h3>Manage your salon queue &amp; bookings</h3>
+            </div>
+            <p class="customer-card-desc">Run your live chair queue, manage barbers and appointments, launch festival offers, and track daily revenue.</p>
+            <div class="access-actions">
+              <a id="partner-signin" class="primary-cta" href="/staff">Partner / Staff Sign In <span>→</span></a>
+              <a id="partner-register" class="access-secondary" href="/staff?mode=register">Register New Barber Shop</a>
+            </div>
+            <div class="customer-direct-action">
+              <a href="/shop" class="explore-shops-link"><span>💈</span> Explore Partner Salon Features →</a>
+            </div>
+          }
         </div>
         <div class="hero-proof"><span>QR-first scan & track</span><span>Live minute-by-minute wait</span><span>No app download needed</span></div>
       </div>

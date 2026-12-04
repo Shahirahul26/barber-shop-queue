@@ -4,7 +4,10 @@ const error = document.querySelector("#staff-error"), success = document.querySe
 let errorTimer = null;
 new MutationObserver(() => {
   clearTimeout(errorTimer);
-  if (error.textContent.trim()) errorTimer = setTimeout(() => { error.textContent = ""; }, 4000);
+  if (error.textContent.trim()) {
+    error.scrollIntoView({ behavior: "smooth", block: "center" });
+    errorTimer = setTimeout(() => { error.textContent = ""; }, 7000);
+  }
 }).observe(error, { childList: true, characterData: true, subtree: true });
 let accessToken = sessionStorage.getItem("groomnizeStaffToken");
 if (sessionStorage.getItem("groomnizeIsPlatformAdmin") === "true") { document.querySelector("#staff-admin-link")?.classList.remove("hidden"); }
@@ -612,6 +615,7 @@ document.querySelector("#registration-form").addEventListener("submit", async (e
       document.querySelector("#login-panel").classList.remove("hidden");
       document.querySelector("#tab-staff-signin")?.classList.add("active");
       document.querySelector("#tab-staff-register")?.classList.remove("active");
+      success.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     message("Shop created successfully"); acceptSession(body, document.querySelector("#register-email").value.trim().toLowerCase());
@@ -1646,3 +1650,6 @@ document.querySelector("#campaign-form")?.addEventListener("submit", async (even
 });
 
 export {};
+if (!accessToken && new URLSearchParams(location.search).get("mode") === "register") {
+  document.querySelector("#tab-staff-register")?.click();
+}
