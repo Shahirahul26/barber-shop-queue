@@ -179,4 +179,12 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
         hist = client.get("/api/staff/shops/1/campaigns", headers=auth)
         assert hist.status_code == 200
         assert len(hist.json()) == 1
+
+        # 8. Unregistered customer sign-in rejected
+        unreg = client.post(
+            "/api/customer-auth/request-otp",
+            json={"identifier": "unregistered.person@example.com", "mode": "signin"},
+        )
+        assert unreg.status_code == 404
+        assert "not registered" in unreg.json()["detail"].lower()
     engine.dispose()

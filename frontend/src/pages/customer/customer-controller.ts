@@ -363,10 +363,11 @@ async function restoreCustomerSession() {
 async function requestOtp(identifier, resetMpin = false) {
   resetCustomerMpin = resetMpin;
   const cleanEmail = identifier.trim().toLowerCase();
+  const authMode = (currentCustomerAuthMode === "signup" || pendingSignupProfile) ? "signup" : "signin";
   const response = await fetch("/api/customer-auth/request-otp", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ identifier: cleanEmail, device_id: customerDeviceId })
+    body: JSON.stringify({ identifier: cleanEmail, device_id: customerDeviceId, mode: authMode })
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(formatApiError(body.detail));

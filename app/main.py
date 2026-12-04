@@ -738,6 +738,8 @@ def request_customer_otp(payload: CustomerOtpRequest, background_tasks: Backgrou
     if kind == "email" and settings.environment == "production" and not smtp_is_configured():
         raise HTTPException(status_code=503, detail="Email service (SMTP) is not configured on the server. Please check SMTP environment variables.")
     customer = db.scalar(select(CustomerUser).where(getattr(CustomerUser, kind) == identifier))
+    if payload.mode == "signin" and (customer is None or not customer.is_verified or customer.terms_accepted_at is None):
+        raise HTTPException(status_code=404, detail="User is not registered. Please sign up first.")
     if customer is None:
         customer = CustomerUser(**{kind: identifier})
         db.add(customer)

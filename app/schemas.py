@@ -20,6 +20,7 @@ class GoogleLoginRequest(BaseModel):
 class CustomerOtpRequest(BaseModel):
     identifier: str = Field(min_length=5, max_length=255)
     device_id: str | None = Field(default=None, min_length=16, max_length=64)
+    mode: str | None = Field(default=None, pattern="^(signin|signup)$")
 
 
 class CustomerOtpVerify(BaseModel):
