@@ -778,7 +778,7 @@ def request_customer_otp(payload: CustomerOtpRequest, background_tasks: Backgrou
         raise HTTPException(status_code=429, detail="Please wait 60 seconds before requesting another OTP")
     otp = f"{secrets.randbelow(1_000_000):06d}"
     customer.otp_hash = hashlib.sha256(otp.encode()).hexdigest()
-    customer.otp_expires_at = now + timedelta(minutes=10)
+    customer.otp_expires_at = now + timedelta(minutes=5)
     customer.otp_sent_at = now
     customer.otp_attempts = 0
     db.commit()
@@ -795,7 +795,7 @@ def request_customer_otp(payload: CustomerOtpRequest, background_tasks: Backgrou
             background_tasks.add_task(send_customer_otp_email, identifier, otp)
     else:
         background_tasks.add_task(send_customer_otp_sms, identifier, otp)
-    response = {"message": f"OTP sent to your {kind}. It is valid for 10 minutes.", "expires_in_seconds": 600, "first_time": not bool(customer.terms_accepted_at), "has_mpin": bool(customer.mpin_hash)}
+    response = {"message": f"OTP sent to your {kind}. It is valid for 5 minutes.", "expires_in_seconds": 300, "first_time": not bool(customer.terms_accepted_at), "has_mpin": bool(customer.mpin_hash)}
     if settings.environment != "production":
         response["development_otp"] = otp
     return response

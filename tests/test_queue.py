@@ -313,7 +313,7 @@ def test_customer_first_login_otp_mpin_and_trusted_device_session():
         requested = client.post("/api/customer-auth/request-otp", json={"identifier": "9876500999", "device_id": device_id})
         assert requested.status_code == 200
         payload = requested.json()
-        assert payload["expires_in_seconds"] == 600
+        assert payload["expires_in_seconds"] == 300
         assert payload["first_time"] is True
         rejected = client.post("/api/customer-auth/verify-otp", json={"identifier": "9876500999", "otp": payload["development_otp"], "name": "Verified Customer", "age": 28, "gender": "prefer_not_to_say", "terms_accepted": False})
         assert rejected.status_code == 422

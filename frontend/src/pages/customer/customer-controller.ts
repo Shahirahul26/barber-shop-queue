@@ -359,45 +359,52 @@ async function restoreCustomerSession() {
   }
 }
 
+let otpRequestInFlight = false;
 async function requestOtp(identifier, resetMpin = false) {
-  resetCustomerMpin = resetMpin;
-  const cleanEmail = identifier.trim().toLowerCase();
-  const authMode = (currentCustomerAuthMode === "signup" || pendingSignupProfile) ? "signup" : "signin";
-  const response = await fetch("/api/customer-auth/request-otp", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ identifier: cleanEmail, device_id: customerDeviceId, mode: authMode })
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const err = new Error(formatApiError(body.detail));
-    if (response.status === 404) err.code = "NOT_REGISTERED";
-    throw err;
-  }
-  firstTimeCustomer = body.first_time;
-  pendingIdentifier = cleanEmail;
+  if (otpRequestInFlight) return;
+  otpRequestInFlight = true;
+  try {
+    resetCustomerMpin = resetMpin;
+    const cleanEmail = identifier.trim().toLowerCase();
+    const authMode = (currentCustomerAuthMode === "signup" || pendingSignupProfile) ? "signup" : "signin";
+    const response = await fetch("/api/customer-auth/request-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: cleanEmail, device_id: customerDeviceId, mode: authMode })
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = new Error(formatApiError(body.detail));
+      if (response.status === 404) err.code = "NOT_REGISTERED";
+      throw err;
+    }
+    firstTimeCustomer = body.first_time;
+    pendingIdentifier = cleanEmail;
 
-  document.querySelector("#customer-signup-step")?.classList.add("hidden");
-  document.querySelector("#customer-signin-panel")?.classList.remove("hidden");
-  ["#otp-request-step", "#customer-mpin-step", "#customer-profile-step"].forEach((id) => document.querySelector(id)?.classList.add("hidden"));
-  document.querySelector("#otp-verify-step")?.classList.remove("hidden");
+    document.querySelector("#customer-signup-step")?.classList.add("hidden");
+    document.querySelector("#customer-signin-panel")?.classList.remove("hidden");
+    ["#otp-request-step", "#customer-mpin-step", "#customer-profile-step"].forEach((id) => document.querySelector(id)?.classList.add("hidden"));
+    document.querySelector("#otp-verify-step")?.classList.remove("hidden");
 
-  let msg = body.message || `Verification code sent to ${cleanEmail}. Check your inbox.`;
-  const devBanner = document.querySelector("#otp-dev-helper");
-  if (body.development_otp && devBanner) {
-    devBanner.textContent = `Development OTP code: ${body.development_otp}`;
-    devBanner.classList.remove("hidden");
+    let msg = body.message || `Verification code sent to ${cleanEmail}. Check your inbox.`;
+    const devBanner = document.querySelector("#otp-dev-helper");
+    if (body.development_otp && devBanner) {
+      devBanner.textContent = `Development OTP code: ${body.development_otp}`;
+      devBanner.classList.remove("hidden");
+      const otpInput = document.querySelector("#customer-otp");
+      if (otpInput) otpInput.value = body.development_otp;
+    } else if (devBanner) {
+      devBanner.classList.add("hidden");
+    }
+    const otpMsg = document.querySelector("#otp-message");
+    if (otpMsg) otpMsg.textContent = msg;
+    const statusEl = document.querySelector("#customer-auth-status");
+    if (statusEl) statusEl.textContent = "Verification code has been dispatched to your email.";
     const otpInput = document.querySelector("#customer-otp");
-    if (otpInput) otpInput.value = body.development_otp;
-  } else if (devBanner) {
-    devBanner.classList.add("hidden");
+    if (otpInput) otpInput.focus();
+  } finally {
+    otpRequestInFlight = false;
   }
-  const otpMsg = document.querySelector("#otp-message");
-  if (otpMsg) otpMsg.textContent = msg;
-  const statusEl = document.querySelector("#customer-auth-status");
-  if (statusEl) statusEl.textContent = "Verification code has been dispatched to your email.";
-  const otpInput = document.querySelector("#customer-otp");
-  if (otpInput) otpInput.focus();
 }
 
 function showCustomerMpin(mode, accountName = null) {

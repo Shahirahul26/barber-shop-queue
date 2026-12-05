@@ -279,7 +279,7 @@ def send_customer_otp_email(recipient: str, otp: str) -> bool:
 
 Your GroomNize verification code is: {otp}
 
-This code is valid for 10 minutes. Please enter it in the app to continue.
+This code is valid for 5 minutes. Please enter it in the app to continue.
 
 If you did not request this code, please ignore this email.
 
@@ -300,7 +300,7 @@ GroomNize Team
       <div style="background:#080911;border:2px dashed #f5c451;border-radius:12px;padding:16px 24px;display:inline-block;margin-bottom:20px;">
         <span style="font-size:36px;font-weight:800;letter-spacing:8px;color:#f5c451;font-family:ui-monospace,Menlo,Monaco,Consolas,monospace;">{otp}</span>
       </div>
-      <p style="font-size:12px;color:#e2e8f0;margin:0 0 8px;">⏱️ This code expires in <strong>10 minutes</strong>.</p>
+      <p style="font-size:12px;color:#e2e8f0;margin:0 0 8px;">⏱️ This code expires in <strong>5 minutes</strong>.</p>
       <p style="font-size:12px;color:#94a3b8;margin:16px 0 0;">If you didn't request this code, you can safely ignore this email.</p>
     </div>
     <div style="background:#080911;padding:16px 24px;text-align:center;border-top:1px solid rgba(245,196,81,0.2);font-size:11px;color:#94a3b8;">
