@@ -10,6 +10,13 @@ from .models import (Appointment, Barber, BarberAvailabilityException, BarberSer
 
 ACTIVE_APPOINTMENTS = ("booked", "confirmed", "queued", "serving")
 UNAVAILABLE_EXCEPTIONS = ("leave", "unavailable", "emergency", "holiday")
+DEFAULT_APPOINTMENT_BUFFER_MINUTES = 5
+
+
+def appointment_buffer_minutes(shop: Shop | None) -> int:
+    """Return the per-booking buffer in minutes (minimum 5 minutes)."""
+    configured = (shop.cleanup_buffer_minutes or 0) if shop else 0
+    return max(DEFAULT_APPOINTMENT_BUFFER_MINUTES, configured)
 
 
 def aware(value: datetime) -> datetime:
@@ -68,7 +75,7 @@ def barber_is_working(db: Session, shop: Shop, barber: Barber, start_utc: dateti
                       service_ids: list[int]) -> bool:
     """Return True if the barber is active, qualified for services, on shift, and not on leave."""
     start_utc = aware(start_utc).astimezone(timezone.utc)
-    end_utc = start_utc + timedelta(minutes=duration_minutes + (shop.cleanup_buffer_minutes or 0))
+    end_utc = start_utc + timedelta(minutes=duration_minutes + appointment_buffer_minutes(shop))
     if not barber.is_active or not barber_provides_services(db, barber, service_ids):
         return False
     local_start = start_utc.astimezone(shop_zone(shop))
@@ -92,13 +99,14 @@ def barber_is_free(db: Session, shop: Shop, barber: Barber, start_utc: datetime,
                    ignore_appointment_id: int | None = None) -> bool:
     """Return True if the barber has no overlapping active appointment or serving queue entry."""
     start_utc = aware(start_utc).astimezone(timezone.utc)
-    end_utc = start_utc + timedelta(minutes=duration_minutes + (shop.cleanup_buffer_minutes or 0))
+    buffer = appointment_buffer_minutes(shop)
+    end_utc = start_utc + timedelta(minutes=duration_minutes + buffer)
     statement = select(Appointment).where(Appointment.barber_id == barber.id, Appointment.status.in_(ACTIVE_APPOINTMENTS))
     if ignore_appointment_id:
         statement = statement.where(Appointment.id != ignore_appointment_id)
     for item in db.scalars(statement).all():
         existing_start = aware(item.scheduled_at)
-        existing_end = existing_start + timedelta(minutes=item.total_duration_minutes + (shop.cleanup_buffer_minutes or 0))
+        existing_end = existing_start + timedelta(minutes=item.total_duration_minutes + buffer)
         if existing_start < end_utc and start_utc < existing_end:
             return False
     for entry in db.scalars(select(QueueEntry).where(QueueEntry.barber_id == barber.id, QueueEntry.status == QueueStatus.SERVING)).all():
@@ -218,7 +226,7 @@ def calculate_available_slots_fast(
             elif exc.exception_type in UNAVAILABLE_EXCEPTIONS:
                 barber_unavail.setdefault(exc.membership_id, []).append((s_utc, e_utc))
 
-    cleanup = shop.cleanup_buffer_minutes or 0
+    cleanup = appointment_buffer_minutes(shop)
     appointments = list(db.scalars(select(Appointment).where(
         Appointment.shop_id == shop.id,
         Appointment.status.in_(ACTIVE_APPOINTMENTS),
@@ -246,7 +254,7 @@ def calculate_available_slots_fast(
     now_utc = datetime.now(timezone.utc)
     slots = []
     cursor = opening
-    step = timedelta(minutes=duration_minutes)
+    step = timedelta(minutes=duration_minutes + cleanup)
 
     while cursor + step <= closing:
         cursor_utc = cursor.astimezone(timezone.utc)

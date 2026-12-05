@@ -616,43 +616,54 @@ def test_n_minus_1_appointment_slot_capacity():
         b1 = client.post(f"/api/shops/{shop_id}/barbers", headers=owner_auth, json={"name": "Barber One"}).json()
 
         day_str = (datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(days=3)).date().isoformat()
-        slot_dt = (datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(days=3)).replace(hour=11, minute=0, second=0, microsecond=0).isoformat()
 
-        # N=1: 1 barber visible, 1 booking allowed
-        slots_n1 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
-        s11 = next(s for s in slots_n1 if s["label"] == "11:00 AM")
+        # N=1: 1 barber visible, 1 booking allowed (with +5 min buffer -> 35 min slot duration)
+        slots_resp_n1 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()
+        assert slots_resp_n1["buffer_minutes"] == 5
+        assert slots_resp_n1["slot_duration_minutes"] == 35
+        slots_n1 = slots_resp_n1["slots"]
+        s11 = slots_n1[3]
+        slot_dt = s11["value"]
         assert s11["available_barbers"] == 1
         assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C1", "service_id": svc["id"], "barber_id": b1["id"], "scheduled_at": slot_dt}).status_code == 201
         slots_after_n1 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
-        assert all(s["label"] != "11:00 AM" for s in slots_after_n1)
+        assert all(s["value"] != slot_dt for s in slots_after_n1)
 
-        # Add Barber Two -> now N=2 (1 already booked at 11:00, so 1 remains free => 11:00 MUST STAY CLOSED)
+        # Add Barber Two -> now N=2 (1 already booked at s11, so 1 remains free => s11 MUST STAY CLOSED)
         b2 = client.post(f"/api/shops/{shop_id}/barbers", headers=owner_auth, json={"name": "Barber Two"}).json()
         slots_n2_busy = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
-        assert all(s["label"] != "11:00 AM" for s in slots_n2_busy)
+        assert all(s["value"] != slot_dt for s in slots_n2_busy)
         assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C2", "service_id": svc["id"], "barber_id": b2["id"], "scheduled_at": slot_dt}).status_code == 409
 
-        # Check 12:00 PM with N=2 (0 booked): BOTH barbers (2) visible!
-        slot_12 = (datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(days=3)).replace(hour=12, minute=0, second=0, microsecond=0).isoformat()
+        # Check later slot with N=2 (0 booked): BOTH barbers (2) visible!
+        s12 = slots_n1[5]
+        slot_12 = s12["value"]
         slots_12 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
-        s12 = next(s for s in slots_12 if s["label"] == "12:00 PM")
-        assert s12["available_barbers"] == 2
+        s12_cur = next(s for s in slots_12 if s["value"] == slot_12)
+        assert s12_cur["available_barbers"] == 2
         assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C3", "service_id": svc["id"], "barber_id": b1["id"], "scheduled_at": slot_12}).status_code == 201
-        # After 1 booked at 12:00 PM with N=2, 2nd barber is NOT visible & cannot be booked
+        # After 1 booked at s12 with N=2, 2nd barber is NOT visible & cannot be booked
         slots_12_after = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
-        assert all(s["label"] != "12:00 PM" for s in slots_12_after)
+        assert all(s["value"] != slot_12 for s in slots_12_after)
         assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C4", "service_id": svc["id"], "barber_id": b2["id"], "scheduled_at": slot_12}).status_code == 409
 
         # Add Barber Three -> now N=3!
-        # At 12:00 PM (1 booked out of 3): 2 barbers must now be visible!
+        # At s12 (1 booked out of 3): 2 barbers must now be visible!
         b3 = client.post(f"/api/shops/{shop_id}/barbers", headers=owner_auth, json={"name": "Barber Three"}).json()
         slots_12_n3 = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
-        s12_n3 = next(s for s in slots_12_n3 if s["label"] == "12:00 PM")
+        s12_n3 = next(s for s in slots_12_n3 if s["value"] == slot_12)
         assert s12_n3["available_barbers"] == 2
         assert set(s12_n3["barber_names"]) == {"Barber Two", "Barber Three"}
 
-        # Book 2nd barber at 12:00 PM -> now 2 of 3 booked, 3rd barber is NOT visible & cannot be booked!
+        # Book 2nd barber at s12 -> now 2 of 3 booked, 3rd barber is NOT visible & cannot be booked!
         assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C5", "service_id": svc["id"], "barber_id": b2["id"], "scheduled_at": slot_12}).status_code == 201
         slots_12_n3_full = client.get(f"/api/shops/{shop_id}/appointment-slots", params={"appointment_date": day_str, "service_id": svc["id"]}).json()["slots"]
-        assert all(s["label"] != "12:00 PM" for s in slots_12_n3_full)
+        assert all(s["value"] != slot_12 for s in slots_12_n3_full)
         assert client.post(f"/api/shops/{shop_id}/appointments", json={"customer_name": "C6", "service_id": svc["id"], "barber_id": b3["id"], "scheduled_at": slot_12}).status_code == 409
+
+        # Combined multiple services still get a single +5 min buffer (not +5 per service)
+        svc2 = client.post(f"/api/shops/{shop_id}/services", headers=owner_auth, json={"name": "Beard", "duration_minutes": 15, "price_rupees": 100}).json()
+        combo_resp = client.get(f"/api/shops/{shop_id}/appointment-slots", params=[("appointment_date", day_str), ("service_ids", svc["id"]), ("service_ids", svc2["id"])]).json()
+        assert combo_resp["service_duration_minutes"] == 45
+        assert combo_resp["buffer_minutes"] == 5
+        assert combo_resp["slot_duration_minutes"] == 50

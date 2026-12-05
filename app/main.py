@@ -44,7 +44,7 @@ from .schemas import (
     StaffProfileUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut,
 )
 from .security import create_access_token, create_customer_token, create_mpin_verification_token, current_staff, decode_access_token, hash_password, verify_password
-from .scheduling import barber_provides_services, calculate_available_slots_fast, eligible_barbers, next_reservation, scheduled_windows, shop_window, shop_zone
+from .scheduling import appointment_buffer_minutes, barber_provides_services, calculate_available_slots_fast, eligible_barbers, next_reservation, scheduled_windows, shop_window, shop_zone
 
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -2111,10 +2111,11 @@ def appointment_slots(shop_id: int, appointment_date: date, service_ids: list[in
     duration_minutes = sum(service.duration_minutes for service in services)
     if barber and (barber.shop_id != shop_id or not barber.is_active):
         raise HTTPException(status_code=400, detail="Selected barber is unavailable")
+    buffer_minutes = appointment_buffer_minutes(shop)
     slots = calculate_available_slots_fast(
         db, shop, appointment_date, duration_minutes, unique_service_ids, barber_id
     )
-    return {"date": appointment_date.isoformat(), "service_duration_minutes": duration_minutes, "slots": slots}
+    return {"date": appointment_date.isoformat(), "service_duration_minutes": duration_minutes, "buffer_minutes": buffer_minutes, "slot_duration_minutes": duration_minutes + buffer_minutes, "slots": slots}
 
 
 @app.post("/api/shops/{shop_id}/appointments", response_model=AppointmentOut, status_code=201)
@@ -2168,7 +2169,8 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         if local_appointment < opening_at:
             opening_at -= timedelta(days=1)
             closing_at -= timedelta(days=1)
-    service_finishes_at = local_appointment + timedelta(minutes=total_duration)
+    buffer_minutes = appointment_buffer_minutes(shop)
+    service_finishes_at = local_appointment + timedelta(minutes=total_duration + buffer_minutes)
     within_hours = opening_at <= local_appointment and service_finishes_at <= closing_at
     if not within_hours:
         raise HTTPException(status_code=409, detail=f"Please select an appointment during shop opening hours: {shop.opens_at} to {shop.closes_at} ({shop.timezone}).")
