@@ -1816,12 +1816,13 @@ if (_inviteToken) {
       if (!r.ok) throw new Error(formatApiError(data.detail));
       document.querySelector("#team-invite-heading").textContent = `Join ${data.shop_name}`;
       document.querySelector("#team-invite-desc").textContent = `Hi ${data.name}, you have been invited as ${data.invite_type === "barber" ? "Barber" : data.role} (${data.email}). Set a password and approve to join.`;
-      if (data.status !== "pending") {
-        document.querySelector("#team-invite-form")?.classList.add("hidden");
-        message(`This invitation has already been ${data.status}.`);
-      }
     })
-    .catch((err) => { error.textContent = err.message; document.querySelector("#team-invite-form")?.classList.add("hidden"); });
+    .catch((err) => {
+      document.querySelector("#team-invite-heading").textContent = "Invitation Link Not Valid";
+      document.querySelector("#team-invite-desc").textContent = err.message || "This invitation link is no longer valid.";
+      document.querySelector("#team-invite-form")?.classList.add("hidden");
+      error.textContent = err.message;
+    });
 
   document.querySelector("#team-invite-form")?.addEventListener("submit", async (e) => {
     e.preventDefault(); error.textContent = "";
@@ -1852,10 +1853,9 @@ if (_inviteToken) {
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(formatApiError(body.detail));
-      panel?.classList.add("hidden");
-      document.querySelector("#login-panel")?.classList.remove("hidden");
-      document.querySelector("#staff-auth-tabs-wrap")?.classList.remove("hidden");
-      history.replaceState({}, "", "/staff");
+      document.querySelector("#team-invite-form")?.classList.add("hidden");
+      document.querySelector("#team-invite-heading").textContent = "Invitation Declined";
+      document.querySelector("#team-invite-desc").textContent = "You have declined this invitation. This link is no longer valid and you may close this page.";
       message(body.message || "Invitation declined.");
     } catch (err) { error.textContent = err.message; }
   });

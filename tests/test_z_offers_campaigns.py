@@ -236,6 +236,9 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
         assert resp.status_code == 200
         assert resp.json()["status"] == "approved"
 
+        reused = client.get(f"/api/team-invitations/{raw_tok}")
+        assert reused.status_code == 410
+
         barber_login = client.post(
             "/api/auth/login",
             json={"email": "invited.barber@example.com", "password": "BarberPass123!"},

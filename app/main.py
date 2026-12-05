@@ -3009,7 +3009,15 @@ def get_team_invitation(raw_token: str, db: Session = Depends(get_db)):
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
     inv = db.scalar(select(TeamInvitation).where(TeamInvitation.token_hash == token_hash))
     if inv is None:
-        raise HTTPException(status_code=404, detail="Invitation not found or invalid")
+        raise HTTPException(status_code=404, detail="Invitation link is invalid or not found.")
+    if inv.status == "approved":
+        raise HTTPException(status_code=410, detail="This invitation link is no longer valid (already approved).")
+    if inv.status == "rejected":
+        raise HTTPException(status_code=410, detail="This invitation link is no longer valid (already declined).")
+    now = datetime.now(timezone.utc)
+    exp = _ensure_utc(inv.expires_at)
+    if exp and exp < now:
+        raise HTTPException(status_code=410, detail="This invitation link has expired.")
     shop = db.get(Shop, inv.shop_id)
     return {
         "id": inv.id,
@@ -3029,9 +3037,9 @@ def respond_team_invitation(raw_token: str, payload: TeamInvitationRespond, db: 
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
     inv = db.scalar(select(TeamInvitation).where(TeamInvitation.token_hash == token_hash))
     if inv is None:
-        raise HTTPException(status_code=404, detail="Invitation not found or invalid")
+        raise HTTPException(status_code=404, detail="Invitation link is invalid or not found.")
     if inv.status != "pending":
-        raise HTTPException(status_code=409, detail=f"This invitation has already been {inv.status}")
+        raise HTTPException(status_code=410, detail=f"This invitation link is no longer valid (already {inv.status}).")
     now = datetime.now(timezone.utc)
     exp = _ensure_utc(inv.expires_at)
     if exp and exp < now:
