@@ -1212,15 +1212,17 @@ async function validateCustomerPromo(mode) {
   const serviceIds = mode === "join"
     ? [...document.querySelectorAll("#join-services-grid .service-card-choice.selected")].map((c) => Number(c.dataset.serviceId)).filter(Boolean)
     : selectedAppointmentServiceIds();
+  const packageIds = mode === "appt" ? selectedAppointmentPackageIds() : [];
   const params = new URLSearchParams({ code });
   const phoneVal = document.querySelector("#phone")?.value.trim() || currentCustomer?.phone;
   if (phoneVal) params.set("phone", phoneVal);
   if (currentCustomer?.email) params.set("email", currentCustomer.email);
   serviceIds.forEach((id) => params.append("service_ids", String(id)));
+  packageIds.forEach((id) => params.append("package_ids", String(id)));
   try {
     const res = await api(`/api/shops/${shopId}/offers/validate?${params.toString()}`);
     statusEl.className = "success";
-    statusEl.textContent = serviceIds.length
+    statusEl.textContent = (serviceIds.length || packageIds.length)
       ? `✓ ${res.promo_code} applied (${res.title}): Save ₹${res.discount_rupees} (Final: ₹${res.final_price_rupees})`
       : `✓ ${res.promo_code} is valid (${res.title})`;
   } catch (err) {

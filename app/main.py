@@ -409,6 +409,8 @@ def ensure_schema_compatibility(db_engine):
                     conn.execute(text("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)"))
             if conn.dialect.name == "postgresql" and "staff_users" in tables:
                 conn.execute(text("ALTER TABLE staff_users ALTER COLUMN shop_id DROP NOT NULL"))
+            if conn.dialect.name == "postgresql" and "appointments" in tables:
+                conn.execute(text("ALTER TABLE appointments ALTER COLUMN service_id DROP NOT NULL"))
     except Exception:
         pass
 
@@ -2907,6 +2909,7 @@ def validate_promo_code(
     request: Request,
     code: str = Query(min_length=1, max_length=30),
     service_ids: list[int] = Query(default=[]),
+    package_ids: list[int] = Query(default=[]),
     phone: str | None = Query(default=None),
     email: str | None = Query(default=None),
     db: Session = Depends(get_db),
@@ -2915,12 +2918,17 @@ def validate_promo_code(
     services = list(db.scalars(
         select(Service).where(Service.id.in_(service_ids), Service.shop_id == shop_id, Service.is_active.is_(True))
     ).all()) if service_ids else []
-    base_price = sum(s.price_rupees for s in services) if services else 0
+    packages = list(db.scalars(
+        select(ServicePackage).where(ServicePackage.id.in_(package_ids), ServicePackage.shop_id == shop_id, ServicePackage.is_active.is_(True))
+    ).all()) if package_ids else []
+    pkg_service_ids = [int(it["service_id"]) for pkg in packages for it in (pkg.items or []) if it.get("service_id")]
+    promo_service_ids = list(dict.fromkeys([*service_ids, *pkg_service_ids]))
+    base_price = (sum(s.price_rupees for s in services) if services else 0) + (sum(p.offer_price_rupees for p in packages) if packages else 0)
     offer, norm_code, discount, final_price = _apply_shop_promo(
         db,
         shop_id,
         code,
-        service_ids,
+        promo_service_ids,
         base_price,
         increment=False,
         customer_id=customer.id if customer else None,
