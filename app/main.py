@@ -1284,7 +1284,19 @@ def get_shop_photo(shop_id: int, db: Session = Depends(get_db)):
 async def add_service(shop_id: int, payload: ServiceCreate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_shop(staff, shop_id)
     require_owner(staff)
-    service = Service(shop_id=shop_id, **payload.model_dump())
+    svc_name = payload.name.strip()
+    existing = db.scalar(
+        select(Service).where(
+            Service.shop_id == shop_id,
+            Service.is_active.is_(True),
+            func.lower(Service.name) == svc_name.lower(),
+        )
+    )
+    if existing:
+        raise HTTPException(status_code=409, detail=f"Service '{existing.name}' already exists. Please edit the existing service instead.")
+    data = payload.model_dump()
+    data["name"] = svc_name
+    service = Service(shop_id=shop_id, **data)
     db.add(service)
     db.flush()
     # Existing active barbers inherit a newly created service. Owners can then

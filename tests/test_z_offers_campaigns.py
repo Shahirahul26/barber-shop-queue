@@ -264,4 +264,12 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
         assert fetched.status_code == 200
         assert fetched.headers["content-type"] == "image/webp"
         assert len(fetched.content) > 0
+
+        # 12. Duplicate service rejected (must edit existing instead)
+        dup_svc = client.post(
+            "/api/shops/1/services",
+            headers=auth,
+            json={"name": svc["name"].lower(), "duration_minutes": 20, "price_rupees": 120},
+        )
+        assert dup_svc.status_code == 409
     engine.dispose()

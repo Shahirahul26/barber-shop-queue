@@ -1104,7 +1104,29 @@ document.querySelector("#shop-photo-form").addEventListener("submit", async (eve
   catch (reason) { error.textContent = reason.message; }
 });
 document.querySelector("#service-template").addEventListener("change", (event) => { const option = event.target.selectedOptions[0]; if (!option.dataset.name) return; document.querySelector("#service-name").value = option.dataset.name; document.querySelector("#service-duration").value = option.dataset.duration; document.querySelector("#service-price").value = option.dataset.price; });
-document.querySelector("#service-form").addEventListener("submit", async (event) => { event.preventDefault(); await request(`/api/shops/${shopId}/services`, { method: "POST", body: JSON.stringify({ name: document.querySelector("#service-name").value, duration_minutes: Number(document.querySelector("#service-duration").value), price_rupees: Number(document.querySelector("#service-price").value) }) }); event.target.reset(); message("Service added"); await refreshAll(); });
+document.querySelector("#service-form").addEventListener("submit", async (event) => {
+  event.preventDefault(); error.textContent = "";
+  const serviceName = document.querySelector("#service-name").value.trim();
+  const existing = (shop?.services || []).find((s) => s.name.trim().toLowerCase() === serviceName.toLowerCase());
+  if (existing) {
+    error.textContent = `Service "${existing.name}" already exists. Please use Edit on the existing service below.`;
+    document.querySelector("#service-list")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  try {
+    await request(`/api/shops/${shopId}/services`, {
+      method: "POST",
+      body: JSON.stringify({
+        name: serviceName,
+        duration_minutes: Number(document.querySelector("#service-duration").value),
+        price_rupees: Number(document.querySelector("#service-price").value)
+      })
+    });
+    event.target.reset();
+    message("Service added");
+    await refreshAll();
+  } catch (reason) { error.textContent = reason.message; }
+});
 document.querySelector("#staff-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = "";
   const staffEmail = document.querySelector("#staff-email").value.trim().toLowerCase();
