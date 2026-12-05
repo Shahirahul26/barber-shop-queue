@@ -60,8 +60,16 @@ function consolidateManagementSection(sectionId, childIds) {
   section.appendChild(container);
 }
 consolidateManagementSection("#tab-services", ["#service-form", "#service-list"]);
-consolidateManagementSection("#tab-team", ["#barber-form", "#barber-list", "#staff-form", "#team-invitations-list", "#staff-list"]);
-document.querySelector("#barber-form button[type=submit]").insertAdjacentHTML("beforebegin", `<label>Email <span class="mandatory-star">*</span><input id="barber-email" type="email" pattern="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}" title="Enter a valid email address" required /></label><label>Phone (optional)<input id="barber-phone" type="tel" inputmode="tel" pattern="(\\+?91[\\s-]?)?[6-9][0-9]{9}|\\+[1-9][0-9]{9,14}" title="Enter a valid 10-digit mobile number" /></label><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn" title="Choose date from calendar" aria-label="Choose date from calendar">📅</button><input id="barber-career-picker" type="date" max="${localToday}" class="sr-only-picker" tabindex="-1" aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities" placeholder="Fades, beard styling" /></label>`);
+consolidateManagementSection("#tab-team", ["#barber-list", "#staff-form", "#team-invitations-list", "#staff-list"]);
+const staffRoleSelectEl = document.querySelector("#staff-role");
+const staffBarberFieldsEl = document.querySelector("#staff-barber-fields");
+if (staffRoleSelectEl && staffBarberFieldsEl) {
+  const syncStaffBarberFields = () => {
+    staffBarberFieldsEl.classList.toggle("hidden", staffRoleSelectEl.value !== "barber");
+  };
+  staffRoleSelectEl.addEventListener("change", syncStaffBarberFields);
+  syncStaffBarberFields();
+}
 const barberCareerInput = document.querySelector("#barber-career-start");
 const barberCareerPicker = document.querySelector("#barber-career-picker");
 const barberCalendarBtn = document.querySelector("#barber-career-calendar-btn");
@@ -771,7 +779,8 @@ function updateStaffServicesSummary() {
 }
 
 function fillStaffBarberSelect() {
-  document.querySelector("#staff-barber").innerHTML = `<option value="">Not applicable</option>${shop.barbers.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")}`;
+  const staffBarberEl = document.querySelector("#staff-barber");
+  if (staffBarberEl) staffBarberEl.innerHTML = `<option value="">Not applicable</option>${shop.barbers.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")}`;
   const servicesList = document.querySelector("#staff-service-options") || document.querySelector("#staff-queue-services-list");
   if (servicesList) {
     servicesList.innerHTML = (shop.services && shop.services.length)
@@ -1077,83 +1086,58 @@ document.querySelector("#shop-photo-form").addEventListener("submit", async (eve
 });
 document.querySelector("#service-template").addEventListener("change", (event) => { const option = event.target.selectedOptions[0]; if (!option.dataset.name) return; document.querySelector("#service-name").value = option.dataset.name; document.querySelector("#service-duration").value = option.dataset.duration; document.querySelector("#service-price").value = option.dataset.price; });
 document.querySelector("#service-form").addEventListener("submit", async (event) => { event.preventDefault(); await request(`/api/shops/${shopId}/services`, { method: "POST", body: JSON.stringify({ name: document.querySelector("#service-name").value, duration_minutes: Number(document.querySelector("#service-duration").value), price_rupees: Number(document.querySelector("#service-price").value) }) }); event.target.reset(); message("Service added"); await refreshAll(); });
-document.querySelector("#barber-form").addEventListener("submit", async (event) => {
+document.querySelector("#staff-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = "";
-  const barberEmail = (document.querySelector("#barber-email")?.value || "").trim().toLowerCase();
-  if (!barberEmail || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(barberEmail)) {
-    error.textContent = "Please enter a valid email address for the barber.";
+  const staffEmail = document.querySelector("#staff-email").value.trim().toLowerCase();
+  if (!staffEmail || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(staffEmail)) {
+    error.textContent = "Please enter a valid email address.";
     return;
   }
-  const barberPhone = (document.querySelector("#barber-phone")?.value || "").trim();
-  if (barberPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(barberPhone)) {
-    error.textContent = "Please enter a valid 10-digit mobile number for the barber.";
+  const staffPhone = document.querySelector("#staff-phone").value.trim();
+  if (staffPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(staffPhone)) {
+    error.textContent = "Please enter a valid 10-digit mobile number (starting with 6-9) or +country code.";
     return;
   }
-  const careerStartRaw = (document.querySelector("#barber-career-start")?.value || "").trim();
+  const role = document.querySelector("#staff-role").value;
   let careerStart = null;
-  if (careerStartRaw) {
-    try {
-      careerStart = dateInputIso(careerStartRaw);
-    } catch (err) {
-      error.textContent = "Please enter a valid career start date in DD/MM/YYYY format.";
+  if (role === "barber") {
+    const careerStartRaw = (document.querySelector("#barber-career-start")?.value || "").trim();
+    if (careerStartRaw) {
+      try {
+        careerStart = dateInputIso(careerStartRaw);
+      } catch (err) {
+        error.textContent = "Please enter a valid career start date in DD/MM/YYYY format.";
+        return;
+      }
+    }
+    if (careerStart && careerStart > getTodayYmd()) {
+      error.textContent = "Career start date cannot be in the future.";
       return;
     }
-  }
-  if (careerStart && careerStart > localToday) {
-    error.textContent = "Career start date cannot be in the future.";
-    return;
   }
   try {
     const res = await request(`/api/shops/${shopId}/team-invitations`, {
       method: "POST",
       body: JSON.stringify({
-        invite_type: "barber",
-        name: document.querySelector("#barber-name").value.trim(),
-        email: barberEmail,
-        phone: barberPhone || null,
-        role: "barber",
+        invite_type: role === "barber" ? "barber" : "staff",
+        name: document.querySelector("#staff-name").value.trim(),
+        email: staffEmail,
+        phone: staffPhone || null,
+        role,
         career_started_on: careerStart || null,
-        specialities: document.querySelector("#barber-specialities").value.split(",").map((item) => item.trim()).filter(Boolean)
+        specialities: role === "barber"
+          ? (document.querySelector("#barber-specialities")?.value || "").split(",").map((item) => item.trim()).filter(Boolean)
+          : []
       })
     });
     event.target.reset();
     const curToday = getTodayYmd();
     if (barberCareerPicker) { barberCareerPicker.max = curToday; barberCareerPicker.value = curToday; }
     if (barberCareerInput) barberCareerInput.value = dateInputDisplay(curToday);
-    message(`Invitation email sent to ${res.email}. They will be added as a barber after approving the link.`);
-    await refreshAll();
-  } catch (reason) {
-    error.textContent = reason.message;
-  }
-});
-document.querySelector("#staff-form").addEventListener("submit", async (event) => {
-  event.preventDefault(); error.textContent = "";
-  const staffEmail = document.querySelector("#staff-email").value.trim().toLowerCase();
-  if (!staffEmail || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(staffEmail)) {
-    error.textContent = "Please enter a valid email address for the staff member.";
-    return;
-  }
-  const staffPhone = document.querySelector("#staff-phone").value.trim();
-  if (staffPhone && !/^(?:\+?91[\s-]?)?[6-9]\d{9}$|^\+[1-9]\d{9,14}$/.test(staffPhone)) {
-    error.textContent = "Please enter a valid 10-digit mobile number for the staff member.";
-    return;
-  }
-  const role = document.querySelector("#staff-role").value;
-  const barberId = document.querySelector("#staff-barber").value;
-  try {
-    const res = await request(`/api/shops/${shopId}/team-invitations`, {
-      method: "POST",
-      body: JSON.stringify({
-        invite_type: "staff",
-        name: document.querySelector("#staff-name").value.trim(),
-        email: staffEmail,
-        phone: staffPhone || null,
-        role,
-        barber_id: role === "barber" && barberId ? Number(barberId) : null
-      })
-    });
-    event.target.reset();
-    message(`Invitation email sent to ${res.email}. They will be added as staff after approving the link.`);
+    if (staffBarberFieldsEl && staffRoleSelectEl) {
+      staffBarberFieldsEl.classList.toggle("hidden", staffRoleSelectEl.value !== "barber");
+    }
+    message(`Invitation email sent to ${res.email}. They will be added as ${role} after approving the link.`);
     await refreshAll();
   } catch (reason) {
     error.textContent = reason.message;
