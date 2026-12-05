@@ -330,7 +330,7 @@ class StaffCreate(BaseModel):
     email: EmailStr
     phone: str | None = Field(default=None, min_length=10, max_length=20, pattern="^[0-9+ -]+$")
     password: str = Field(min_length=8, max_length=128)
-    role: str = Field(default="barber", pattern="^(owner|manager|barber|receptionist)$")
+    role: str = Field(default="barber", pattern="^(owner|manager|barber|receptionist|staff)$")
     barber_id: int | None = None
 
     @field_validator("email")
@@ -581,7 +581,7 @@ class TeamInvitationCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     email: EmailStr
     phone: str | None = Field(default=None, max_length=20)
-    role: str = Field(default="barber", pattern="^(manager|barber|receptionist)$")
+    role: str = Field(default="barber", pattern="^(manager|barber|receptionist|staff)$")
     barber_id: int | None = None
     career_started_on: date | None = None
     specialities: list[str] = Field(default_factory=list, max_length=30)

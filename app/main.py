@@ -1375,7 +1375,7 @@ def reset_staff_password(staff_id: int, payload: StaffPasswordReset, actor: Staf
 
 
 @app.patch("/api/staff/{staff_id}/status", response_model=StaffOut)
-def update_staff_status(staff_id: int, payload: StaffStatusUpdate, actor: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+async def update_staff_status(staff_id: int, payload: StaffStatusUpdate, actor: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     target = db.get(StaffUser, staff_id)
     if target is None:
         raise HTTPException(status_code=404, detail="Staff account not found")
@@ -1383,8 +1383,19 @@ def update_staff_status(staff_id: int, payload: StaffStatusUpdate, actor: StaffU
     if target.id == actor.id and not payload.is_active:
         raise HTTPException(status_code=400, detail="You cannot deactivate your own account")
     target.is_active = payload.is_active
+    if target.barber_id:
+        linked_barber = db.get(Barber, target.barber_id)
+        if linked_barber:
+            linked_barber.is_active = payload.is_active
+            if linked_barber.membership_id:
+                mem = db.get(ShopBarberMembership, linked_barber.membership_id)
+                if mem:
+                    mem.is_active = payload.is_active
+                    mem.status = "active" if payload.is_active else "inactive"
     audit(db, "staff.status_changed", actor, target.shop_id, f"staff_id={target.id};active={payload.is_active}")
     db.commit()
+    if target.shop_id:
+        await manager.queue_changed(target.shop_id)
     db.refresh(target)
     return target
 
@@ -1706,6 +1717,13 @@ async def update_queue_entry(entry_id: int, payload: StaffAction, staff: StaffUs
     return queue_view(db, entry)
 
 
+@app.get("/api/staff/shops/{shop_id}/barbers", response_model=list[BarberOut])
+def list_staff_barbers(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    barbers = list(db.scalars(select(Barber).where(Barber.shop_id == shop_id).order_by(Barber.id)).all())
+    return [barber_view(db, b) for b in barbers]
+
+
 @app.post("/api/shops/{shop_id}/barbers", response_model=BarberOut, status_code=201)
 async def add_barber(shop_id: int, payload: BarberCreate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_shop(staff, shop_id)
@@ -1744,6 +1762,14 @@ async def update_barber(barber_id: int, payload: BarberUpdate, staff: StaffUser 
     require_owner(staff)
     barber.name = payload.name.strip()
     barber.is_active = payload.is_active
+    for linked_user in db.scalars(select(StaffUser).where(StaffUser.barber_id == barber.id)).all():
+        linked_user.is_active = payload.is_active
+    if barber.membership_id:
+        mem = db.get(ShopBarberMembership, barber.membership_id)
+        if mem:
+            mem.display_name = barber.name
+            mem.is_active = payload.is_active
+            mem.status = "active" if payload.is_active else "inactive"
     db.commit()
     db.refresh(barber)
     await manager.queue_changed(barber.shop_id)

@@ -16,7 +16,7 @@ localStorage.setItem("groomnizeStaffDeviceId", staffDeviceId);
 let shopId = Number(sessionStorage.getItem("groomnizeShopId")) || 1;
 let staffRole = sessionStorage.getItem("groomnizeStaffRole") || "owner";
 let staffBarberId = Number(sessionStorage.getItem("groomnizeBarberId")) || null;
-let shop = null, socket = null, analytics = null, requiresMpinSetup = false;
+let shop = null, socket = null, analytics = null, requiresMpinSetup = false, allShopBarbers = [], allShopStaff = [];
 function getTodayYmd() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -717,6 +717,8 @@ async function refreshAll() {
   document.querySelector("#download-qr").href = `/api/shops/${shopId}/qr`;
   const analyticsRange = new URLSearchParams({ start_date: dateInputIso(document.querySelector("#analytics-start-date").value), end_date: dateInputIso(document.querySelector("#analytics-end-date").value) });
   analytics = await request(`/api/shops/${shopId}/analytics?${analyticsRange}`);
+  try { allShopBarbers = await request(`/api/staff/shops/${shopId}/barbers`); } catch (_) { allShopBarbers = shop.barbers || []; }
+  try { allShopStaff = await request(`/api/shops/${shopId}/staff`); } catch (_) { allShopStaff = []; }
   fillShopForm(); renderServices(); renderBarbers(); fillStaffBarberSelect();
   const queueEntries = await request(`/api/shops/${shopId}/queue`);
   const appointmentItems = await request(`/api/shops/${shopId}/appointments`);
@@ -726,7 +728,7 @@ async function refreshAll() {
   renderAppointments(appointmentItems);
   if (staffRole === "barber") await loadBarberInvitations();
   renderRangeAnalytics(analytics);
-  try { renderStaff(await request(`/api/shops/${shopId}/staff`)); } catch (_) {}
+  renderStaff(allShopStaff);
   try { renderTeamInvitations(await request(`/api/shops/${shopId}/team-invitations`)); } catch (_) {}
   try { await loadOffersAndCampaigns(); } catch (_) {}
 }
@@ -882,11 +884,26 @@ function renderServices() {
 }
 function renderStaff(users) {
   const list = document.querySelector("#staff-list");
-  list.innerHTML = users.map((user) => `<article class="mini-card"><strong>${escapeHtml(user.name)}</strong><span>${escapeHtml(user.email)} · ${user.role}</span><small>${user.is_active ? "Active" : "Inactive"}${user.must_change_password ? " · Password change required" : ""}</small>${user.role === "barber" ? `<label>Linked barber<select data-staff-barber="${user.id}">${shop.barbers.map((barber) => `<option value="${barber.id}" ${user.barber_id === barber.id ? "selected" : ""}>${escapeHtml(barber.name)}</option>`).join("")}</select></label><button type="button" data-save-staff-link="${user.id}" data-staff-name="${escapeHtml(user.name)}" class="secondary">Save barber link</button>` : ""}<div class="actions"><button type="button" data-reset-staff="${user.id}" class="secondary">Reset password</button><button type="button" data-toggle-staff="${user.id}" data-active="${!user.is_active}" class="secondary">${user.is_active ? "Deactivate" : "Activate"}</button>${user.role === "owner" ? "" : `<button type="button" data-delete-staff="${user.id}" class="ghost">Delete</button>`}</div></article>`).join("");
+  const barberIdsInList = new Set((allShopBarbers || []).map((b) => b.id));
+  const nonBarberStaff = (users || []).filter((user) => !(user.role === "barber" && user.barber_id && barberIdsInList.has(user.barber_id)));
+  list.innerHTML = nonBarberStaff.map((user) => {
+    const statusPill = user.is_active
+      ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#dcfce7;color:#166534;">Active</span>'
+      : '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#fee2e2;color:#991b1b;">Inactive</span>';
+    return `<article class="mini-card">
+      <strong>${escapeHtml(user.name)}</strong>
+      <span>${escapeHtml(user.email)} · ${escapeHtml(user.role)}</span>
+      <small>${statusPill}${user.must_change_password ? " · Password change required" : ""}</small>
+      <div class="actions">
+        <button type="button" data-reset-staff="${user.id}" class="secondary">Reset password</button>
+        <button type="button" data-toggle-staff="${user.id}" data-active="${!user.is_active}" class="secondary">${user.is_active ? "Deactivate" : "Activate"}</button>
+        ${user.role === "owner" ? "" : `<button type="button" data-delete-staff="${user.id}" class="ghost">Delete</button>`}
+      </div>
+    </article>`;
+  }).join("");
   list.querySelectorAll("[data-reset-staff]").forEach((button) => button.addEventListener("click", () => resetStaffPassword(Number(button.dataset.resetStaff))));
   list.querySelectorAll("[data-toggle-staff]").forEach((button) => button.addEventListener("click", () => setStaffStatus(Number(button.dataset.toggleStaff), button.dataset.active === "true")));
   list.querySelectorAll("[data-delete-staff]").forEach((button) => button.addEventListener("click", () => deleteStaff(Number(button.dataset.deleteStaff))));
-  list.querySelectorAll("[data-save-staff-link]").forEach((button) => button.addEventListener("click", async () => { try { const staffId = Number(button.dataset.saveStaffLink); const barberId = Number(list.querySelector(`[data-staff-barber="${staffId}"]`).value); await request(`/api/staff/${staffId}/profile`, { method: "PATCH", body: JSON.stringify({ name: button.dataset.staffName, role: "barber", barber_id: barberId }) }); message("Barber login linked successfully"); await refreshAll(); } catch (reason) { error.textContent = reason.message; } }));
 }
 
 async function resetStaffPassword(staffId) {
@@ -1161,10 +1178,56 @@ else checkReturningStaffDevice();
 // Permanent barber profiles, shop memberships, services and calendar controls.
 function renderBarbers() {
   const list = document.querySelector("#barber-list");
-  list.innerHTML = shop.barbers.map((barber) => { const counts = (analytics?.barbers || []).find((item) => item.barber_id === barber.id); return `<article class="mini-card barber-profile-card"><strong>${escapeHtml(barber.name)}</strong><span>${escapeHtml(barber.barber_number || "Profile pending")} · ${barber.experience_years || 0} years</span><small>★ ${barber.career_rating || 0} career (${barber.career_rating_count || 0}) · ★ ${barber.shop_rating || 0} here (${barber.shop_rating_count || 0})</small><span>${counts?.waiting || 0} waiting · ${counts?.serving || 0} serving · ${counts?.completed_services || 0} completed</span><div class="actions"><button data-view-barber="${barber.id}">Profile & calendar</button><button data-barber="${barber.id}" class="secondary">Rename</button><button data-delete-barber="${barber.id}" class="ghost">End membership</button></div></article>`; }).join("");
+  const barbersSource = (allShopBarbers && allShopBarbers.length) ? allShopBarbers : (shop.barbers || []);
+  list.innerHTML = barbersSource.map((barber) => {
+    const counts = (analytics?.barbers || []).find((item) => item.barber_id === barber.id);
+    const linkedStaff = (allShopStaff || []).find((u) => u.barber_id === barber.id);
+    const isActive = linkedStaff ? Boolean(linkedStaff.is_active && barber.is_active) : Boolean(barber.is_active);
+    const statusPill = isActive
+      ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#dcfce7;color:#166534;">Active</span>'
+      : '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#fee2e2;color:#991b1b;">Inactive</span>';
+    const resetBtn = linkedStaff ? `<button type="button" data-barber-reset-pw="${linkedStaff.id}" class="secondary">Reset password</button>` : "";
+    const toggleBtn = linkedStaff
+      ? `<button type="button" data-barber-toggle-staff="${linkedStaff.id}" data-active="${!isActive}" class="secondary">${isActive ? "Deactivate" : "Activate"}</button>`
+      : `<button type="button" data-barber-toggle="${barber.id}" data-name="${escapeHtml(barber.name)}" data-active="${!isActive}" class="secondary">${isActive ? "Deactivate" : "Activate"}</button>`;
+    return `<article class="mini-card barber-profile-card">
+      <strong>${escapeHtml(barber.name)} ${statusPill}</strong>
+      <span>${escapeHtml(barber.barber_number || "Profile pending")} · ${barber.experience_years || 0} years${linkedStaff ? ` · ${escapeHtml(linkedStaff.email)}` : ""}</span>
+      <small>★ ${barber.career_rating || 0} career (${barber.career_rating_count || 0}) · ★ ${barber.shop_rating || 0} here (${barber.shop_rating_count || 0})</small>
+      <span>${counts?.waiting || 0} waiting · ${counts?.serving || 0} serving · ${counts?.completed_services || 0} completed</span>
+      <div class="actions">
+        <button type="button" data-view-barber="${barber.id}">Profile &amp; calendar</button>
+        <button type="button" data-barber="${barber.id}" class="secondary">Rename</button>
+        ${resetBtn}
+        ${toggleBtn}
+        <button type="button" data-delete-barber="${barber.id}" data-linked-staff="${linkedStaff ? linkedStaff.id : ""}" class="ghost">Delete</button>
+      </div>
+    </article>`;
+  }).join("");
   list.querySelectorAll("[data-view-barber]").forEach((button) => button.addEventListener("click", () => openBarberProfile(Number(button.dataset.viewBarber))));
   list.querySelectorAll("[data-barber]").forEach((button) => button.addEventListener("click", () => renameBarber(Number(button.dataset.barber))));
-  list.querySelectorAll("[data-delete-barber]").forEach((button) => button.addEventListener("click", () => deleteBarber(Number(button.dataset.deleteBarber))));
+  list.querySelectorAll("[data-barber-reset-pw]").forEach((button) => button.addEventListener("click", () => resetStaffPassword(Number(button.dataset.barberResetPw))));
+  list.querySelectorAll("[data-barber-toggle-staff]").forEach((button) => button.addEventListener("click", () => setStaffStatus(Number(button.dataset.barberToggleStaff), button.dataset.active === "true")));
+  list.querySelectorAll("[data-barber-toggle]").forEach((button) => button.addEventListener("click", async () => {
+    try {
+      const nextActive = button.dataset.active === "true";
+      await request(`/api/barbers/${button.dataset.barberToggle}`, { method: "PATCH", body: JSON.stringify({ name: button.dataset.name, is_active: nextActive }) });
+      message(nextActive ? "Barber activated" : "Barber deactivated");
+      await refreshAll();
+    } catch (reason) { error.textContent = reason.message; }
+  }));
+  list.querySelectorAll("[data-delete-barber]").forEach((button) => button.addEventListener("click", async () => {
+    const linkedStaffId = button.dataset.linkedStaff ? Number(button.dataset.linkedStaff) : null;
+    if (!confirm("Delete this barber? This action cannot be undone.")) return;
+    try {
+      if (linkedStaffId) {
+        await request(`/api/staff/${linkedStaffId}`, { method: "DELETE" });
+      }
+      await request(`/api/barbers/${button.dataset.deleteBarber}`, { method: "DELETE" });
+      message("Barber deleted");
+      await refreshAll();
+    } catch (reason) { error.textContent = reason.message; }
+  }));
 }
 const WEEKDAYS = [
   { id: 0, name: "Monday" },
