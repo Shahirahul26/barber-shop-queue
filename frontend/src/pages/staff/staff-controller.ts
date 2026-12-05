@@ -580,7 +580,17 @@ document.querySelector("#staff-fast-mpin-form")?.addEventListener("submit", asyn
   }
 });
 
-document.querySelector("#staff-switch-account-btn")?.addEventListener("click", showStaffPasswordLogin);
+document.querySelector("#staff-switch-account-btn")?.addEventListener("click", () => {
+  localStorage.removeItem("groomnizeStaffIdentifier");
+  const emailInput = document.querySelector("#email");
+  if (emailInput) emailInput.value = "";
+  const mpinStep = document.querySelector("#staff-mpin-step");
+  const passwordStep = document.querySelector("#staff-password-step");
+  if (mpinStep) mpinStep.classList.add("hidden");
+  if (passwordStep) passwordStep.classList.remove("hidden");
+  if (emailInput) setTimeout(() => emailInput.focus(), 50);
+  error.textContent = "";
+});
 document.querySelectorAll(".back-to-password-login").forEach((btn) => btn.addEventListener("click", showStaffPasswordLogin));
 document.querySelector("#staff-fast-forgot-mpin")?.addEventListener("click", () => {
   const identifier = localStorage.getItem("groomnizeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim();
@@ -704,35 +714,56 @@ async function showBoard() {
   catch (reason) { error.textContent = reason.message || "Dashboard data could not be loaded. Refresh the page and sign in again."; }
 }
 
+let activeRefreshPromise = null;
 async function refreshAll() {
   if (!shopId) return;
-  const sDate = document.querySelector("#analytics-start-date");
-  const eDate = document.querySelector("#analytics-end-date");
-  if (sDate && !sDate.value) sDate.value = localToday;
-  if (eDate && !eDate.value) eDate.value = localToday;
-  shop = await fetch(`/api/shops/${shopId}`).then((response) => response.json());
-  document.querySelector("#pause-queue").textContent = shop.queue_paused ? "Resume new joins" : "Pause new joins";
-  const walkInButton = document.querySelector("#staff-queue-submit");
-  walkInButton.disabled = shop.queue_paused;
-  walkInButton.textContent = shop.queue_paused ? "New joins are paused" : "Add to live queue";
-  document.querySelector("#shop-qr").src = `/api/shops/${shopId}/qr`;
-  document.querySelector("#download-qr").href = `/api/shops/${shopId}/qr`;
-  const analyticsRange = new URLSearchParams({ start_date: dateInputIso(document.querySelector("#analytics-start-date").value), end_date: dateInputIso(document.querySelector("#analytics-end-date").value) });
-  analytics = await request(`/api/shops/${shopId}/analytics?${analyticsRange}`);
-  try { allShopBarbers = await request(`/api/staff/shops/${shopId}/barbers`); } catch (_) { allShopBarbers = shop.barbers || []; }
-  try { allShopStaff = await request(`/api/shops/${shopId}/staff`); } catch (_) { allShopStaff = []; }
-  fillShopForm(); renderServices(); renderBarbers(); fillStaffBarberSelect();
-  const queueEntries = await request(`/api/shops/${shopId}/queue`);
-  const appointmentItems = await request(`/api/shops/${shopId}/appointments`);
-  document.querySelector("#queue-nav-count").textContent = queueEntries.filter((entry) => ["waiting", "serving"].includes(entry.status)).length;
-  document.querySelector("#appointment-nav-count").textContent = appointmentItems.length;
-  renderQueue(queueEntries);
-  renderAppointments(appointmentItems);
-  if (staffRole === "barber") await loadBarberInvitations();
-  renderRangeAnalytics(analytics);
-  renderStaff(allShopStaff);
-  try { renderTeamInvitations(await request(`/api/shops/${shopId}/team-invitations`)); } catch (_) {}
-  try { await loadOffersAndCampaigns(); } catch (_) {}
+  if (activeRefreshPromise) return activeRefreshPromise;
+  activeRefreshPromise = (async () => {
+    const sDate = document.querySelector("#analytics-start-date");
+    const eDate = document.querySelector("#analytics-end-date");
+    if (sDate && !sDate.value) sDate.value = localToday;
+    if (eDate && !eDate.value) eDate.value = localToday;
+    const analyticsRange = new URLSearchParams({
+      start_date: dateInputIso(document.querySelector("#analytics-start-date").value),
+      end_date: dateInputIso(document.querySelector("#analytics-end-date").value),
+    });
+    const [shopData, analyticsData, barbersData, staffData, queueEntries, appointmentItems, teamInvites] = await Promise.all([
+      fetch(`/api/shops/${shopId}`).then((r) => r.json()),
+      request(`/api/shops/${shopId}/analytics?${analyticsRange}`),
+      request(`/api/staff/shops/${shopId}/barbers`).catch(() => null),
+      request(`/api/shops/${shopId}/staff`).catch(() => []),
+      request(`/api/shops/${shopId}/queue`),
+      request(`/api/shops/${shopId}/appointments`),
+      request(`/api/shops/${shopId}/team-invitations`).catch(() => null),
+    ]);
+    shop = shopData;
+    analytics = analyticsData;
+    allShopBarbers = barbersData || shop.barbers || [];
+    allShopStaff = staffData || [];
+    document.querySelector("#pause-queue").textContent = shop.queue_paused ? "Resume new joins" : "Pause new joins";
+    const walkInButton = document.querySelector("#staff-queue-submit");
+    walkInButton.disabled = shop.queue_paused;
+    walkInButton.textContent = shop.queue_paused ? "New joins are paused" : "Add to live queue";
+    document.querySelector("#shop-qr").src = `/api/shops/${shopId}/qr`;
+    document.querySelector("#download-qr").href = `/api/shops/${shopId}/qr`;
+    fillShopForm(); renderServices(); renderBarbers(); fillStaffBarberSelect();
+    document.querySelector("#queue-nav-count").textContent = queueEntries.filter((entry) => ["waiting", "serving"].includes(entry.status)).length;
+    document.querySelector("#appointment-nav-count").textContent = appointmentItems.length;
+    renderQueue(queueEntries);
+    renderAppointments(appointmentItems);
+    renderRangeAnalytics(analytics);
+    renderStaff(allShopStaff);
+    if (teamInvites) renderTeamInvitations(teamInvites);
+    await Promise.all([
+      staffRole === "barber" ? loadBarberInvitations().catch(() => {}) : Promise.resolve(),
+      loadOffersAndCampaigns().catch(() => {}),
+    ]);
+  })();
+  try {
+    await activeRefreshPromise;
+  } finally {
+    activeRefreshPromise = null;
+  }
 }
 
 async function loadBarberInvitations() { const panel = document.querySelector("#barber-invitations-panel"), list = document.querySelector("#barber-invitations-list"); panel.classList.remove("hidden"); const items = await request("/api/my-barber/invitations"); list.innerHTML = items.length ? items.map((item) => `<article class="mini-card"><strong>${escapeHtml(item.shop_name)}</strong><span>${item.status}</span>${item.message ? `<p>${escapeHtml(item.message)}</p>` : ""}${item.status === "pending" ? `<div class="actions"><button data-invite-action="approve" data-invite-id="${item.id}">Approve</button><button data-invite-action="reject" data-invite-id="${item.id}" class="ghost">Reject</button></div>` : ""}</article>`).join("") : '<p class="muted">No shop invitations.</p>'; list.querySelectorAll("[data-invite-action]").forEach((button) => button.onclick = async () => { try { await request(`/api/barber-invitations/${button.dataset.inviteId}/action`, {method:"POST",body:JSON.stringify({action:button.dataset.inviteAction})}); message(`Invitation ${button.dataset.inviteAction}d`); await loadBarberInvitations(); } catch (reason) { error.textContent = reason.message; } }); }

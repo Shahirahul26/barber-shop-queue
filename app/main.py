@@ -1202,7 +1202,7 @@ def logout_all_staff(staff: StaffUser = Depends(current_staff), db: Session = De
 
 @app.get("/api/shops/{shop_id}", response_model=ShopOut)
 def get_shop(shop_id: int, db: Session = Depends(get_db)):
-    shop = db.scalar(select(Shop).options(selectinload(Shop.services), selectinload(Shop.barbers)).where(Shop.id == shop_id))
+    shop = db.scalar(select(Shop).options(selectinload(Shop.services), selectinload(Shop.barbers), selectinload(Shop.ratings)).where(Shop.id == shop_id))
     if shop is None:
         raise HTTPException(status_code=404, detail="Shop not found")
     waiting = [item for item in active_queue(db, shop_id) if item.status == QueueStatus.WAITING]

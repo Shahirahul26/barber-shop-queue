@@ -1,4 +1,5 @@
 import json
+import threading
 from datetime import datetime, timezone
 
 from pywebpush import WebPushException, webpush
@@ -13,6 +14,7 @@ def notify_queue_milestones(db: Session, shop_id: int) -> None:
     if not settings.vapid_private_key:
         return
     changed = False
+    pending_pushes: list[tuple[dict, str]] = []
     for entry in active_queue(db, shop_id):
         if not entry.push_subscriptions:
             continue
@@ -32,23 +34,29 @@ def notify_queue_milestones(db: Session, shop_id: int) -> None:
             entry.two_ahead_notified_at = datetime.now(timezone.utc)
         if not body:
             continue
-        delivered = False
+        changed = True
+        payload_json = json.dumps({"title": title, "body": body, "url": "/"})
         for subscription in list(entry.push_subscriptions):
-            try:
-                webpush(
-                    subscription_info={"endpoint": subscription.endpoint, "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth}},
-                    data=json.dumps({"title": title, "body": body, "url": "/"}),
-                    vapid_private_key=settings.vapid_private_key,
-                    vapid_claims={"sub": settings.vapid_subject},
-                    timeout=5,
-                )
-                delivered = True
-            except WebPushException as exc:
-                if getattr(exc.response, "status_code", None) in (404, 410):
-                    db.delete(subscription)
-        changed = changed or delivered
+            pending_pushes.append((
+                {"endpoint": subscription.endpoint, "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth}},
+                payload_json,
+            ))
     if changed:
         db.commit()
+    if pending_pushes:
+        def _send_batch(items: list[tuple[dict, str]]) -> None:
+            for sub_info, payload in items:
+                try:
+                    webpush(
+                        subscription_info=sub_info,
+                        data=payload,
+                        vapid_private_key=settings.vapid_private_key,
+                        vapid_claims={"sub": settings.vapid_subject},
+                        timeout=5,
+                    )
+                except WebPushException:
+                    pass
+        threading.Thread(target=_send_batch, args=(pending_pushes,), daemon=True).start()
 
 
 def send_offer_push_notifications(
