@@ -370,7 +370,11 @@ async function requestOtp(identifier, resetMpin = false) {
     body: JSON.stringify({ identifier: cleanEmail, device_id: customerDeviceId, mode: authMode })
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(formatApiError(body.detail));
+  if (!response.ok) {
+    const err = new Error(formatApiError(body.detail));
+    if (response.status === 404) err.code = "NOT_REGISTERED";
+    throw err;
+  }
   firstTimeCustomer = body.first_time;
   pendingIdentifier = cleanEmail;
 
@@ -469,6 +473,20 @@ document.querySelector("#otp-request-form")?.addEventListener("submit", async (e
     }
     await requestOtp(pendingIdentifier);
   } catch (reason) {
+    if (reason.code === "NOT_REGISTERED" || /not registered/i.test(reason.message || "")) {
+      const msg = "User is not authorized. Redirecting to customer sign up...";
+      if (authError) authError.textContent = msg;
+      setTimeout(() => {
+        setCustomerAuthMode("signup");
+        const signupEmailEl = document.querySelector("#signup-email");
+        if (signupEmailEl && pendingIdentifier && pendingIdentifier.includes("@")) {
+          signupEmailEl.value = pendingIdentifier;
+        }
+        const signupErr = document.querySelector("#customer-signup-error");
+        if (signupErr) signupErr.textContent = "User is not authorized / registered. Please sign up to create your account.";
+      }, 900);
+      return;
+    }
     if (authError) authError.textContent = reason.message;
   }
 });
@@ -487,7 +505,6 @@ document.querySelector("#customer-signup-form")?.addEventListener("submit", asyn
   const age = Number(document.querySelector("#signup-age")?.value);
   const gender = document.querySelector("#signup-gender")?.value;
   const phone = document.querySelector("#signup-phone")?.value.trim() || null;
-  const mpin = document.querySelector("#signup-mpin")?.value.trim() || null;
   const termsAccepted = document.querySelector("#signup-terms")?.checked;
 
   if (!name || !email || !age || !gender || !termsAccepted) {
@@ -508,14 +525,8 @@ document.querySelector("#customer-signup-form")?.addEventListener("submit", asyn
     if (signupError) signupError.textContent = msg;
     return;
   }
-  if (!mpin || !/^[0-9]{6}$/.test(mpin)) {
-    const msg = "Please enter a 6-digit MPIN for fast login.";
-    if (authError) authError.textContent = msg;
-    if (signupError) signupError.textContent = msg;
-    return;
-  }
 
-  pendingSignupProfile = { name, email, age, gender, phone, mpin, terms_accepted: true };
+  pendingSignupProfile = { name, email, age, gender, phone, terms_accepted: true };
   pendingIdentifier = email;
 
   try {
@@ -532,6 +543,20 @@ document.querySelector("#resend-customer-otp")?.addEventListener("click", async 
   try {
     await requestOtp(pendingIdentifier);
   } catch (reason) {
+    if (reason.code === "NOT_REGISTERED" || /not registered/i.test(reason.message || "")) {
+      const msg = "User is not authorized. Redirecting to customer sign up...";
+      if (authError) authError.textContent = msg;
+      setTimeout(() => {
+        setCustomerAuthMode("signup");
+        const signupEmailEl = document.querySelector("#signup-email");
+        if (signupEmailEl && pendingIdentifier && pendingIdentifier.includes("@")) {
+          signupEmailEl.value = pendingIdentifier;
+        }
+        const signupErr = document.querySelector("#customer-signup-error");
+        if (signupErr) signupErr.textContent = "User is not authorized / registered. Please sign up to create your account.";
+      }, 900);
+      return;
+    }
     if (authError) authError.textContent = reason.message;
   }
 });
@@ -559,7 +584,11 @@ async function completeOtpVerification(profile = {}) {
     })
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(formatApiError(body.detail));
+  if (!response.ok) {
+    const err = new Error(formatApiError(body.detail));
+    if (response.status === 404) err.code = "NOT_REGISTERED";
+    throw err;
+  }
   if (body.access_token) {
     const wasSignup = Boolean(pendingSignupProfile);
     localStorage.setItem("groomnizeCustomerEmail", pendingIdentifier);
@@ -576,6 +605,11 @@ async function completeOtpVerification(profile = {}) {
     return;
   }
   customerMpinVerification = body.verification_token;
+  pendingSignupProfile = null;
+  const statusEl = document.querySelector("#customer-auth-status");
+  if (statusEl && body.requires_mpin_setup) {
+    statusEl.textContent = "Email verified! Now create and confirm your 6-digit MPIN.";
+  }
   showCustomerMpin(body.requires_mpin_setup ? "setup" : "verify", body.customer ? body.customer.name : null);
 }
 
@@ -591,7 +625,6 @@ document.querySelector("#otp-verify-form")?.addEventListener("submit", async (ev
         age: pendingSignupProfile.age,
         gender: pendingSignupProfile.gender,
         phone: pendingSignupProfile.phone,
-        mpin: pendingSignupProfile.mpin,
         terms_accepted: true
       });
     } else if (firstTimeCustomer) {
