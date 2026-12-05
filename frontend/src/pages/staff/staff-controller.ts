@@ -141,9 +141,11 @@ function formatApiError(detail) {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(path, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, ...(options.headers || {}) } });
+  const response = await fetch(path, { cache: "no-store", ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}`, ...(options.headers || {}) } });
   if (!response.ok) { const body = await response.json().catch(() => ({})); if (response.status === 401) logout(); throw new Error(formatApiError(body.detail)); }
-  return response.json();
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }
 function message(text) { success.textContent = text; setTimeout(() => success.textContent = "", 3000); }
 function escapeHtml(value) { const node = document.createElement("span"); node.textContent = value ?? ""; return node.innerHTML; }
@@ -895,7 +897,7 @@ function renderStaff(users) {
       <span>${escapeHtml(user.email)} · ${escapeHtml(user.role)}</span>
       <small>${statusPill}${user.must_change_password ? " · Password change required" : ""}</small>
       <div class="actions">
-        <button type="button" data-reset-staff="${user.id}" class="secondary">Reset password</button>
+        ${user.is_active ? `<button type="button" data-reset-staff="${user.id}" class="secondary">Reset password</button>` : ""}
         <button type="button" data-toggle-staff="${user.id}" data-active="${!user.is_active}" class="secondary">${user.is_active ? "Deactivate" : "Activate"}</button>
         ${user.role === "owner" ? "" : `<button type="button" data-delete-staff="${user.id}" class="ghost">Delete</button>`}
       </div>
@@ -1186,7 +1188,7 @@ function renderBarbers() {
     const statusPill = isActive
       ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#dcfce7;color:#166534;">Active</span>'
       : '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#fee2e2;color:#991b1b;">Inactive</span>';
-    const resetBtn = linkedStaff ? `<button type="button" data-barber-reset-pw="${linkedStaff.id}" class="secondary">Reset password</button>` : "";
+    const resetBtn = (linkedStaff && isActive) ? `<button type="button" data-barber-reset-pw="${linkedStaff.id}" class="secondary">Reset password</button>` : "";
     const toggleBtn = linkedStaff
       ? `<button type="button" data-barber-toggle-staff="${linkedStaff.id}" data-active="${!isActive}" class="secondary">${isActive ? "Deactivate" : "Activate"}</button>`
       : `<button type="button" data-barber-toggle="${barber.id}" data-name="${escapeHtml(barber.name)}" data-active="${!isActive}" class="secondary">${isActive ? "Deactivate" : "Activate"}</button>`;
