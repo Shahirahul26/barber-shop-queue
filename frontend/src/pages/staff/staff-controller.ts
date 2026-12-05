@@ -1199,7 +1199,6 @@ function renderBarbers() {
       <span>${counts?.waiting || 0} waiting · ${counts?.serving || 0} serving · ${counts?.completed_services || 0} completed</span>
       <div class="actions">
         <button type="button" data-view-barber="${barber.id}">Profile &amp; calendar</button>
-        <button type="button" data-barber="${barber.id}" class="secondary">Rename</button>
         ${resetBtn}
         ${toggleBtn}
         <button type="button" data-delete-barber="${barber.id}" data-linked-staff="${linkedStaff ? linkedStaff.id : ""}" class="ghost">Delete</button>
@@ -1207,7 +1206,6 @@ function renderBarbers() {
     </article>`;
   }).join("");
   list.querySelectorAll("[data-view-barber]").forEach((button) => button.addEventListener("click", () => openBarberProfile(Number(button.dataset.viewBarber))));
-  list.querySelectorAll("[data-barber]").forEach((button) => button.addEventListener("click", () => renameBarber(Number(button.dataset.barber))));
   list.querySelectorAll("[data-barber-reset-pw]").forEach((button) => button.addEventListener("click", () => resetStaffPassword(Number(button.dataset.barberResetPw))));
   list.querySelectorAll("[data-barber-toggle-staff]").forEach((button) => button.addEventListener("click", () => setStaffStatus(Number(button.dataset.barberToggleStaff), button.dataset.active === "true")));
   list.querySelectorAll("[data-barber-toggle]").forEach((button) => button.addEventListener("click", async () => {
@@ -1353,7 +1351,19 @@ async function openBarberProfile(barberId) {
   activeBarberProfileId = barberId;
   activeBarberProfile = await request(`/api/barbers/${barberId}/profile`);
   document.querySelector("#barber-profile-heading").textContent = `${activeBarberProfile.full_name} · ${activeBarberProfile.barber_number || ""}`;
-  document.querySelector("#barber-profile-summary").innerHTML = `<div class="profile-stat-grid"><span><b>★ ${activeBarberProfile.career_rating}</b>Career · ${activeBarberProfile.career_rating_count}</span><span><b>★ ${activeBarberProfile.shop_rating}</b>This shop · ${activeBarberProfile.shop_rating_count}</span><span><b>${activeBarberProfile.experience_years} years</b>Experience</span></div><p>${escapeHtml(activeBarberProfile.biography || "No biography added yet.")}</p><p>${(activeBarberProfile.specialities || []).map(escapeHtml).join(" · ")}</p>`;
+  document.querySelector("#barber-profile-summary").innerHTML = `<form id="barber-inline-rename-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:14px;"><label style="flex:1;min-width:180px;">Barber name<input id="barber-inline-rename-input" value="${escapeHtml(activeBarberProfile.full_name)}" minlength="2" required /></label><button type="submit" class="secondary">Rename barber</button></form><div class="profile-stat-grid"><span><b>★ ${activeBarberProfile.career_rating}</b>Career · ${activeBarberProfile.career_rating_count}</span><span><b>★ ${activeBarberProfile.shop_rating}</b>This shop · ${activeBarberProfile.shop_rating_count}</span><span><b>${activeBarberProfile.experience_years} years</b>Experience</span></div><p>${escapeHtml(activeBarberProfile.biography || "No biography added yet.")}</p><p>${(activeBarberProfile.specialities || []).map(escapeHtml).join(" · ")}</p>`;
+  document.querySelector("#barber-inline-rename-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault(); error.textContent = "";
+    const newName = document.querySelector("#barber-inline-rename-input")?.value.trim();
+    if (!newName || newName.length < 2) { error.textContent = "Barber name must be at least 2 characters."; return; }
+    const barberObj = (allShopBarbers || shop.barbers || []).find((b) => b.id === barberId);
+    try {
+      await request(`/api/barbers/${barberId}`, { method: "PATCH", body: JSON.stringify({ name: newName, is_active: barberObj ? Boolean(barberObj.is_active) : true }) });
+      message("Barber renamed");
+      await refreshAll();
+      await openBarberProfile(barberId);
+    } catch (reason) { error.textContent = reason.message; }
+  });
   const selected = new Set(activeBarberProfile.services);
   document.querySelector("#barber-profile-services").innerHTML = shop.services.map((service) => `<label><span>${escapeHtml(service.name)}</span><input type="checkbox" value="${service.id}" ${selected.has(service.id) ? "checked" : ""} /></label>`).join("");
   renderWeeklyAvailability(activeBarberProfile.weekly_availability);
