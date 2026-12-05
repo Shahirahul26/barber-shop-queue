@@ -857,6 +857,15 @@ function fillShopForm() {
   const preview = document.querySelector("#shop-photo-preview"); preview.classList.toggle("hidden", !shop.photo_url); if (shop.photo_url) preview.src = shop.photo_url;
 }
 
+function formatEstimatedTurnTime(entry) {
+  if (!entry || entry.status !== "waiting") return "";
+  const waitMins = Number(entry.estimated_wait_minutes || 0);
+  const baseMs = entry.calculated_at ? Date.parse(entry.calculated_at) : Date.now();
+  const turnDate = new Date((Number.isFinite(baseMs) ? baseMs : Date.now()) + waitMins * 60000);
+  const timeStr = turnDate.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return waitMins <= 0 ? `Now (${timeStr})` : `Turn ~${timeStr}`;
+}
+
 function renderQueue(entries) {
   const list = document.querySelector("#queue-list"); list.replaceChildren();
   if (!entries.length) { list.innerHTML = '<div class="panel empty">No customer is currently waiting.</div>'; return; }
@@ -868,7 +877,12 @@ function renderQueue(entries) {
     const serviceOptions = shop.services.map((service) => `<label><input type="checkbox" value="${service.id}" ${selectedServiceIds.has(service.id) ? "checked" : ""} ${staffRole === "barber" || entry.source === "appointment" ? "disabled" : ""} /><span>${escapeHtml(service.name)} <small>₹${service.price_rupees}</small></span></label>`).join("");
     const actions = entry.status === "waiting" ? `<button data-action="start">${staffRole === "barber" ? "Claim & start" : "Start"}</button>${staffRole === "barber" ? "" : '<button data-action="skip" class="secondary">Skip</button>'}` : entry.status === "serving" ? '<button data-action="complete">Mark done</button>' : '<button data-action="restore" class="secondary">Restore to queue</button>';
     const fitsGapBadge = (entry.status === "waiting" && entry.source !== "appointment" && Number(entry.estimated_wait_minutes) === 0) ? '<span class="gap-fit-badge" title="Service fits in open gap before next appointment">⚡ Fits open chair gap</span>' : "";
-    const position = entry.status === "serving" ? "In chair" : entry.availability_message || `${entry.people_ahead} ${entry.ahead_label || "people ahead"} · ~${entry.estimated_wait_minutes} min`;
+    const turnTime = formatEstimatedTurnTime(entry);
+    const position = entry.status === "serving"
+      ? "In chair"
+      : entry.availability_message
+        ? `${entry.availability_message}${turnTime ? ` · ${turnTime}` : ""}`
+        : `${entry.people_ahead} ${entry.ahead_label || "people ahead"} · ~${entry.estimated_wait_minutes} min${turnTime ? ` · ${turnTime}` : ""}`;
     card.innerHTML = `<div class="token">${entry.token}</div><div class="customer"><strong>${escapeHtml(entry.customer_name)}</strong><span>${escapeHtml(entry.service_name)} · ${entry.source === "appointment" ? "PRIORITY APPOINTMENT" : entry.source.replace("_", " ")}${fitsGapBadge}</span>${entry.email ? `<small>${escapeHtml(entry.email)}</small>` : ""}<div class="queue-assignment-controls"><div class="queue-assignment-control"><span class="control-caption">Choose services</span><details class="queue-service-picker"><summary>Select services</summary><div class="queue-service-checks">${serviceOptions}</div></details></div><div class="queue-assignment-control"><span class="control-caption">Assign barber</span><select class="barber-select" ${staffRole === "barber" ? "disabled" : ""}><option value="">Assign barber</option>${options}</select></div></div><p class="queue-card-error error" aria-live="polite"></p></div><div class="position">${position}</div><div class="actions">${actions}${staffRole === "barber" ? "" : '<button data-action="cancel" class="ghost">Cancel</button>'}</div>`;
     card.querySelectorAll("button").forEach((button) => button.addEventListener("click", () => queueAction(entry.id, button.dataset.action, card.querySelector(".barber-select").value, [...card.querySelectorAll(".queue-service-checks input:checked")].map((input) => Number(input.value)), card))); list.append(card);
   });
@@ -1069,7 +1083,9 @@ document.querySelector("#staff-queue-form").addEventListener("submit", async (ev
     resetDashboardTabs();
     const queueEntries = await request(`/api/shops/${shopId}/queue`);
     renderQueue(queueEntries); document.querySelector("#queue-nav-count").textContent = queueEntries.filter((entry) => ["waiting", "serving"].includes(entry.status)).length;
-    message(`Token ${created.token} generated for ${created.customer_name} (${totalDur} min)`);
+    const turnTime = formatEstimatedTurnTime(created);
+    const waitText = created.estimated_wait_minutes ? `~${created.estimated_wait_minutes} min (${turnTime})` : turnTime;
+    message(`Token ${created.token} generated for ${created.customer_name} (${totalDur} min)${waitText ? ` · Expected: ${waitText}` : ""}`);
     await refreshAll();
   } catch (reason) { result.classList.add("error"); result.textContent = reason.message; error.textContent = reason.message; }
   finally { submit.disabled = Boolean(shop?.queue_paused); submit.innerHTML = 'Generate token & add to live queue <span>→</span>'; }
