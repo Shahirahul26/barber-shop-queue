@@ -854,7 +854,13 @@ function fillShopForm() {
   const lngEl = document.querySelector("#shop-profile-longitude");
   if (lngEl) lngEl.value = (shop.longitude !== null && shop.longitude !== undefined) ? shop.longitude : "";
   document.querySelector("#opens-at").value = shop.opens_at; document.querySelector("#closes-at").value = shop.closes_at; document.querySelector("#shop-timezone").value = shop.timezone;
-  const preview = document.querySelector("#shop-photo-preview"); preview.classList.toggle("hidden", !shop.photo_url); if (shop.photo_url) preview.src = shop.photo_url;
+  const preview = document.querySelector("#shop-photo-preview");
+  preview.classList.toggle("hidden", !shop.photo_url);
+  if (shop.photo_url) preview.src = shop.photo_url;
+  const photoSubmit = document.querySelector("#shop-photo-submit");
+  if (photoSubmit) photoSubmit.textContent = shop.photo_url ? "Change shop photo" : "Upload shop photo";
+  const removePhotoBtn = document.querySelector("#remove-shop-photo");
+  if (removePhotoBtn) removePhotoBtn.classList.toggle("hidden", !shop.photo_url);
 }
 
 function formatEstimatedTurnTime(entry) {
@@ -1119,8 +1125,25 @@ document.querySelector("#shop-form").addEventListener("submit", async (event) =>
 document.querySelector("#shop-photo-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = ""; const file = document.querySelector("#shop-photo").files[0]; if (!file) return;
   const form = new FormData(); form.append("photo", file);
-  try { const response = await fetch(`/api/shops/${shopId}/photo`, { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: form }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); event.target.reset(); message("Shop photo uploaded"); await refreshAll(); }
+  try { const response = await fetch(`/api/shops/${shopId}/photo`, { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: form }); const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail)); event.target.reset(); message("Shop photo updated"); await refreshAll(); }
   catch (reason) { error.textContent = reason.message; }
+});
+document.querySelector("#shop-photo")?.addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  const preview = document.querySelector("#shop-photo-preview");
+  if (file && preview) {
+    preview.src = URL.createObjectURL(file);
+    preview.classList.remove("hidden");
+  }
+});
+document.querySelector("#remove-shop-photo")?.addEventListener("click", async () => {
+  if (!confirm("Remove the current shop photo?")) return;
+  error.textContent = "";
+  try {
+    await request(`/api/shops/${shopId}/photo`, { method: "DELETE" });
+    message("Shop photo removed");
+    await refreshAll();
+  } catch (reason) { error.textContent = reason.message; }
 });
 document.querySelector("#service-template").addEventListener("change", (event) => { const option = event.target.selectedOptions[0]; if (!option.dataset.name) return; document.querySelector("#service-name").value = option.dataset.name; document.querySelector("#service-duration").value = option.dataset.duration; document.querySelector("#service-price").value = option.dataset.price; });
 document.querySelector("#service-form").addEventListener("submit", async (event) => {

@@ -24,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -439,11 +440,15 @@ def load_entry(db: Session, entry_id: int) -> QueueEntry:
 
 
 def require_shop(staff: StaffUser, shop_id: int) -> None:
+    if staff.is_platform_admin:
+        return
     if staff.shop_id != shop_id:
         raise HTTPException(status_code=403, detail="You cannot manage this shop")
 
 
 def require_owner(staff: StaffUser) -> None:
+    if staff.is_platform_admin:
+        return
     if staff.role not in ("owner", "manager"):
         raise HTTPException(status_code=403, detail="Owner or manager access required")
 
@@ -1284,6 +1289,22 @@ def get_shop_photo(shop_id: int, db: Session = Depends(get_db)):
     )
 
 
+@app.delete("/api/shops/{shop_id}/photo", response_model=ShopOut)
+def delete_shop_photo(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    shop = db.get(Shop, shop_id)
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    asset = db.scalar(select(MediaAsset).where(MediaAsset.asset_key == f"shop_photo:{shop_id}"))
+    if asset:
+        db.delete(asset)
+    shop.photo_url = None
+    audit(db, "shop.photo_removed", staff, shop_id)
+    db.commit()
+    return get_shop(shop_id, db)
+
+
 @app.post("/api/shops/{shop_id}/services", response_model=ServiceOut, status_code=201)
 async def add_service(shop_id: int, payload: ServiceCreate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_shop(staff, shop_id)
@@ -2076,6 +2097,93 @@ def admin_toggle_appointments(shop_id: int, payload: ShopAppointmentsFeatureUpda
     audit(db, "shop.appointments_feature_changed", staff, shop.id, f"appointments_enabled={payload.appointments_enabled}")
     db.commit()
     return get_shop(shop.id, db)
+
+
+class AdminCustomerUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    phone: str | None = Field(default=None, max_length=20)
+    age: int | None = Field(default=None, ge=5, le=110)
+    gender: str | None = Field(default=None, max_length=30)
+    is_active: bool | None = None
+
+
+@app.get("/api/admin/customers")
+def admin_list_customers(staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_platform_admin(staff)
+    customers = list(db.scalars(select(CustomerUser).order_by(CustomerUser.id.desc())).all())
+    result = []
+    for c in customers:
+        q_count = db.scalar(select(func.count(QueueEntry.id)).where(QueueEntry.customer_id == c.id)) or 0
+        a_count = db.scalar(select(func.count(Appointment.id)).where(Appointment.customer_id == c.id)) or 0
+        result.append({
+            "id": c.id,
+            "name": c.name,
+            "email": c.email,
+            "phone": c.phone,
+            "age": c.age,
+            "gender": c.gender,
+            "is_active": c.is_active,
+            "is_verified": c.is_verified,
+            "queue_count": q_count,
+            "appointment_count": a_count,
+            "created_at": c.created_at,
+        })
+    return result
+
+
+@app.patch("/api/admin/customers/{customer_id}")
+def admin_update_customer(customer_id: int, payload: AdminCustomerUpdate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_platform_admin(staff)
+    customer = db.get(CustomerUser, customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    if payload.name is not None:
+        customer.name = payload.name.strip()
+    if payload.phone is not None:
+        clean_phone = normalize_phone(payload.phone)
+        if clean_phone:
+            existing_phone = db.scalar(select(CustomerUser.id).where(CustomerUser.phone == clean_phone, CustomerUser.id != customer.id))
+            if existing_phone:
+                raise HTTPException(status_code=409, detail="This phone number is already used by another customer")
+        customer.phone = clean_phone
+    if payload.age is not None:
+        customer.age = payload.age
+    if payload.gender is not None:
+        customer.gender = payload.gender.strip()
+    if payload.is_active is not None:
+        customer.is_active = payload.is_active
+    audit(db, "admin.customer_updated", staff, None, f"customer_id={customer.id}")
+    db.commit()
+    db.refresh(customer)
+    return {
+        "id": customer.id,
+        "name": customer.name,
+        "email": customer.email,
+        "phone": customer.phone,
+        "age": customer.age,
+        "gender": customer.gender,
+        "is_active": customer.is_active,
+        "is_verified": customer.is_verified,
+    }
+
+
+@app.delete("/api/admin/customers/{customer_id}")
+def admin_delete_customer(customer_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_platform_admin(staff)
+    customer = db.get(CustomerUser, customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    for q in db.scalars(select(QueueEntry).where(QueueEntry.customer_id == customer.id)).all():
+        q.customer_id = None
+    for a in db.scalars(select(Appointment).where(Appointment.customer_id == customer.id)).all():
+        a.customer_id = None
+    for dev in db.scalars(select(TrustedDeviceSession).where(TrustedDeviceSession.customer_user_id == customer.id)).all():
+        db.delete(dev)
+    c_email = customer.email
+    db.delete(customer)
+    audit(db, "admin.customer_deleted", staff, None, f"customer_id={customer_id};email={c_email}")
+    db.commit()
+    return {"message": "Customer account deleted"}
 
 
 @app.get("/api/marketplace/nearby", response_model=list[ShopOut])

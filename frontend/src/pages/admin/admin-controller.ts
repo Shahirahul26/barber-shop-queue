@@ -38,7 +38,7 @@ async function showAdmin() {
   document.querySelector("#banner-admin-eyebrow").value = banner.eyebrow; document.querySelector("#banner-admin-title").value = banner.title; document.querySelector("#banner-admin-message").value = banner.message;
   document.querySelector("#software-name").value = banner.software_name;
   const imagePreview = document.querySelector("#admin-login-image-preview"); imagePreview.classList.toggle("hidden", !banner.login_image_url); if (banner.login_image_url) imagePreview.src = banner.login_image_url;
-  await loadAdminShops();
+  await Promise.all([loadAdminShops(), loadAdminCustomers()]);
 }
 
 document.querySelector("#banner-form").addEventListener("submit", async (event) => {
@@ -68,11 +68,17 @@ function renderShopCardHtml(shop, staffListPrefix = "admin-staff") {
     : isPending
     ? `<button data-id="${shop.id}" data-status="approved" class="primary" style="background:#0f3d32;color:white;font-weight:700;">Approve Shop ✓</button><button data-id="${shop.id}" data-status="suspended" class="ghost">Reject</button>`
     : `<button data-id="${shop.id}" data-status="approved" class="primary" style="background:#0f3d32;color:white;font-weight:700;">Approve Shop ✓</button>`;
-  return `<article class="panel admin-shop-card"><div><span class="eyebrow" style="${badgeStyle}padding:3px 9px;border-radius:999px;font-weight:800;font-size:0.72rem;">${badgeText}</span><h3>${safe(shop.name)}</h3><p>${safe(shop.address)}</p><small>Category: <strong>${safe(shop.gender_type || "unisex").toUpperCase()}</strong> · Customer QR route: /customer?shop=${shop.id}</small><div class="shop-admin-features" style="margin-top:10px;display:flex;align-items:center;gap:10px;"><strong style="font-size:0.85rem;">Book Appointment:</strong><button type="button" data-appointment-toggle="${shop.id}" data-enabled="${shop.appointments_enabled ? "true" : "false"}" class="${shop.appointments_enabled ? "secondary" : "ghost"}" style="padding:4px 10px;font-size:0.82rem;">${shop.appointments_enabled ? "✓ Enabled" : "✕ Disabled"}</button></div></div><img src="/api/shops/${shop.id}/qr" alt="QR for ${safe(shop.name)}" /><div class="actions"><a class="button-link" href="/customer?shop=${shop.id}" target="_blank">Open</a>${actionBtn}</div><div id="${staffListPrefix}-${shop.id}" class="admin-staff-list"><small>Loading staff…</small></div></article>`;
+  return `<article class="panel admin-shop-card"><div><span class="eyebrow" style="${badgeStyle}padding:3px 9px;border-radius:999px;font-weight:800;font-size:0.72rem;">${badgeText}</span><h3>${safe(shop.name)}</h3><p>${safe(shop.address)}</p><small>Category: <strong>${safe(shop.gender_type || "unisex").toUpperCase()}</strong> · Customer QR route: /customer?shop=${shop.id}</small><div class="shop-admin-features" style="margin-top:10px;display:flex;align-items:center;gap:10px;"><strong style="font-size:0.85rem;">Book Appointment:</strong><button type="button" data-appointment-toggle="${shop.id}" data-enabled="${shop.appointments_enabled ? "true" : "false"}" class="${shop.appointments_enabled ? "secondary" : "ghost"}" style="padding:4px 10px;font-size:0.82rem;">${shop.appointments_enabled ? "✓ Enabled" : "✕ Disabled"}</button></div></div><img src="/api/shops/${shop.id}/qr" alt="QR for ${safe(shop.name)}" /><div class="actions"><button type="button" data-manage-shop="${shop.id}" style="background:#0f3d32;color:white;">⚙️ Manage Shop</button><a class="button-link" href="/customer?shop=${shop.id}" target="_blank">Open</a>${actionBtn}</div><div id="${staffListPrefix}-${shop.id}" class="admin-staff-list"><small>Loading staff…</small></div></article>`;
 }
+
+let allAdminShops = [];
+let activeManagedShopId = null;
+let activeMgrTab = "details";
+let allAdminCustomers = [];
 
 async function loadAdminShops() {
   const shops = await adminRequest("/api/admin/shops");
+  allAdminShops = shops;
   shops.sort((a, b) => {
     const rank = (s) => (s.approval_status === "pending" ? 0 : s.approval_status === "approved" ? 1 : 2);
     return rank(a) - rank(b) || b.id - a.id;
@@ -88,6 +94,7 @@ async function loadAdminShops() {
   }
   document.querySelector("#admin-shop-list").innerHTML = shops.map((shop) => renderShopCardHtml(shop, "admin-staff")).join("");
   document.querySelectorAll("[data-status]").forEach((button) => button.addEventListener("click", async () => { await adminRequest(`/api/admin/shops/${button.dataset.id}/approval`, { method: "PATCH", body: JSON.stringify({ approval_status: button.dataset.status }) }); await loadAdminShops(); }));
+  document.querySelectorAll("[data-manage-shop]").forEach((button) => button.addEventListener("click", () => openAdminShopManager(Number(button.dataset.manageShop))));
   document.querySelectorAll("[data-appointment-toggle]").forEach((button) => button.addEventListener("click", async () => {
     const nextState = button.dataset.enabled !== "true";
     await adminRequest(`/api/admin/shops/${button.dataset.appointmentToggle}/appointments-feature`, {
@@ -423,5 +430,419 @@ if (smtpTestBtn) {
 }
 
 if (adminToken) showAdmin().catch((reason) => error.textContent = reason.message);
+
+document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.adminTab;
+    document.querySelectorAll("[data-admin-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+    document.querySelector("#admin-tab-shops")?.classList.toggle("hidden", tab !== "shops");
+    document.querySelector("#admin-tab-customers")?.classList.toggle("hidden", tab !== "customers");
+    document.querySelector("#admin-tab-settings")?.classList.toggle("hidden", tab !== "settings");
+    if (tab === "customers") loadAdminCustomers().catch((r) => error.textContent = r.message);
+  });
+});
+
+document.querySelector("#admin-mgr-close")?.addEventListener("click", () => {
+  activeManagedShopId = null;
+  document.querySelector("#admin-shop-manager")?.classList.add("hidden");
+});
+
+document.querySelectorAll("#admin-mgr-tabs [data-mgr-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeMgrTab = btn.dataset.mgrTab;
+    document.querySelectorAll("#admin-mgr-tabs [data-mgr-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+    renderManagedShopTab().catch((r) => error.textContent = r.message);
+  });
+});
+
+async function openAdminShopManager(shopId) {
+  activeManagedShopId = shopId;
+  const panel = document.querySelector("#admin-shop-manager");
+  panel?.classList.remove("hidden");
+  await renderManagedShopTab();
+  panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function renderManagedShopTab() {
+  if (!activeManagedShopId) return;
+  const body = document.querySelector("#admin-mgr-body");
+  if (!body) return;
+  const shop = await adminRequest(`/api/shops/${activeManagedShopId}`);
+  const titleEl = document.querySelector("#admin-mgr-shop-title");
+  if (titleEl) titleEl.textContent = `Manage: ${shop.name} (#${shop.id})`;
+
+  if (activeMgrTab === "details") {
+    body.innerHTML = `
+      <form id="mgr-shop-details-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label>Shop name<input id="mgr-name" value="${safe(shop.name)}" required /></label>
+        <label>Category<select id="mgr-gender">
+          <option value="unisex" ${shop.gender_type === "unisex" ? "selected" : ""}>✨ Unisex Salon</option>
+          <option value="men" ${shop.gender_type === "men" ? "selected" : ""}>🧔 Men's Salon</option>
+          <option value="women" ${shop.gender_type === "women" ? "selected" : ""}>💇‍♀️ Ladies Parlour</option>
+        </select></label>
+        <label>Address<input id="mgr-address" value="${safe(shop.address)}" required /></label>
+        <label>Phone<input id="mgr-phone" value="${safe(shop.phone || "")}" /></label>
+        <label>GST number<input id="mgr-gst" maxlength="15" value="${safe(shop.gst_number || "")}" /></label>
+        <label>Timezone<input id="mgr-tz" value="${safe(shop.timezone || "Asia/Kolkata")}" required /></label>
+        <label>Opens at<input id="mgr-opens" type="time" value="${safe(shop.opens_at)}" required /></label>
+        <label>Closes at<input id="mgr-closes" type="time" value="${safe(shop.closes_at)}" required /></label>
+        <div class="sm:col-span-2 actions">
+          <button type="submit">Save shop details</button>
+          <button type="button" id="mgr-queue-pause" class="secondary">${shop.queue_paused ? "Resume Live Queue" : "Pause Live Queue"}</button>
+        </div>
+      </form>
+      <form id="mgr-photo-form" style="margin-top:16px;padding-top:14px;border-top:1px solid #e5e7eb;">
+        <h3>Shop Photo</h3>
+        ${shop.photo_url ? `<img src="${safe(shop.photo_url)}" class="shop-photo-preview" alt="Shop photo" style="max-height:160px;margin:8px 0;" />` : '<p class="muted">No shop photo uploaded yet.</p>'}
+        <label>Upload or change photo<input id="mgr-photo-input" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+        <div class="actions">
+          <button type="submit">${shop.photo_url ? "Change shop photo" : "Upload shop photo"}</button>
+          ${shop.photo_url ? '<button type="button" id="mgr-photo-remove" class="ghost">Remove photo</button>' : ""}
+        </div>
+      </form>`;
+    document.querySelector("#mgr-shop-details-form").addEventListener("submit", async (e) => {
+      e.preventDefault(); error.textContent = ""; success.textContent = "";
+      try {
+        await adminRequest(`/api/shops/${shop.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: value("#mgr-name").trim(),
+            gender_type: value("#mgr-gender"),
+            address: value("#mgr-address").trim(),
+            phone: value("#mgr-phone").trim() || null,
+            gst_number: value("#mgr-gst").trim().toUpperCase() || null,
+            timezone: value("#mgr-tz").trim(),
+            opens_at: value("#mgr-opens"),
+            closes_at: value("#mgr-closes"),
+            latitude: shop.latitude,
+            longitude: shop.longitude,
+          }),
+        });
+        success.textContent = "Shop details updated.";
+        await Promise.all([loadAdminShops(), renderManagedShopTab()]);
+      } catch (r) { error.textContent = r.message; }
+    });
+    document.querySelector("#mgr-queue-pause").addEventListener("click", async () => {
+      try {
+        await adminRequest(`/api/shops/${shop.id}/pause`, { method: "PATCH", body: JSON.stringify({ queue_paused: !shop.queue_paused }) });
+        success.textContent = shop.queue_paused ? "Queue resumed." : "Queue paused.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    });
+    document.querySelector("#mgr-photo-form").addEventListener("submit", async (e) => {
+      e.preventDefault(); error.textContent = "";
+      const file = document.querySelector("#mgr-photo-input").files[0];
+      if (!file) return;
+      const fd = new FormData(); fd.append("photo", file);
+      try {
+        const resp = await fetch(`/api/shops/${shop.id}/photo`, { method: "POST", headers: { Authorization: `Bearer ${adminToken}` }, body: fd });
+        const b = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(formatApiError(b.detail));
+        success.textContent = "Shop photo updated.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    });
+    document.querySelector("#mgr-photo-remove")?.addEventListener("click", async () => {
+      if (!confirm("Remove this shop's photo?")) return;
+      try {
+        await adminRequest(`/api/shops/${shop.id}/photo`, { method: "DELETE" });
+        success.textContent = "Shop photo removed.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    });
+  } else if (activeMgrTab === "services") {
+    body.innerHTML = `
+      <form id="mgr-add-svc-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2" style="margin-bottom:14px;">
+        <input id="mgr-svc-name" placeholder="Service name" required />
+        <input id="mgr-svc-dur" type="number" min="5" placeholder="Duration (min)" required />
+        <input id="mgr-svc-price" type="number" min="0" placeholder="Price (₹)" required />
+        <button type="submit">Add Service</button>
+      </form>
+      <div class="management-grid">
+        ${(shop.services || []).map((s) => `
+          <article class="mini-card">
+            <strong>${safe(s.name)}</strong>
+            <span>${s.duration_minutes} min · ₹${s.price_rupees}</span>
+            <div class="actions">
+              <button type="button" data-mgr-edit-svc="${s.id}" data-name="${safe(s.name)}" data-dur="${s.duration_minutes}" data-price="${s.price_rupees}" class="secondary">Edit Price/Time</button>
+              <button type="button" data-mgr-del-svc="${s.id}" class="ghost">Delete</button>
+            </div>
+          </article>`).join("") || '<p class="muted">No services yet.</p>'}
+      </div>`;
+    document.querySelector("#mgr-add-svc-form").addEventListener("submit", async (e) => {
+      e.preventDefault(); error.textContent = "";
+      try {
+        await adminRequest(`/api/shops/${shop.id}/services`, {
+          method: "POST",
+          body: JSON.stringify({ name: value("#mgr-svc-name").trim(), duration_minutes: Number(value("#mgr-svc-dur")), price_rupees: Number(value("#mgr-svc-price")) }),
+        });
+        success.textContent = "Service added.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    });
+    body.querySelectorAll("[data-mgr-edit-svc]").forEach((btn) => btn.addEventListener("click", async () => {
+      const name = prompt("Service name:", btn.dataset.name); if (name === null) return;
+      const dur = prompt("Duration (minutes):", btn.dataset.dur); if (dur === null) return;
+      const price = prompt("Price (₹):", btn.dataset.price); if (price === null) return;
+      try {
+        await adminRequest(`/api/services/${btn.dataset.mgrEditSvc}`, {
+          method: "PATCH",
+          body: JSON.stringify({ name: name.trim(), duration_minutes: Number(dur), price_rupees: Number(price) }),
+        });
+        success.textContent = "Service updated.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+    body.querySelectorAll("[data-mgr-del-svc]").forEach((btn) => btn.addEventListener("click", async () => {
+      if (!confirm("Delete this service?")) return;
+      try {
+        await adminRequest(`/api/services/${btn.dataset.mgrDelSvc}`, { method: "DELETE" });
+        success.textContent = "Service deleted.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+  } else if (activeMgrTab === "barbers") {
+    const barbers = await adminRequest(`/api/shops/${shop.id}/barbers`);
+    body.innerHTML = `
+      <form id="mgr-add-barber-form" class="flex gap-2" style="margin-bottom:14px;">
+        <input id="mgr-barber-name" placeholder="New barber name" minlength="2" required />
+        <button type="submit">Add Barber</button>
+      </form>
+      <div class="management-grid">
+        ${barbers.map((b) => `
+          <article class="mini-card">
+            <strong>${safe(b.name)} (${b.is_active ? "Active" : "Inactive"})</strong>
+            <span>${safe(b.barber_number || "")} · ★ ${b.shop_rating || 0}</span>
+            <div class="actions">
+              <button type="button" data-mgr-rename-barber="${b.id}" data-name="${safe(b.name)}" data-active="${b.is_active}" class="secondary">Rename</button>
+              <button type="button" data-mgr-toggle-barber="${b.id}" data-name="${safe(b.name)}" data-active="${!b.is_active}" class="secondary">${b.is_active ? "Deactivate" : "Activate"}</button>
+              <button type="button" data-mgr-del-barber="${b.id}" class="ghost">Delete</button>
+            </div>
+          </article>`).join("") || '<p class="muted">No barbers yet.</p>'}
+      </div>`;
+    document.querySelector("#mgr-add-barber-form").addEventListener("submit", async (e) => {
+      e.preventDefault(); error.textContent = "";
+      try {
+        await adminRequest(`/api/shops/${shop.id}/barbers`, { method: "POST", body: JSON.stringify({ name: value("#mgr-barber-name").trim() }) });
+        success.textContent = "Barber added.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    });
+    body.querySelectorAll("[data-mgr-rename-barber]").forEach((btn) => btn.addEventListener("click", async () => {
+      const next = prompt("Barber name:", btn.dataset.name); if (!next) return;
+      try {
+        await adminRequest(`/api/barbers/${btn.dataset.mgrRenameBarber}`, { method: "PATCH", body: JSON.stringify({ name: next.trim(), is_active: btn.dataset.active === "true" }) });
+        success.textContent = "Barber renamed.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+    body.querySelectorAll("[data-mgr-toggle-barber]").forEach((btn) => btn.addEventListener("click", async () => {
+      try {
+        await adminRequest(`/api/barbers/${btn.dataset.mgrToggleBarber}`, { method: "PATCH", body: JSON.stringify({ name: btn.dataset.name, is_active: btn.dataset.active === "true" }) });
+        success.textContent = "Barber status updated.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+    body.querySelectorAll("[data-mgr-del-barber]").forEach((btn) => btn.addEventListener("click", async () => {
+      if (!confirm("Permanently delete this barber?")) return;
+      try {
+        const resp = await fetch(`/api/barbers/${btn.dataset.mgrDelBarber}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+        if (!resp.ok) { const b = await resp.json().catch(() => ({})); throw new Error(formatApiError(b.detail)); }
+        success.textContent = "Barber deleted.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+  } else if (activeMgrTab === "staff") {
+    const users = await adminRequest(`/api/shops/${shop.id}/staff`);
+    body.innerHTML = `
+      <form id="mgr-add-staff-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2" style="margin-bottom:14px;">
+        <input id="mgr-st-name" placeholder="Full name" required />
+        <input id="mgr-st-email" type="email" placeholder="Email" required />
+        <input id="mgr-st-pw" type="password" minlength="8" placeholder="Temp password" required />
+        <select id="mgr-st-role"><option value="manager">Manager</option><option value="receptionist">Receptionist</option><option value="staff">Staff</option><option value="owner">Owner</option></select>
+        <button type="submit">Add Staff</button>
+      </form>
+      <div class="management-grid">
+        ${users.map((u) => `
+          <article class="mini-card">
+            <strong>${safe(u.name)} (${safe(u.role)})</strong>
+            <span>${safe(u.email)} · ${u.is_active ? "Active" : "Inactive"}</span>
+            <div class="actions">
+              <button type="button" data-mgr-st-reset="${u.id}" class="secondary">Reset Password</button>
+              <button type="button" data-mgr-st-toggle="${u.id}" data-active="${!u.is_active}" class="secondary">${u.is_active ? "Deactivate" : "Activate"}</button>
+              ${u.role !== "owner" ? `<button type="button" data-mgr-st-del="${u.id}" class="ghost">Delete</button>` : ""}
+            </div>
+          </article>`).join("") || '<p class="muted">No staff accounts.</p>'}
+      </div>`;
+    document.querySelector("#mgr-add-staff-form").addEventListener("submit", async (e) => {
+      e.preventDefault(); error.textContent = "";
+      try {
+        await adminRequest(`/api/shops/${shop.id}/staff`, {
+          method: "POST",
+          body: JSON.stringify({ name: value("#mgr-st-name").trim(), email: value("#mgr-st-email").trim().toLowerCase(), password: value("#mgr-st-pw"), role: value("#mgr-st-role") }),
+        });
+        success.textContent = "Staff account created.";
+        await Promise.all([loadAdminShops(), renderManagedShopTab()]);
+      } catch (r) { error.textContent = r.message; }
+    });
+    body.querySelectorAll("[data-mgr-st-reset]").forEach((btn) => btn.addEventListener("click", async () => { await adminResetPassword(Number(btn.dataset.mgrStReset)); await renderManagedShopTab(); }));
+    body.querySelectorAll("[data-mgr-st-toggle]").forEach((btn) => btn.addEventListener("click", async () => { await adminSetStatus(Number(btn.dataset.mgrStToggle), btn.dataset.active === "true"); await renderManagedShopTab(); }));
+    body.querySelectorAll("[data-mgr-st-del]").forEach((btn) => btn.addEventListener("click", async () => {
+      if (!confirm("Delete this staff account?")) return;
+      try {
+        await adminRequest(`/api/staff/${btn.dataset.mgrStDel}`, { method: "DELETE" });
+        success.textContent = "Staff deleted.";
+        await Promise.all([loadAdminShops(), renderManagedShopTab()]);
+      } catch (r) { error.textContent = r.message; }
+    }));
+  } else if (activeMgrTab === "offers") {
+    const offers = await adminRequest(`/api/staff/shops/${shop.id}/offers`);
+    body.innerHTML = `
+      <form id="mgr-add-offer-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2" style="margin-bottom:14px;">
+        <input id="mgr-of-title" placeholder="Offer title" required />
+        <input id="mgr-of-code" placeholder="PROMO CODE" required />
+        <select id="mgr-of-type"><option value="percent">% Off</option><option value="flat">₹ Flat Off</option></select>
+        <input id="mgr-of-val" type="number" min="1" placeholder="Discount value" required />
+        <button type="submit">Create Offer</button>
+      </form>
+      <div class="management-grid">
+        ${offers.map((o) => `
+          <article class="mini-card">
+            <strong>${safe(o.title)} (${safe(o.promo_code)})</strong>
+            <span>${o.discount_type === "percent" ? `${o.discount_value}% off` : `₹${o.discount_value} off`} · Used ${o.redemption_count}x</span>
+            <div class="actions"><button type="button" data-mgr-del-offer="${o.id}" class="ghost">Delete</button></div>
+          </article>`).join("") || '<p class="muted">No offers yet.</p>'}
+      </div>`;
+    document.querySelector("#mgr-add-offer-form").addEventListener("submit", async (e) => {
+      e.preventDefault(); error.textContent = "";
+      const validUntil = new Date(Date.now() + 30 * 86400000).toISOString();
+      try {
+        await adminRequest(`/api/staff/shops/${shop.id}/offers`, {
+          method: "POST",
+          body: JSON.stringify({
+            title: value("#mgr-of-title").trim(),
+            promo_code: value("#mgr-of-code").trim().toUpperCase(),
+            discount_type: value("#mgr-of-type"),
+            discount_value: Number(value("#mgr-of-val")),
+            valid_until: validUntil,
+          }),
+        });
+        success.textContent = "Offer created.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    });
+    body.querySelectorAll("[data-mgr-del-offer]").forEach((btn) => btn.addEventListener("click", async () => {
+      try {
+        const resp = await fetch(`/api/staff/shops/${shop.id}/offers/${btn.dataset.mgrDelOffer}`, { method: "DELETE", headers: { Authorization: `Bearer ${adminToken}` } });
+        if (!resp.ok) { const b = await resp.json().catch(() => ({})); throw new Error(formatApiError(b.detail)); }
+        success.textContent = "Offer deleted.";
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+  } else if (activeMgrTab === "activity") {
+    const [queue, appts] = await Promise.all([
+      adminRequest(`/api/shops/${shop.id}/queue`),
+      adminRequest(`/api/shops/${shop.id}/appointments`),
+    ]);
+    body.innerHTML = `
+      <h3>Live Queue (${queue.length})</h3>
+      <div class="management-grid" style="margin-bottom:16px;">
+        ${queue.map((q) => `
+          <article class="mini-card">
+            <strong>${safe(q.token)} · ${safe(q.customer_name)}</strong>
+            <span>${safe(q.service_name)} · ${safe(q.status)}</span>
+            <div class="actions">
+              ${q.status === "waiting" ? `<button type="button" data-mgr-q="${q.id}" data-act="start" class="secondary">Start</button>` : ""}
+              ${q.status === "serving" ? `<button type="button" data-mgr-q="${q.id}" data-act="complete" class="secondary">Complete</button>` : ""}
+              <button type="button" data-mgr-q="${q.id}" data-act="cancel" class="ghost">Cancel</button>
+            </div>
+          </article>`).join("") || '<p class="muted">Queue is empty.</p>'}
+      </div>
+      <h3>Appointments (${appts.length})</h3>
+      <div class="management-grid">
+        ${appts.map((a) => `
+          <article class="mini-card">
+            <strong>${safe(a.booking_code || "")} · ${safe(a.customer_name)}</strong>
+            <span>${safe(a.service_name)} · ${new Date(a.scheduled_at).toLocaleString()} · ${safe(a.status)}</span>
+            <div class="actions">
+              <button type="button" data-mgr-a="${a.id}" data-st="completed" class="secondary">Mark Done</button>
+              <button type="button" data-mgr-a="${a.id}" data-st="cancelled" class="ghost">Cancel</button>
+            </div>
+          </article>`).join("") || '<p class="muted">No active appointments.</p>'}
+      </div>`;
+    body.querySelectorAll("[data-mgr-q]").forEach((btn) => btn.addEventListener("click", async () => {
+      try {
+        await adminRequest(`/api/queue/${btn.dataset.mgrQ}`, { method: "PATCH", body: JSON.stringify({ action: btn.dataset.act }) });
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+    body.querySelectorAll("[data-mgr-a]").forEach((btn) => btn.addEventListener("click", async () => {
+      try {
+        await adminRequest(`/api/appointments/${btn.dataset.mgrA}`, { method: "PATCH", body: JSON.stringify({ status: btn.dataset.st }) });
+        await renderManagedShopTab();
+      } catch (r) { error.textContent = r.message; }
+    }));
+  }
+}
+
+async function loadAdminCustomers() {
+  allAdminCustomers = await adminRequest("/api/admin/customers");
+  const countEl = document.querySelector("#admin-customers-count");
+  if (countEl) countEl.textContent = String(allAdminCustomers.length);
+  renderAdminCustomers();
+}
+
+function renderAdminCustomers() {
+  const list = document.querySelector("#admin-customer-list");
+  if (!list) return;
+  const q = (document.querySelector("#admin-customer-search")?.value || "").trim().toLowerCase();
+  const filtered = q
+    ? allAdminCustomers.filter((c) => (c.name || "").toLowerCase().includes(q) || (c.email || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q))
+    : allAdminCustomers;
+  list.innerHTML = filtered.map((c) => `
+    <article class="mini-card">
+      <strong>${safe(c.name)} (${c.is_active ? "Active" : "Inactive"})</strong>
+      <span>${safe(c.email)}${c.phone ? ` · ${safe(c.phone)}` : ""}</span>
+      <small>Age: ${c.age ?? "—"} · Gender: ${safe(c.gender || "—")} · Queue: ${c.queue_count} · Appts: ${c.appointment_count}</small>
+      <div class="actions">
+        <button type="button" data-cust-edit="${c.id}" class="secondary">Edit</button>
+        <button type="button" data-cust-toggle="${c.id}" data-active="${!c.is_active}" class="secondary">${c.is_active ? "Deactivate" : "Activate"}</button>
+        <button type="button" data-cust-del="${c.id}" class="ghost">Delete</button>
+      </div>
+    </article>`).join("") || '<p class="muted">No matching customers found.</p>';
+
+  list.querySelectorAll("[data-cust-edit]").forEach((btn) => btn.addEventListener("click", async () => {
+    const c = allAdminCustomers.find((item) => item.id === Number(btn.dataset.custEdit));
+    if (!c) return;
+    const name = prompt("Customer name:", c.name || ""); if (name === null) return;
+    const phone = prompt("Phone:", c.phone || ""); if (phone === null) return;
+    const age = prompt("Age:", c.age != null ? String(c.age) : ""); if (age === null) return;
+    try {
+      await adminRequest(`/api/admin/customers/${c.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: name.trim(), phone: phone.trim() || null, age: age.trim() ? Number(age) : null }),
+      });
+      success.textContent = "Customer updated.";
+      await loadAdminCustomers();
+    } catch (r) { error.textContent = r.message; }
+  }));
+  list.querySelectorAll("[data-cust-toggle]").forEach((btn) => btn.addEventListener("click", async () => {
+    try {
+      await adminRequest(`/api/admin/customers/${btn.dataset.custToggle}`, { method: "PATCH", body: JSON.stringify({ is_active: btn.dataset.active === "true" }) });
+      success.textContent = "Customer status updated.";
+      await loadAdminCustomers();
+    } catch (r) { error.textContent = r.message; }
+  }));
+  list.querySelectorAll("[data-cust-del]").forEach((btn) => btn.addEventListener("click", async () => {
+    if (!confirm("Permanently delete this customer account?")) return;
+    try {
+      await adminRequest(`/api/admin/customers/${btn.dataset.custDel}`, { method: "DELETE" });
+      success.textContent = "Customer deleted.";
+      await loadAdminCustomers();
+    } catch (r) { error.textContent = r.message; }
+  }));
+}
+
+document.querySelector("#admin-customer-search")?.addEventListener("input", renderAdminCustomers);
 
 export {};
