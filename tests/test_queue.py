@@ -667,3 +667,83 @@ def test_n_minus_1_appointment_slot_capacity():
         assert combo_resp["service_duration_minutes"] == 45
         assert combo_resp["buffer_minutes"] == 5
         assert combo_resp["slot_duration_minutes"] == 50
+
+
+def test_service_discounts_packages_and_30min_package_buffer():
+    with TestClient(app) as client:
+        owner_login = client.post("/api/auth/login", json={"email": "owner@example.com", "password": "ChangeMe123!"}).json()
+        auth = {"Authorization": f"Bearer {owner_login['access_token']}"}
+
+        # Service with Sell Price 105 and 5% discount -> Offer Price 100
+        svc_pct = client.post("/api/shops/1/services", headers=auth, json={
+            "name": "Percent Cut",
+            "duration_minutes": 25,
+            "sell_price_rupees": 105,
+            "discount_type": "percent",
+            "discount_value": 5,
+        })
+        assert svc_pct.status_code == 201
+        assert svc_pct.json()["sell_price_rupees"] == 105
+        assert svc_pct.json()["price_rupees"] == 100
+
+        # Service with Sell Price 105 and 5 Rs flat discount -> Offer Price 100
+        svc_flat = client.post("/api/shops/1/services", headers=auth, json={
+            "name": "Flat Trim",
+            "duration_minutes": 15,
+            "sell_price_rupees": 105,
+            "discount_type": "flat",
+            "discount_value": 5,
+        })
+        assert svc_flat.status_code == 201
+        assert svc_flat.json()["price_rupees"] == 100
+
+        # Create package with Day Before label and 10% discount
+        pkg_res = client.post("/api/shops/1/packages", headers=auth, json={
+            "name": "Groom Special Combo",
+            "day_before_label": "2 Days Before",
+            "items": [
+                {"service_id": svc_pct.json()["id"], "name": "Percent Cut", "duration_minutes": 25, "sell_price_rupees": 105},
+                {"service_id": svc_flat.json()["id"], "name": "Flat Trim", "duration_minutes": 15, "sell_price_rupees": 105},
+            ],
+            "total_duration_minutes": 40,
+            "sell_price_rupees": 210,
+            "discount_type": "percent",
+            "discount_value": 10,
+        })
+        assert pkg_res.status_code == 201
+        pkg = pkg_res.json()
+        assert pkg["offer_price_rupees"] == 189
+        assert pkg["day_before_label"] == "2 Days Before"
+
+        # Package appointment slots must include a 30-minute buffer
+        day_str = (datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(days=4)).date().isoformat()
+        pkg_slots = client.get("/api/shops/1/appointment-slots", params={"appointment_date": day_str, "package_ids": pkg["id"]}).json()
+        assert pkg_slots["service_duration_minutes"] == 40
+        assert pkg_slots["buffer_minutes"] == 30
+        assert pkg_slots["slot_duration_minutes"] == 70
+        assert len(pkg_slots["slots"]) > 0
+
+        # Book the package appointment
+        booked = client.post("/api/shops/1/appointments", json={
+            "customer_name": "Package Client",
+            "package_ids": [pkg["id"]],
+            "scheduled_at": pkg_slots["slots"][0]["value"],
+        })
+        assert booked.status_code == 201
+        assert booked.json()["buffer_minutes"] == 30
+        assert booked.json()["total_price_rupees"] == 189
+
+        # Edit and delete package
+        edited = client.patch(f"/api/packages/{pkg['id']}", headers=auth, json={
+            "name": "Groom Special Combo V2",
+            "day_before_label": "1 Day Before",
+            "items": pkg["items"],
+            "total_duration_minutes": 45,
+            "sell_price_rupees": 210,
+            "discount_type": "flat",
+            "discount_value": 10,
+            "is_active": True,
+        })
+        assert edited.status_code == 200
+        assert edited.json()["offer_price_rupees"] == 200
+        assert client.delete(f"/api/packages/{pkg['id']}", headers=auth).status_code == 200

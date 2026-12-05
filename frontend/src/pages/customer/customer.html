@@ -188,7 +188,13 @@
           <button id="back-to-all-shops" type="button" class="back-to-shops-btn hidden">← All barber shops</button>
           <span id="scanned-shop-badge" class="scanned-shop-badge hidden">📷 Scanned QR shop</span>
         </div>
-        <img id="customer-shop-photo" class="customer-shop-photo hidden" alt="Selected barber shop" />
+        <div id="customer-shop-carousel" class="shop-hero-carousel hidden" style="position:relative;border-radius:18px;overflow:hidden;margin-bottom:14px;background:#0b0c15;">
+          <img id="customer-shop-photo" class="customer-shop-photo" alt="Selected barber shop" style="margin:0;width:100%;display:block;object-fit:cover;" />
+          <div id="carousel-caption" class="hidden" style="position:absolute;left:12px;bottom:12px;background:rgba(8,9,17,0.82);color:#fff;padding:6px 12px;border-radius:10px;font-size:0.82rem;font-weight:700;border:1px solid rgba(245,196,81,0.5);"></div>
+          <button type="button" id="carousel-prev" class="hidden" aria-label="Previous image" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:1.1rem;">‹</button>
+          <button type="button" id="carousel-next" class="hidden" aria-label="Next image" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:1.1rem;">›</button>
+          <div id="carousel-dots" class="hidden" style="position:absolute;bottom:10px;right:12px;display:flex;gap:6px;"></div>
+        </div>
         <p class="eyebrow">LIVE QUEUE · REAL-TIME ESTIMATE</p>
         <div class="shop-title-wrap">
           <h1 id="shop-name">Your cut, without the wait.</h1>
@@ -326,8 +332,12 @@
         </div>
 
         <form id="appointment-form">
+          <div class="customer-auth-tabs" role="tablist" aria-label="Book Service or Package" style="margin:0 0 12px;">
+            <button type="button" id="appt-mode-services" class="customer-tab-btn active" role="tab" aria-selected="true">Services</button>
+            <button type="button" id="appt-mode-packages" class="customer-tab-btn" role="tab" aria-selected="false">Packages</button>
+          </div>
           <div class="appointment-form-row">
-            <div class="appointment-field-group">
+            <div id="appt-services-group" class="appointment-field-group">
               <div class="field-label-line">
                 <span class="field-label-text">1. Choose services</span>
                 <span class="mandatory-pill">*Required</span>
@@ -339,6 +349,14 @@
                 <div id="appointment-service-options" class="service-checkbox-options hidden"></div>
               </div>
               <small class="field-help">Select one or more services to calculate service duration and show open slots.</small>
+            </div>
+            <div id="appt-packages-group" class="appointment-field-group hidden">
+              <div class="field-label-line">
+                <span class="field-label-text">1. Choose packages</span>
+                <span class="mandatory-pill">Includes 30 min buffer</span>
+              </div>
+              <div id="appointment-package-options" class="service-checkbox-options" style="position:static;max-height:240px;overflow-y:auto;"></div>
+              <small class="field-help">Package bookings automatically include a 30-minute buffer in slot timing.</small>
             </div>
 
             <div class="appointment-field-group">

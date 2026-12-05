@@ -47,6 +47,7 @@ class Shop(Base):
     queue_entries: Mapped[list["QueueEntry"]] = relationship(back_populates="shop")
     appointments: Mapped[list["Appointment"]] = relationship(back_populates="shop")
     ratings: Mapped[list["Rating"]] = relationship(back_populates="shop")
+    packages: Mapped[list["ServicePackage"]] = relationship(back_populates="shop")
 
 
 class PlatformSetting(Base):
@@ -223,9 +224,29 @@ class Service(Base):
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     duration_minutes: Mapped[int] = mapped_column(Integer)
+    sell_price_rupees: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    discount_type: Mapped[str] = mapped_column(String(20), default="none")
+    discount_value: Mapped[int] = mapped_column(Integer, default=0)
     price_rupees: Mapped[int] = mapped_column(Integer)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     shop: Mapped[Shop] = relationship(back_populates="services")
+
+
+class ServicePackage(Base):
+    __tablename__ = "service_packages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    day_before_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    items: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    total_duration_minutes: Mapped[int] = mapped_column(Integer)
+    sell_price_rupees: Mapped[int] = mapped_column(Integer)
+    discount_type: Mapped[str] = mapped_column(String(20), default="none")
+    discount_value: Mapped[int] = mapped_column(Integer, default=0)
+    offer_price_rupees: Mapped[int] = mapped_column(Integer)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    shop: Mapped[Shop] = relationship(back_populates="packages")
 
 
 class QueueEntry(Base):
@@ -291,10 +312,12 @@ class Appointment(Base):
     public_token: Mapped[str] = mapped_column(String(36), unique=True, index=True, default=lambda: str(uuid4()))
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
     customer_id: Mapped[int | None] = mapped_column(ForeignKey("customer_users.id"), nullable=True, index=True)
-    service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
-    service_ids: Mapped[list[int]] = mapped_column(JSON)
+    service_id: Mapped[int | None] = mapped_column(ForeignKey("services.id"), nullable=True)
+    service_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
+    package_ids: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     service_names: Mapped[str] = mapped_column(String(500))
     total_duration_minutes: Mapped[int] = mapped_column(Integer)
+    buffer_minutes: Mapped[int] = mapped_column(Integer, default=5)
     total_price_rupees: Mapped[int] = mapped_column(Integer)
     promo_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     discount_rupees: Mapped[int] = mapped_column(Integer, default=0)

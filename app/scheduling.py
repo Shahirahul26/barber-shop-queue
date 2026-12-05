@@ -11,10 +11,13 @@ from .models import (Appointment, Barber, BarberAvailabilityException, BarberSer
 ACTIVE_APPOINTMENTS = ("booked", "confirmed", "queued", "serving")
 UNAVAILABLE_EXCEPTIONS = ("leave", "unavailable", "emergency", "holiday")
 DEFAULT_APPOINTMENT_BUFFER_MINUTES = 5
+PACKAGE_APPOINTMENT_BUFFER_MINUTES = 30
 
 
-def appointment_buffer_minutes(shop: Shop | None) -> int:
-    """Return the per-booking buffer in minutes (minimum 5 minutes)."""
+def appointment_buffer_minutes(shop: Shop | None, has_package: bool = False) -> int:
+    """Return the per-booking buffer in minutes (30 for packages, minimum 5 otherwise)."""
+    if has_package:
+        return PACKAGE_APPOINTMENT_BUFFER_MINUTES
     configured = (shop.cleanup_buffer_minutes or 0) if shop else 0
     return max(DEFAULT_APPOINTMENT_BUFFER_MINUTES, configured)
 
@@ -72,10 +75,11 @@ def scheduled_windows(db: Session, shop: Shop, barber: Barber, day: date) -> lis
 
 
 def barber_is_working(db: Session, shop: Shop, barber: Barber, start_utc: datetime, duration_minutes: int,
-                      service_ids: list[int]) -> bool:
+                      service_ids: list[int], buffer_minutes: int | None = None) -> bool:
     """Return True if the barber is active, qualified for services, on shift, and not on leave."""
     start_utc = aware(start_utc).astimezone(timezone.utc)
-    end_utc = start_utc + timedelta(minutes=duration_minutes + appointment_buffer_minutes(shop))
+    eff_buffer = buffer_minutes if buffer_minutes is not None else appointment_buffer_minutes(shop)
+    end_utc = start_utc + timedelta(minutes=duration_minutes + eff_buffer)
     if not barber.is_active or not barber_provides_services(db, barber, service_ids):
         return False
     local_start = start_utc.astimezone(shop_zone(shop))
@@ -96,17 +100,18 @@ def barber_is_working(db: Session, shop: Shop, barber: Barber, start_utc: dateti
 
 
 def barber_is_free(db: Session, shop: Shop, barber: Barber, start_utc: datetime, duration_minutes: int,
-                   ignore_appointment_id: int | None = None) -> bool:
+                   ignore_appointment_id: int | None = None, buffer_minutes: int | None = None) -> bool:
     """Return True if the barber has no overlapping active appointment or serving queue entry."""
     start_utc = aware(start_utc).astimezone(timezone.utc)
-    buffer = appointment_buffer_minutes(shop)
+    buffer = buffer_minutes if buffer_minutes is not None else appointment_buffer_minutes(shop)
     end_utc = start_utc + timedelta(minutes=duration_minutes + buffer)
     statement = select(Appointment).where(Appointment.barber_id == barber.id, Appointment.status.in_(ACTIVE_APPOINTMENTS))
     if ignore_appointment_id:
         statement = statement.where(Appointment.id != ignore_appointment_id)
     for item in db.scalars(statement).all():
         existing_start = aware(item.scheduled_at)
-        existing_end = existing_start + timedelta(minutes=item.total_duration_minutes + buffer)
+        item_buf = getattr(item, "buffer_minutes", None)
+        existing_end = existing_start + timedelta(minutes=item.total_duration_minutes + (item_buf if item_buf is not None else appointment_buffer_minutes(shop)))
         if existing_start < end_utc and start_utc < existing_end:
             return False
     for entry in db.scalars(select(QueueEntry).where(QueueEntry.barber_id == barber.id, QueueEntry.status == QueueStatus.SERVING)).all():
@@ -124,7 +129,7 @@ def barber_is_available(db: Session, shop: Shop, barber: Barber, start_utc: date
     )
 
 
-def eligible_barbers(db: Session, shop: Shop, start_utc: datetime, duration_minutes: int, service_ids: list[int], barber_id: int | None = None) -> list[Barber]:
+def eligible_barbers(db: Session, shop: Shop, start_utc: datetime, duration_minutes: int, service_ids: list[int], barber_id: int | None = None, buffer_minutes: int | None = None) -> list[Barber]:
     """
     Enforces the N-1 appointment capacity rule:
     - If N == 1 working barber at the slot: 1 appointment can be booked.
@@ -132,11 +137,11 @@ def eligible_barbers(db: Session, shop: Shop, start_utc: datetime, duration_minu
       keeping 1 barber free and invisible to further appointment bookings for walk-ins/other work.
     """
     all_active = list(db.scalars(select(Barber).where(Barber.shop_id == shop.id, Barber.is_active.is_(True)).order_by(Barber.id)).all())
-    working = [b for b in all_active if barber_is_working(db, shop, b, start_utc, duration_minutes, service_ids)]
+    working = [b for b in all_active if barber_is_working(db, shop, b, start_utc, duration_minutes, service_ids, buffer_minutes=buffer_minutes)]
     n_working = len(working)
     if n_working == 0:
         return []
-    free = [b for b in working if barber_is_free(db, shop, b, start_utc, duration_minutes)]
+    free = [b for b in working if barber_is_free(db, shop, b, start_utc, duration_minutes, buffer_minutes=buffer_minutes)]
     if n_working >= 2 and len(free) <= 1:
         return []
     if barber_id:
@@ -155,7 +160,8 @@ def calculate_available_slots_fast(
     appointment_date: date,
     duration_minutes: int,
     service_ids: list[int],
-    barber_id: int | None = None
+    barber_id: int | None = None,
+    buffer_minutes: int | None = None,
 ) -> list[dict]:
     # Always evaluate all active barbers in the shop so N-1 capacity is computed shop-wide
     statement = select(Barber).where(Barber.shop_id == shop.id, Barber.is_active.is_(True)).order_by(Barber.id)
@@ -226,7 +232,8 @@ def calculate_available_slots_fast(
             elif exc.exception_type in UNAVAILABLE_EXCEPTIONS:
                 barber_unavail.setdefault(exc.membership_id, []).append((s_utc, e_utc))
 
-    cleanup = appointment_buffer_minutes(shop)
+    cleanup = buffer_minutes if buffer_minutes is not None else appointment_buffer_minutes(shop)
+    default_buf = appointment_buffer_minutes(shop)
     appointments = list(db.scalars(select(Appointment).where(
         Appointment.shop_id == shop.id,
         Appointment.status.in_(ACTIVE_APPOINTMENTS),
@@ -236,7 +243,8 @@ def calculate_available_slots_fast(
     barber_appts: dict[int, list[tuple[datetime, datetime]]] = {}
     for appt in appointments:
         a_start = aware(appt.scheduled_at)
-        a_end = a_start + timedelta(minutes=appt.total_duration_minutes + cleanup)
+        appt_buf = getattr(appt, "buffer_minutes", None)
+        a_end = a_start + timedelta(minutes=appt.total_duration_minutes + (appt_buf if appt_buf is not None else default_buf))
         barber_appts.setdefault(appt.barber_id, []).append((a_start, a_end))
 
     serving_entries = list(db.scalars(select(QueueEntry).where(

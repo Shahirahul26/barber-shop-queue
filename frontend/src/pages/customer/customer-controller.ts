@@ -710,6 +710,24 @@ function updateAppointmentServiceLabel() {
   const duration = services.reduce((total, item) => total + item.duration_minutes, 0), price = services.reduce((total, item) => total + item.price_rupees, 0);
   document.querySelector("#appointment-service-toggle span").textContent = selected.length ? `${selected.map((input) => input.dataset.serviceName).join(", ")} · ${duration} min · ₹${price}` : "Choose services";
 }
+function formatServicePriceHtml(s) {
+  const sell = s.sell_price_rupees ?? s.price_rupees;
+  const offer = s.price_rupees;
+  const hasDisc = s.discount_type && s.discount_type !== "none" && Number(s.discount_value) > 0 && sell > offer;
+  if (!hasDisc) return `₹${offer}`;
+  const discTag = s.discount_type === "percent" ? `${s.discount_value}% OFF` : `₹${s.discount_value} OFF`;
+  return `<s style="opacity:0.65;">₹${sell}</s> <strong>₹${offer}</strong> <small style="color:#166534;font-weight:700;">(${discTag})</small>`;
+}
+
+function formatServicePriceText(s) {
+  const sell = s.sell_price_rupees ?? s.price_rupees;
+  const offer = s.price_rupees;
+  const hasDisc = s.discount_type && s.discount_type !== "none" && Number(s.discount_value) > 0 && sell > offer;
+  if (!hasDisc) return `₹${offer}`;
+  const discTag = s.discount_type === "percent" ? `${s.discount_value}% OFF` : `₹${s.discount_value} OFF`;
+  return `₹${sell} → ₹${offer} (${discTag})`;
+}
+
 function renderAppointmentServiceOptions(services) {
   const options = document.querySelector("#appointment-service-options");
   if (!options) return;
@@ -717,10 +735,41 @@ function renderAppointmentServiceOptions(services) {
     <label class="service-checkbox-item">
       <input type="checkbox" value="${service.id}" data-service-name="${escapeHtml(service.name)}" data-appointment-service />
       <span class="service-option-name">${escapeHtml(service.name)}</span>
-      <span class="service-option-badge">${service.duration_minutes} min · ₹${service.price_rupees}</span>
+      <span class="service-option-badge">${service.duration_minutes} min · ${formatServicePriceHtml(service)}</span>
     </label>
   `).join("");
   updateAppointmentServiceLabel();
+}
+
+function renderAppointmentPackageOptions(packages) {
+  const container = document.querySelector("#appointment-package-options");
+  if (!container) return;
+  const list = packages || [];
+  if (!list.length) {
+    container.innerHTML = '<p class="muted" style="padding:10px;margin:0;">No packages available at this shop yet.</p>';
+    return;
+  }
+  container.innerHTML = list.map((pkg) => {
+    const hasDisc = pkg.discount_type && pkg.discount_type !== "none" && Number(pkg.discount_value) > 0 && pkg.sell_price_rupees > pkg.offer_price_rupees;
+    const discTag = pkg.discount_type === "percent" ? `${pkg.discount_value}% OFF` : `₹${pkg.discount_value} OFF`;
+    const priceHtml = hasDisc
+      ? `<s style="opacity:0.65;">₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discTag})</small>`
+      : `<strong>₹${pkg.offer_price_rupees}</strong>`;
+    const itemsList = (pkg.items || []).map((i) => escapeHtml(i.name)).join(" + ");
+    return `
+      <label class="service-checkbox-item" style="align-items:flex-start;">
+        <input type="checkbox" value="${pkg.id}" data-package-name="${escapeHtml(pkg.name)}" data-appointment-package />
+        <span class="service-option-name">
+          <strong>📦 ${escapeHtml(pkg.name)}</strong>${pkg.day_before_label ? ` <small style="background:#eef7ed;color:#0f3d32;padding:1px 6px;border-radius:999px;font-weight:700;">${escapeHtml(pkg.day_before_label)}</small>` : ""}
+          <br/><small style="color:#64748b;">${itemsList}</small>
+        </span>
+        <span class="service-option-badge">${pkg.total_duration_minutes}m + 30m buf · ${priceHtml}</span>
+      </label>`;
+  }).join("");
+}
+
+function selectedAppointmentPackageIds() {
+  return [...document.querySelectorAll("[data-appointment-package]:checked")].map((input) => Number(input.value)).filter(Boolean);
 }
 function escapeHtml(value) { const node = document.createElement("span"); node.textContent = value ?? ""; return node.innerHTML; }
 function ratingSummary(shop) { const count = Number(shop.rating_count || 0); return `★ ${Number(shop.average_rating || 0).toFixed(1)} (${count} ${count === 1 ? "rating" : "ratings"})`; }
@@ -987,16 +1036,17 @@ async function loadShop() {
   document.querySelector("#waiting-count").textContent = currentShop.waiting_count;
   document.querySelector("#wait-time").textContent = currentShop.estimated_wait_minutes;
   document.querySelector("#prejoin-wait").textContent = currentShop.estimated_wait_minutes;
-  const photo = document.querySelector("#customer-shop-photo"); photo.classList.toggle("hidden", !currentShop.photo_url); if (currentShop.photo_url) photo.src = currentShop.photo_url;
+  renderShopHeroCarousel(currentShop, []);
   const submit = document.querySelector("#join-form button[type=submit]");
   submit.disabled = currentShop.queue_paused;
   submit.firstChild.textContent = currentShop.queue_paused ? "Queue temporarily paused " : "Join live queue ";
-  fillSelect("#service", currentShop.services, (item) => `${item.name} · ${item.duration_minutes} min · ₹${item.price_rupees}`);
+  fillSelect("#service", currentShop.services, (item) => `${item.name} · ${item.duration_minutes} min · ${formatServicePriceText(item)}`);
   fillSelect("#barber", [{ id: "", name: "Any available barber" }, ...currentShop.barbers], (item) => item.name);
   const shopChanged = previousShopId !== currentShop.id;
   const optionsEl = document.querySelector("#appointment-service-options");
   if (shopChanged || !optionsEl || !optionsEl.hasChildNodes()) {
     renderAppointmentServiceOptions(currentShop.services);
+    renderAppointmentPackageOptions(currentShop.packages || []);
     if (previousShopId === currentShop.id) {
       const selectedIds = new Set(previousAppointmentServices); document.querySelectorAll("[data-appointment-service]").forEach((input) => { input.checked = selectedIds.has(Number(input.value)); }); updateAppointmentServiceLabel();
     }
@@ -1032,11 +1082,75 @@ async function loadShop() {
   connectRealtime();
 }
 
+let shopCarouselTimer = null;
+let shopCarouselSlides = [];
+let shopCarouselIdx = 0;
+
+function renderShopHeroCarousel(shopObj, offersList) {
+  const wrap = document.querySelector("#customer-shop-carousel");
+  const img = document.querySelector("#customer-shop-photo");
+  const cap = document.querySelector("#carousel-caption");
+  const prevBtn = document.querySelector("#carousel-prev");
+  const nextBtn = document.querySelector("#carousel-next");
+  const dotsEl = document.querySelector("#carousel-dots");
+  if (!wrap || !img) return;
+
+  const slides = [];
+  if (shopObj?.photo_url) {
+    slides.push({ url: shopObj.photo_url, caption: shopObj.name });
+  }
+  for (const o of offersList || []) {
+    if (o.image_url && !slides.some((s) => s.url === o.image_url)) {
+      const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
+      slides.push({ url: o.image_url, caption: `${o.title} · ${disc} (${o.promo_code})` });
+    }
+  }
+  shopCarouselSlides = slides;
+  if (shopCarouselTimer) { clearInterval(shopCarouselTimer); shopCarouselTimer = null; }
+  if (!slides.length) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+  shopCarouselIdx = 0;
+
+  const showSlide = (idx) => {
+    shopCarouselIdx = (idx + slides.length) % slides.length;
+    const cur = slides[shopCarouselIdx];
+    img.src = cur.url;
+    if (cap) {
+      cap.textContent = cur.caption || "";
+      cap.classList.toggle("hidden", !cur.caption || slides.length === 1);
+    }
+    if (dotsEl) {
+      dotsEl.querySelectorAll("button").forEach((d, i) => {
+        d.style.background = i === shopCarouselIdx ? "#f5c451" : "rgba(255,255,255,0.45)";
+      });
+    }
+  };
+
+  const multi = slides.length > 1;
+  prevBtn?.classList.toggle("hidden", !multi);
+  nextBtn?.classList.toggle("hidden", !multi);
+  dotsEl?.classList.toggle("hidden", !multi);
+  if (dotsEl && multi) {
+    dotsEl.innerHTML = slides.map((_, i) => `<button type="button" aria-label="Slide ${i + 1}" style="width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;background:${i === 0 ? "#f5c451" : "rgba(255,255,255,0.45)"};"></button>`).join("");
+    dotsEl.querySelectorAll("button").forEach((d, i) => d.addEventListener("click", () => showSlide(i)));
+  }
+  if (prevBtn) prevBtn.onclick = () => showSlide(shopCarouselIdx - 1);
+  if (nextBtn) nextBtn.onclick = () => showSlide(shopCarouselIdx + 1);
+  showSlide(0);
+  if (multi) {
+    shopCarouselTimer = setInterval(() => showSlide(shopCarouselIdx + 1), 3500);
+  }
+}
+
 async function loadShopOffers() {
   const banner = document.querySelector("#shop-offers-banner");
   if (!banner || !shopId) return;
   try {
     const offers = await api(`/api/shops/${shopId}/offers`);
+    renderShopHeroCarousel(currentShop, offers);
     const urlOffer = new URLSearchParams(window.location.search).get("offer");
     if (urlOffer) {
       const code = urlOffer.trim().toUpperCase();
@@ -1172,6 +1286,7 @@ function renderJoinServiceCards(services) {
       <div class="choice-check">✓</div>
       <div class="choice-main">
         <strong>${escapeHtml(s.name)}</strong>
+        <small style="display:block;">${s.duration_minutes} min · ${formatServicePriceHtml(s)}</small>
       </div>
     </div>
   `).join("");
@@ -1434,6 +1549,7 @@ async function loadAppointmentSlots() {
   const slotInput = document.querySelector("#appointment-slot");
   const date = document.querySelector("#appointment-date").value;
   const serviceIds = selectedAppointmentServiceIds();
+  const packageIds = selectedAppointmentPackageIds();
   const barberSelect = document.querySelector("#appointment-barber");
   const barberId = barberSelect ? barberSelect.value : "";
   const selectedBarberName = barberId && barberSelect.selectedIndex > 0
@@ -1446,9 +1562,9 @@ async function loadAppointmentSlots() {
   const countBadge = document.querySelector("#slot-count-badge");
   const summaryBox = document.querySelector("#appointment-selected-slot-summary");
 
-  if (!date || !serviceIds.length) {
+  if (!date || (!serviceIds.length && !packageIds.length)) {
     if (statusContainer) {
-      statusContainer.innerHTML = '<div class="slot-helper-note">Select one or more services and a date above to view available time slots</div>';
+      statusContainer.innerHTML = '<div class="slot-helper-note">Select one or more services/packages and a date above to view available time slots</div>';
       statusContainer.classList.remove("hidden");
     }
     if (cardsContainer) cardsContainer.classList.add("hidden");
@@ -1472,6 +1588,7 @@ async function loadAppointmentSlots() {
   try {
     const query = new URLSearchParams({ appointment_date: date });
     serviceIds.forEach((serviceId) => query.append("service_ids", serviceId));
+    packageIds.forEach((pkgId) => query.append("package_ids", pkgId));
     if (barberId) query.set("barber_id", barberId);
 
     const availability = await api(`/api/shops/${shopId}/appointment-slots?${query}`);
@@ -1525,6 +1642,19 @@ if (clearSlotBtn) {
 }
 document.querySelector("#appointment-service-toggle")?.addEventListener("click", () => { const options = document.querySelector("#appointment-service-options"), opening = options && options.classList.contains("hidden"); if (options) options.classList.toggle("hidden"); document.querySelector("#appointment-service-toggle")?.setAttribute("aria-expanded", String(opening)); });
 document.querySelector("#appointment-service-options")?.addEventListener("change", () => { updateAppointmentServiceLabel(); loadAppointmentSlots(); });
+document.querySelector("#appointment-package-options")?.addEventListener("change", () => { loadAppointmentSlots(); });
+document.querySelector("#appt-mode-services")?.addEventListener("click", () => {
+  document.querySelector("#appt-mode-services")?.classList.add("active");
+  document.querySelector("#appt-mode-packages")?.classList.remove("active");
+  document.querySelector("#appt-services-group")?.classList.remove("hidden");
+  document.querySelector("#appt-packages-group")?.classList.add("hidden");
+});
+document.querySelector("#appt-mode-packages")?.addEventListener("click", () => {
+  document.querySelector("#appt-mode-packages")?.classList.add("active");
+  document.querySelector("#appt-mode-services")?.classList.remove("active");
+  document.querySelector("#appt-packages-group")?.classList.remove("hidden");
+  document.querySelector("#appt-services-group")?.classList.add("hidden");
+});
 document.addEventListener("click", (event) => { if (!event.target.closest("#appointment-service-picker")) { document.querySelector("#appointment-service-options")?.classList.add("hidden"); document.querySelector("#appointment-service-toggle")?.setAttribute("aria-expanded", "false"); } });
 document.querySelector("#appointment-barber")?.addEventListener("change", loadAppointmentSlots);
 document.querySelector("#appointment-date")?.addEventListener("change", loadAppointmentSlots);
@@ -1856,7 +1986,8 @@ document.querySelector("#book-appointment")?.addEventListener("click", async () 
     if (!time) throw new Error("Please select an available appointment time slot.");
     const barber = document.querySelector("#appointment-barber").value;
     const serviceIds = selectedAppointmentServiceIds();
-    if (!serviceIds.length) throw new Error("Please select at least one service.");
+    const packageIds = selectedAppointmentPackageIds();
+    if (!serviceIds.length && !packageIds.length) throw new Error("Please select at least one service or package.");
 
     let custName = "";
     let custPhone = null;
@@ -1888,6 +2019,7 @@ document.querySelector("#book-appointment")?.addEventListener("click", async () 
       age: custAge,
       book_for_other: isOther,
       service_ids: serviceIds,
+      package_ids: packageIds,
       barber_id: barber ? Number(barber) : null,
       scheduled_at: time,
       promo_code: apptPromoVal

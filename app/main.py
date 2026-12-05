@@ -32,7 +32,7 @@ from .config import settings, validate_production_settings
 from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, send_team_invite_email, smtp_is_configured, test_smtp_connection
 from .sms_service import send_customer_otp_sms, sms_is_configured
 from .database import Base, SessionLocal, engine, get_db
-from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
+from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
 from .media_service import save_media_asset
 from .notifications import notify_queue_milestones, send_offer_push_notifications
 from .queue_service import active_queue, estimated_waits, queue_view
@@ -40,7 +40,7 @@ from .realtime import manager
 from .schemas import (
     AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest,
     AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
-    PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServiceUpdate, ShopOut,
+    PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServicePackageCreate, ServicePackageOut, ServicePackageUpdate, ServiceUpdate, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
     StaffProfileUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut,
 )
@@ -173,7 +173,8 @@ def normalize_phone(value: str | None) -> str | None:
 
 
 def appointment_view(item: Appointment) -> dict:
-    service_ids = item.service_ids or [item.service_id]
+    service_ids = item.service_ids or ([item.service_id] if item.service_id else [])
+    package_ids = getattr(item, "package_ids", None) or []
     shop_name = item.shop.name if getattr(item, "shop", None) else None
     return {
         "id": item.id,
@@ -183,11 +184,13 @@ def appointment_view(item: Appointment) -> dict:
         "shop_name": shop_name,
         "service_id": item.service_id,
         "service_ids": service_ids,
+        "package_ids": package_ids,
         "barber_id": item.barber_id,
         "customer_name": item.customer_name,
         "phone": item.phone,
         "service_name": item.service_names or (item.service.name if item.service else "Service"),
         "total_duration_minutes": item.total_duration_minutes or (item.service.duration_minutes if item.service else 30),
+        "buffer_minutes": getattr(item, "buffer_minutes", 5) or 5,
         "total_price_rupees": item.total_price_rupees if item.total_price_rupees is not None else (item.service.price_rupees if item.service else 0),
         "promo_code": item.promo_code,
         "discount_rupees": item.discount_rupees or 0,
@@ -371,6 +374,21 @@ def ensure_schema_compatibility(db_engine):
                     conn.execute(text("ALTER TABLE shops ADD COLUMN gender_type VARCHAR(20) DEFAULT 'unisex'"))
                 if "appointments_enabled" not in cols:
                     conn.execute(text("ALTER TABLE shops ADD COLUMN appointments_enabled BOOLEAN DEFAULT TRUE"))
+            if "services" in tables:
+                scols = {c["name"] for c in insp.get_columns("services")}
+                if "sell_price_rupees" not in scols:
+                    conn.execute(text("ALTER TABLE services ADD COLUMN sell_price_rupees INTEGER"))
+                    conn.execute(text("UPDATE services SET sell_price_rupees = price_rupees WHERE sell_price_rupees IS NULL"))
+                if "discount_type" not in scols:
+                    conn.execute(text("ALTER TABLE services ADD COLUMN discount_type VARCHAR(20) DEFAULT 'none' NOT NULL"))
+                if "discount_value" not in scols:
+                    conn.execute(text("ALTER TABLE services ADD COLUMN discount_value INTEGER DEFAULT 0 NOT NULL"))
+            if "appointments" in tables:
+                acols = {c["name"] for c in insp.get_columns("appointments")}
+                if "package_ids" not in acols:
+                    conn.execute(text("ALTER TABLE appointments ADD COLUMN package_ids JSON"))
+                if "buffer_minutes" not in acols:
+                    conn.execute(text("ALTER TABLE appointments ADD COLUMN buffer_minutes INTEGER DEFAULT 5 NOT NULL"))
             for tbl in ("queue_entries", "appointments"):
                 if tbl in tables:
                     tcols = {c["name"] for c in insp.get_columns(tbl)}
@@ -1202,13 +1220,13 @@ def logout_all_staff(staff: StaffUser = Depends(current_staff), db: Session = De
 
 @app.get("/api/shops/{shop_id}", response_model=ShopOut)
 def get_shop(shop_id: int, db: Session = Depends(get_db)):
-    shop = db.scalar(select(Shop).options(selectinload(Shop.services), selectinload(Shop.barbers), selectinload(Shop.ratings)).where(Shop.id == shop_id))
+    shop = db.scalar(select(Shop).options(selectinload(Shop.services), selectinload(Shop.packages), selectinload(Shop.barbers), selectinload(Shop.ratings)).where(Shop.id == shop_id))
     if shop is None:
         raise HTTPException(status_code=404, detail="Shop not found")
     waiting = [item for item in active_queue(db, shop_id) if item.status == QueueStatus.WAITING]
     waits = estimated_waits(db, shop_id)
     ratings = [item.stars for item in shop.ratings]
-    return {"id": shop.id, "name": shop.name, "address": shop.address, "phone": shop.phone, "gst_number": shop.gst_number, "slug": shop.slug, "latitude": shop.latitude, "longitude": shop.longitude, "approval_status": shop.approval_status, "average_rating": round(sum(ratings) / len(ratings), 1) if ratings else 0, "rating_count": len(ratings), "timezone": shop.timezone, "opens_at": shop.opens_at, "closes_at": shop.closes_at, "queue_paused": shop.queue_paused, "appointments_enabled": getattr(shop, "appointments_enabled", True), "photo_url": shop.photo_url, "gender_type": getattr(shop, "gender_type", "unisex") or "unisex", "waiting_count": len(waiting), "estimated_wait_minutes": max(waits.values(), default=0), "services": [item for item in shop.services if item.is_active], "barbers": [barber_view(db, item) for item in shop.barbers if item.is_active]}
+    return {"id": shop.id, "name": shop.name, "address": shop.address, "phone": shop.phone, "gst_number": shop.gst_number, "slug": shop.slug, "latitude": shop.latitude, "longitude": shop.longitude, "approval_status": shop.approval_status, "average_rating": round(sum(ratings) / len(ratings), 1) if ratings else 0, "rating_count": len(ratings), "timezone": shop.timezone, "opens_at": shop.opens_at, "closes_at": shop.closes_at, "queue_paused": shop.queue_paused, "appointments_enabled": getattr(shop, "appointments_enabled", True), "photo_url": shop.photo_url, "gender_type": getattr(shop, "gender_type", "unisex") or "unisex", "waiting_count": len(waiting), "estimated_wait_minutes": max(waits.values(), default=0), "services": [item for item in shop.services if item.is_active], "packages": [item for item in shop.packages if item.is_active], "barbers": [barber_view(db, item) for item in shop.barbers if item.is_active]}
 
 
 @app.get("/api/shops", response_model=list[ShopOut])
@@ -1305,6 +1323,24 @@ def delete_shop_photo(shop_id: int, staff: StaffUser = Depends(current_staff), d
     return get_shop(shop_id, db)
 
 
+def compute_offer_price(sell_price: int, discount_type: str, discount_value: int) -> tuple[int, str, int, int]:
+    dtype = (discount_type or "none").lower()
+    dval = max(0, int(discount_value or 0))
+    if dtype == "percent":
+        if dval > 100:
+            raise HTTPException(status_code=422, detail="Discount percentage cannot exceed 100%")
+        disc = round(sell_price * dval / 100)
+    elif dtype == "flat":
+        if dval > sell_price:
+            raise HTTPException(status_code=422, detail="Flat discount cannot exceed sell price")
+        disc = dval
+    else:
+        dtype = "none"
+        dval = 0
+        disc = 0
+    return sell_price, dtype, dval, max(0, sell_price - disc)
+
+
 @app.post("/api/shops/{shop_id}/services", response_model=ServiceOut, status_code=201)
 async def add_service(shop_id: int, payload: ServiceCreate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_shop(staff, shop_id)
@@ -1319,9 +1355,17 @@ async def add_service(shop_id: int, payload: ServiceCreate, staff: StaffUser = D
     )
     if existing:
         raise HTTPException(status_code=409, detail="This service already exists. You can edit its price and time below.")
-    data = payload.model_dump()
-    data["name"] = svc_name
-    service = Service(shop_id=shop_id, **data)
+    base_sell = payload.sell_price_rupees if payload.sell_price_rupees is not None else (payload.price_rupees if payload.price_rupees is not None else 0)
+    sell_price, dtype, dval, offer_price = compute_offer_price(base_sell, payload.discount_type, payload.discount_value)
+    service = Service(
+        shop_id=shop_id,
+        name=svc_name,
+        duration_minutes=payload.duration_minutes,
+        sell_price_rupees=sell_price,
+        discount_type=dtype,
+        discount_value=dval,
+        price_rupees=offer_price,
+    )
     db.add(service)
     db.flush()
     # Existing active barbers inherit a newly created service. Owners can then
@@ -1342,12 +1386,94 @@ async def update_service(service_id: int, payload: ServiceUpdate, staff: StaffUs
         raise HTTPException(status_code=404, detail="Service not found")
     require_shop(staff, service.shop_id)
     require_owner(staff)
-    for field, value in payload.model_dump().items():
-        setattr(service, field, value)
+    base_sell = payload.sell_price_rupees if payload.sell_price_rupees is not None else (payload.price_rupees if payload.price_rupees is not None else service.sell_price_rupees or service.price_rupees)
+    sell_price, dtype, dval, offer_price = compute_offer_price(base_sell, payload.discount_type, payload.discount_value)
+    service.name = payload.name.strip()
+    service.duration_minutes = payload.duration_minutes
+    service.sell_price_rupees = sell_price
+    service.discount_type = dtype
+    service.discount_value = dval
+    service.price_rupees = offer_price
+    service.is_active = payload.is_active
     db.commit()
     db.refresh(service)
     await manager.queue_changed(service.shop_id)
     return service
+
+
+@app.get("/api/shops/{shop_id}/packages", response_model=list[ServicePackageOut])
+def list_packages(shop_id: int, db: Session = Depends(get_db)):
+    return list(db.scalars(select(ServicePackage).where(ServicePackage.shop_id == shop_id, ServicePackage.is_active.is_(True)).order_by(ServicePackage.id)).all())
+
+
+@app.post("/api/shops/{shop_id}/packages", response_model=ServicePackageOut, status_code=201)
+async def create_package(shop_id: int, payload: ServicePackageCreate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    pkg_name = payload.name.strip()
+    existing = db.scalar(select(ServicePackage).where(ServicePackage.shop_id == shop_id, ServicePackage.is_active.is_(True), func.lower(ServicePackage.name) == pkg_name.lower()))
+    if existing:
+        raise HTTPException(status_code=409, detail="This package already exists. You can edit it below.")
+    items_data = [item.model_dump() for item in payload.items]
+    total_dur = payload.total_duration_minutes if payload.total_duration_minutes is not None else sum(i["duration_minutes"] for i in items_data)
+    base_sell = payload.sell_price_rupees if payload.sell_price_rupees is not None else sum(i["sell_price_rupees"] for i in items_data)
+    sell_price, dtype, dval, offer_price = compute_offer_price(base_sell, payload.discount_type, payload.discount_value)
+    pkg = ServicePackage(
+        shop_id=shop_id,
+        name=pkg_name,
+        day_before_label=payload.day_before_label.strip() if payload.day_before_label else None,
+        items=items_data,
+        total_duration_minutes=max(5, total_dur),
+        sell_price_rupees=sell_price,
+        discount_type=dtype,
+        discount_value=dval,
+        offer_price_rupees=offer_price,
+        is_active=True,
+    )
+    db.add(pkg)
+    db.commit()
+    db.refresh(pkg)
+    await manager.queue_changed(shop_id)
+    return pkg
+
+
+@app.patch("/api/packages/{package_id}", response_model=ServicePackageOut)
+async def update_package(package_id: int, payload: ServicePackageUpdate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    pkg = db.get(ServicePackage, package_id)
+    if pkg is None:
+        raise HTTPException(status_code=404, detail="Package not found")
+    require_shop(staff, pkg.shop_id)
+    require_owner(staff)
+    items_data = [item.model_dump() for item in payload.items]
+    total_dur = payload.total_duration_minutes if payload.total_duration_minutes is not None else sum(i["duration_minutes"] for i in items_data)
+    base_sell = payload.sell_price_rupees if payload.sell_price_rupees is not None else sum(i["sell_price_rupees"] for i in items_data)
+    sell_price, dtype, dval, offer_price = compute_offer_price(base_sell, payload.discount_type, payload.discount_value)
+    pkg.name = payload.name.strip()
+    pkg.day_before_label = payload.day_before_label.strip() if payload.day_before_label else None
+    pkg.items = items_data
+    pkg.total_duration_minutes = max(5, total_dur)
+    pkg.sell_price_rupees = sell_price
+    pkg.discount_type = dtype
+    pkg.discount_value = dval
+    pkg.offer_price_rupees = offer_price
+    pkg.is_active = payload.is_active
+    db.commit()
+    db.refresh(pkg)
+    await manager.queue_changed(pkg.shop_id)
+    return pkg
+
+
+@app.delete("/api/packages/{package_id}")
+async def delete_package(package_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    pkg = db.get(ServicePackage, package_id)
+    if pkg is None:
+        raise HTTPException(status_code=404, detail="Package not found")
+    require_shop(staff, pkg.shop_id)
+    require_owner(staff)
+    pkg.is_active = False
+    db.commit()
+    await manager.queue_changed(pkg.shop_id)
+    return {"message": "Package deleted"}
 
 
 @app.delete("/api/services/{service_id}")
@@ -2201,27 +2327,35 @@ def appointment_interval(item: Appointment) -> tuple[datetime, datetime]:
     return start, start + timedelta(minutes=appointment_duration(item))
 
 
-def available_barbers_for_slot(db: Session, shop_id: int, start: datetime, duration_minutes: int, service_ids: list[int], barber_id: int | None = None) -> list[Barber]:
+def available_barbers_for_slot(db: Session, shop_id: int, start: datetime, duration_minutes: int, service_ids: list[int], barber_id: int | None = None, buffer_minutes: int | None = None) -> list[Barber]:
     shop = db.get(Shop, shop_id)
-    return eligible_barbers(db, shop, start, duration_minutes, service_ids, barber_id)
+    return eligible_barbers(db, shop, start, duration_minutes, service_ids, barber_id, buffer_minutes=buffer_minutes)
 
 
 @app.get("/api/shops/{shop_id}/appointment-slots")
-def appointment_slots(shop_id: int, appointment_date: date, service_ids: list[int] = Query(default=[]), service_id: int | None = None, barber_id: int | None = None, db: Session = Depends(get_db)):
+def appointment_slots(shop_id: int, appointment_date: date, service_ids: list[int] = Query(default=[]), service_id: int | None = None, package_ids: list[int] = Query(default=[]), package_id: int | None = None, barber_id: int | None = None, db: Session = Depends(get_db)):
     shop = db.get(Shop, shop_id)
     unique_service_ids = list(dict.fromkeys(service_ids or ([service_id] if service_id else [])))
+    unique_package_ids = list(dict.fromkeys(package_ids or ([package_id] if package_id else [])))
     services = list(db.scalars(select(Service).where(Service.id.in_(unique_service_ids))).all()) if unique_service_ids else []
+    packages = list(db.scalars(select(ServicePackage).where(ServicePackage.id.in_(unique_package_ids))).all()) if unique_package_ids else []
     barber = db.get(Barber, barber_id) if barber_id else None
     if shop is None or len(services) != len(unique_service_ids) or any(service.shop_id != shop_id or not service.is_active for service in services):
         raise HTTPException(status_code=404, detail="Shop or service is unavailable")
+    if len(packages) != len(unique_package_ids) or any(pkg.shop_id != shop_id or not pkg.is_active for pkg in packages):
+        raise HTTPException(status_code=404, detail="Selected package is unavailable")
+    if not services and not packages:
+        raise HTTPException(status_code=400, detail="Select at least one service or package")
     if not getattr(shop, "appointments_enabled", True):
         return {"date": appointment_date.isoformat(), "service_duration_minutes": 0, "slots": []}
-    duration_minutes = sum(service.duration_minutes for service in services)
+    duration_minutes = sum(service.duration_minutes for service in services) + sum(pkg.total_duration_minutes for pkg in packages)
     if barber and (barber.shop_id != shop_id or not barber.is_active):
         raise HTTPException(status_code=400, detail="Selected barber is unavailable")
-    buffer_minutes = appointment_buffer_minutes(shop)
+    pkg_service_ids = [int(it["service_id"]) for pkg in packages for it in (pkg.items or []) if it.get("service_id")]
+    check_service_ids = list(dict.fromkeys([*unique_service_ids, *pkg_service_ids]))
+    buffer_minutes = appointment_buffer_minutes(shop, has_package=bool(packages))
     slots = calculate_available_slots_fast(
-        db, shop, appointment_date, duration_minutes, unique_service_ids, barber_id
+        db, shop, appointment_date, duration_minutes, check_service_ids, barber_id, buffer_minutes=buffer_minutes
     )
     return {"date": appointment_date.isoformat(), "service_duration_minutes": duration_minutes, "buffer_minutes": buffer_minutes, "slot_duration_minutes": duration_minutes + buffer_minutes, "slots": slots}
 
@@ -2232,23 +2366,33 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
     # collision-free B01, B02... sequence.
     shop = db.scalar(select(Shop).where(Shop.id == shop_id).with_for_update())
     service_ids = list(dict.fromkeys(payload.service_ids or ([payload.service_id] if payload.service_id else [])))
+    package_ids = list(dict.fromkeys(payload.package_ids or ([payload.package_id] if payload.package_id else [])))
     services = list(db.scalars(select(Service).where(Service.id.in_(service_ids))).all()) if service_ids else []
     services_by_id = {service.id: service for service in services}
     services = [services_by_id[service_id] for service_id in service_ids if service_id in services_by_id]
+    packages = list(db.scalars(select(ServicePackage).where(ServicePackage.id.in_(package_ids))).all()) if package_ids else []
+    packages_by_id = {pkg.id: pkg for pkg in packages}
+    packages = [packages_by_id[pid] for pid in package_ids if pid in packages_by_id]
     service = services[0] if services else None
     barber = db.get(Barber, payload.barber_id) if payload.barber_id else None
-    if shop is None or shop.approval_status != "approved" or len(services) != len(service_ids) or not services or any(item.shop_id != shop_id or not item.is_active for item in services):
+    if shop is None or shop.approval_status != "approved" or len(services) != len(service_ids) or any(item.shop_id != shop_id or not item.is_active for item in services):
         raise HTTPException(status_code=404, detail="Shop or service is unavailable")
+    if len(packages) != len(package_ids) or any(pkg.shop_id != shop_id or not pkg.is_active for pkg in packages):
+        raise HTTPException(status_code=404, detail="Selected package is unavailable")
+    if not services and not packages:
+        raise HTTPException(status_code=400, detail="Select at least one service or package")
     if not getattr(shop, "appointments_enabled", True):
         raise HTTPException(status_code=400, detail="Appointments are not enabled for this shop")
     customer = optional_customer(request, db)
-    total_duration = sum(item.duration_minutes for item in services)
-    total_price = sum(item.price_rupees for item in services)
+    total_duration = sum(item.duration_minutes for item in services) + sum(pkg.total_duration_minutes for pkg in packages)
+    total_price = sum(item.price_rupees for item in services) + sum(pkg.offer_price_rupees for pkg in packages)
+    pkg_service_ids = [int(it["service_id"]) for pkg in packages for it in (pkg.items or []) if it.get("service_id")]
+    promo_service_ids = list(dict.fromkeys([*service_ids, *pkg_service_ids]))
     _, applied_promo, discount_rupees, final_price = _apply_shop_promo(
         db,
         shop_id,
         payload.promo_code,
-        service_ids,
+        promo_service_ids,
         total_price,
         increment=True,
         customer_id=customer.id if customer else None,
@@ -2256,7 +2400,8 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         customer_email=customer.email if customer else None,
     )
     total_price = final_price if final_price is not None else total_price
-    service_names = ", ".join(item.name for item in services)
+    name_parts = [item.name for item in services] + [f"📦 {pkg.name}" for pkg in packages]
+    service_names = ", ".join(name_parts)
     if payload.scheduled_at.tzinfo is None or payload.scheduled_at <= datetime.now(timezone.utc):
         raise HTTPException(status_code=400, detail="Appointment must be in the future")
     try:
@@ -2277,14 +2422,14 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         if local_appointment < opening_at:
             opening_at -= timedelta(days=1)
             closing_at -= timedelta(days=1)
-    buffer_minutes = appointment_buffer_minutes(shop)
+    buffer_minutes = appointment_buffer_minutes(shop, has_package=bool(packages))
     service_finishes_at = local_appointment + timedelta(minutes=total_duration + buffer_minutes)
     within_hours = opening_at <= local_appointment and service_finishes_at <= closing_at
     if not within_hours:
         raise HTTPException(status_code=409, detail=f"Please select an appointment during shop opening hours: {shop.opens_at} to {shop.closes_at} ({shop.timezone}).")
     if barber and (barber.shop_id != shop_id or not barber.is_active):
         raise HTTPException(status_code=400, detail="Selected barber is unavailable")
-    available = available_barbers_for_slot(db, shop_id, payload.scheduled_at.astimezone(timezone.utc), total_duration, service_ids, payload.barber_id)
+    available = available_barbers_for_slot(db, shop_id, payload.scheduled_at.astimezone(timezone.utc), total_duration, promo_service_ids, payload.barber_id, buffer_minutes=buffer_minutes)
     if barber and barber not in available:
         raise HTTPException(status_code=409, detail=f"{barber.name} is unavailable for the full {total_duration}-minute booking. Choose another barber or slot.")
     if barber is None:
@@ -2334,10 +2479,12 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
     item = Appointment(
         shop_id=shop_id,
         customer_id=customer.id if customer else None,
-        service_id=service.id,
+        service_id=service.id if service else None,
         service_ids=service_ids,
+        package_ids=package_ids or None,
         service_names=service_names,
         total_duration_minutes=total_duration,
+        buffer_minutes=buffer_minutes,
         total_price_rupees=total_price,
         promo_code=applied_promo,
         discount_rupees=discount_rupees,
@@ -2798,6 +2945,32 @@ def validate_promo_code(
 def list_staff_offers(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_shop(staff, shop_id)
     return list(db.scalars(select(Offer).where(Offer.shop_id == shop_id).order_by(Offer.created_at.desc())).all())
+
+
+@app.post("/api/staff/shops/{shop_id}/offer-image")
+async def upload_offer_image(shop_id: int, image: UploadFile = File(...), staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    extensions = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+    if extensions.get(image.content_type or "") is None:
+        raise HTTPException(status_code=415, detail="Upload a JPG, PNG or WebP image")
+    content = await image.read(5 * 1024 * 1024 + 1)
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Offer image must be 5 MB or smaller")
+    if not content:
+        raise HTTPException(status_code=400, detail="The selected image is empty")
+    img_key = f"offer_image_{shop_id}_{secrets.token_hex(6)}"
+    url = save_media_asset(db, img_key, content, image.content_type or "image/jpeg", f"/api/offer-images/{img_key}")
+    db.commit()
+    return {"image_url": url}
+
+
+@app.get("/api/offer-images/{image_key}")
+def get_offer_image(image_key: str, db: Session = Depends(get_db)):
+    asset = db.scalar(select(MediaAsset).where(MediaAsset.asset_key == image_key))
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Offer image not found")
+    return Response(content=asset.data, media_type=asset.content_type, headers={"Cache-Control": "public, max-age=86400", "ETag": f'"{asset.etag}"'})
 
 
 @app.post("/api/staff/shops/{shop_id}/offers", response_model=OfferOut, status_code=201)

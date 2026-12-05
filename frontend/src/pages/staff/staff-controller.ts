@@ -746,7 +746,7 @@ async function refreshAll() {
     walkInButton.textContent = shop.queue_paused ? "New joins are paused" : "Add to live queue";
     document.querySelector("#shop-qr").src = `/api/shops/${shopId}/qr`;
     document.querySelector("#download-qr").href = `/api/shops/${shopId}/qr`;
-    fillShopForm(); renderServices(); renderBarbers(); fillStaffBarberSelect();
+    fillShopForm(); renderServices(); renderPackages(); fillPackageFormHelpers(); renderBarbers(); fillStaffBarberSelect();
     document.querySelector("#queue-nav-count").textContent = queueEntries.filter((entry) => ["waiting", "serving"].includes(entry.status)).length;
     document.querySelector("#appointment-nav-count").textContent = appointmentItems.length;
     renderQueue(queueEntries);
@@ -928,15 +928,184 @@ function renderQueue(entries) {
   });
 }
 
+function calcOfferPrice(sellPrice, dtype, dval) {
+  const sell = Math.max(0, Number(sellPrice) || 0);
+  const val = Math.max(0, Number(dval) || 0);
+  if (dtype === "percent") {
+    const pct = Math.min(100, val);
+    return Math.max(0, sell - Math.round((sell * pct) / 100));
+  }
+  if (dtype === "flat") {
+    return Math.max(0, sell - Math.min(sell, val));
+  }
+  return sell;
+}
+
 function renderServices() {
   const list = document.querySelector("#service-list");
   if (!shop.services || !shop.services.length) {
     list.innerHTML = '<div class="panel empty">No services added yet. Add a service above.</div>';
     return;
   }
-  list.innerHTML = shop.services.map((service) => `<article class="mini-card"><strong>${escapeHtml(service.name)}</strong><span>${service.duration_minutes} min · ₹${service.price_rupees}</span><div class="actions"><button data-service="${service.id}" class="secondary">Edit</button><button data-delete-service="${service.id}" class="ghost">Delete</button></div></article>`).join("");
+  list.innerHTML = shop.services.map((service) => {
+    const sell = service.sell_price_rupees ?? service.price_rupees;
+    const hasDisc = service.discount_type && service.discount_type !== "none" && Number(service.discount_value) > 0 && sell > service.price_rupees;
+    const discLabel = service.discount_type === "percent" ? `${service.discount_value}% OFF` : `₹${service.discount_value} OFF`;
+    const priceHtml = hasDisc
+      ? `<s>₹${sell}</s> <strong>₹${service.price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discLabel})</small>`
+      : `₹${service.price_rupees}`;
+    return `<article class="mini-card"><strong>${escapeHtml(service.name)}</strong><span>${service.duration_minutes} min · ${priceHtml}</span><div class="actions"><button data-service="${service.id}" class="secondary">Edit</button><button data-delete-service="${service.id}" class="ghost">Delete</button></div></article>`;
+  }).join("");
   list.querySelectorAll("[data-service]").forEach((button) => button.addEventListener("click", () => editService(Number(button.dataset.service))));
   list.querySelectorAll("[data-delete-service]").forEach((button) => button.addEventListener("click", () => deleteService(Number(button.dataset.deleteService))));
+}
+
+const DEFAULT_PACKAGE_TEMPLATES = [
+  {
+    key: "preset:groom_combo",
+    name: "Groom Complete Combo",
+    day_before_label: "1 Day Before",
+    items: [
+      { name: "Classic haircut", duration_minutes: 25, sell_price_rupees: 250 },
+      { name: "Beard trim", duration_minutes: 15, sell_price_rupees: 150 },
+      { name: "Head massage", duration_minutes: 20, sell_price_rupees: 200 },
+    ],
+    discount_type: "percent",
+    discount_value: 10,
+  },
+  {
+    key: "preset:wedding_glow",
+    name: "Pre-Wedding Grooming Package",
+    day_before_label: "2 Days Before",
+    items: [
+      { name: "Hair + beard", duration_minutes: 40, sell_price_rupees: 350 },
+      { name: "Facial & Cleanup", duration_minutes: 45, sell_price_rupees: 650 },
+    ],
+    discount_type: "percent",
+    discount_value: 15,
+  },
+  {
+    key: "preset:relax_spa",
+    name: "Relaxation Hair Spa",
+    day_before_label: "Same Day",
+    items: [
+      { name: "Classic haircut", duration_minutes: 25, sell_price_rupees: 250 },
+      { name: "Head massage", duration_minutes: 20, sell_price_rupees: 200 },
+    ],
+    discount_type: "flat",
+    discount_value: 50,
+  },
+];
+
+let pkgBuilderItems = [];
+let editingPackageId = null;
+
+function renderPackageBuilderItems() {
+  const container = document.querySelector("#pkg-items-list");
+  if (!container) return;
+  if (!pkgBuilderItems.length) {
+    container.innerHTML = '<p class="muted" style="margin:0;font-size:0.85rem;">No services added to package yet. Pick a service or add a custom item above.</p>';
+  } else {
+    container.innerHTML = pkgBuilderItems.map((it, idx) => `
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;">
+        <input type="text" data-pkg-item-name="${idx}" value="${escapeHtml(it.name)}" placeholder="Service name" style="flex:2;min-width:130px;padding:6px;" required />
+        <input type="number" data-pkg-item-dur="${idx}" value="${it.duration_minutes}" min="5" placeholder="Min" style="width:76px;padding:6px;" required />
+        <input type="number" data-pkg-item-price="${idx}" value="${it.sell_price_rupees}" min="0" placeholder="₹" style="width:86px;padding:6px;" required />
+        <button type="button" data-pkg-item-rm="${idx}" class="ghost" style="padding:4px 8px;">✕</button>
+      </div>`).join("");
+    container.querySelectorAll("[data-pkg-item-name]").forEach((el) => el.addEventListener("input", () => { pkgBuilderItems[Number(el.dataset.pkgItemName)].name = el.value; }));
+    container.querySelectorAll("[data-pkg-item-dur]").forEach((el) => el.addEventListener("input", () => { pkgBuilderItems[Number(el.dataset.pkgItemDur)].duration_minutes = Number(el.value) || 0; syncPackageTotals(); }));
+    container.querySelectorAll("[data-pkg-item-price]").forEach((el) => el.addEventListener("input", () => { pkgBuilderItems[Number(el.dataset.pkgItemPrice)].sell_price_rupees = Number(el.value) || 0; syncPackageTotals(); }));
+    container.querySelectorAll("[data-pkg-item-rm]").forEach((el) => el.addEventListener("click", () => { pkgBuilderItems.splice(Number(el.dataset.pkgItemRm), 1); renderPackageBuilderItems(); syncPackageTotals(); }));
+  }
+}
+
+function syncPackageTotals() {
+  const durEl = document.querySelector("#package-duration");
+  const sellEl = document.querySelector("#package-sell-price");
+  if (durEl) durEl.value = String(pkgBuilderItems.reduce((a, b) => a + (Number(b.duration_minutes) || 0), 0) || 30);
+  if (sellEl) sellEl.value = String(pkgBuilderItems.reduce((a, b) => a + (Number(b.sell_price_rupees) || 0), 0));
+  updatePackageOfferPrice();
+}
+
+function updatePackageOfferPrice() {
+  const sell = Number(document.querySelector("#package-sell-price")?.value || 0);
+  const dtype = document.querySelector("#package-discount-type")?.value || "none";
+  const dval = Number(document.querySelector("#package-discount-value")?.value || 0);
+  const offerEl = document.querySelector("#package-offer-price");
+  if (offerEl) offerEl.value = String(calcOfferPrice(sell, dtype, dval));
+}
+
+function fillPackageFormHelpers() {
+  const tplSel = document.querySelector("#package-template");
+  if (tplSel) {
+    const existingOpts = (shop?.packages || []).map((p) => `<option value="pkg:${p.id}">${escapeHtml(p.name)} (Existing)</option>`).join("");
+    const presetOpts = DEFAULT_PACKAGE_TEMPLATES.map((p) => `<option value="${p.key}">${escapeHtml(p.name)} (Default)</option>`).join("");
+    tplSel.innerHTML = `<option value="">Custom package</option>${existingOpts}${presetOpts}`;
+  }
+  const svcSel = document.querySelector("#pkg-add-existing-service");
+  if (svcSel) {
+    svcSel.innerHTML = '<option value="">-- Pick existing service --</option>' + (shop?.services || []).map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${s.duration_minutes} min · ₹${s.sell_price_rupees ?? s.price_rupees})</option>`).join("");
+  }
+  renderPackageBuilderItems();
+}
+
+function renderPackages() {
+  const list = document.querySelector("#package-list");
+  if (!list) return;
+  const pkgs = shop?.packages || [];
+  if (!pkgs.length) {
+    list.innerHTML = '<div class="panel empty">No packages created yet. Switch to Package above to create one.</div>';
+    return;
+  }
+  list.innerHTML = pkgs.map((pkg) => {
+    const hasDisc = pkg.discount_type && pkg.discount_type !== "none" && Number(pkg.discount_value) > 0 && pkg.sell_price_rupees > pkg.offer_price_rupees;
+    const discLabel = pkg.discount_type === "percent" ? `${pkg.discount_value}% OFF` : `₹${pkg.discount_value} OFF`;
+    const priceHtml = hasDisc
+      ? `<s>₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discLabel})</small>`
+      : `₹${pkg.offer_price_rupees}`;
+    const itemNames = (pkg.items || []).map((it) => escapeHtml(it.name)).join(" + ");
+    return `<article class="mini-card">
+      <strong>📦 ${escapeHtml(pkg.name)}${pkg.day_before_label ? ` <small style="background:#eef7ed;color:#0f3d32;padding:2px 7px;border-radius:999px;">${escapeHtml(pkg.day_before_label)}</small>` : ""}</strong>
+      <span>${pkg.total_duration_minutes} min (+30m buffer) · ${priceHtml}</span>
+      <small>${itemNames}</small>
+      <div class="actions">
+        <button type="button" data-edit-package="${pkg.id}" class="secondary">Edit</button>
+        <button type="button" data-delete-package="${pkg.id}" class="ghost">Delete</button>
+      </div>
+    </article>`;
+  }).join("");
+  list.querySelectorAll("[data-edit-package]").forEach((btn) => btn.addEventListener("click", () => startEditPackage(Number(btn.dataset.editPackage))));
+  list.querySelectorAll("[data-delete-package]").forEach((btn) => btn.addEventListener("click", () => deletePackage(Number(btn.dataset.deletePackage))));
+}
+
+function startEditPackage(pkgId) {
+  const pkg = (shop?.packages || []).find((p) => p.id === pkgId);
+  if (!pkg) return;
+  editingPackageId = pkg.id;
+  document.querySelector("#toggle-mode-package")?.click();
+  document.querySelector("#package-name").value = pkg.name;
+  document.querySelector("#package-day-before").value = pkg.day_before_label || "";
+  pkgBuilderItems = (pkg.items || []).map((i) => ({ ...i }));
+  renderPackageBuilderItems();
+  document.querySelector("#package-duration").value = pkg.total_duration_minutes;
+  document.querySelector("#package-sell-price").value = pkg.sell_price_rupees;
+  document.querySelector("#package-discount-type").value = pkg.discount_type || "none";
+  document.querySelector("#package-discount-value").value = pkg.discount_value || 0;
+  updatePackageOfferPrice();
+  const btn = document.querySelector("#package-submit-btn");
+  if (btn) btn.textContent = "Save package changes";
+  document.querySelector("#package-cancel-edit")?.classList.remove("hidden");
+  document.querySelector("#package-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deletePackage(pkgId) {
+  if (!confirm("Delete this package?")) return;
+  try {
+    await request(`/api/packages/${pkgId}`, { method: "DELETE" });
+    message("Package deleted");
+    await refreshAll();
+  } catch (reason) { error.textContent = reason.message; }
 }
 function renderStaff(users) {
   const list = document.querySelector("#staff-list");
@@ -991,9 +1160,36 @@ async function queueAction(id, action, barberId, serviceIds, card) {
   catch (reason) { showCardError(reason.message); }
 }
 async function editService(id) {
-  const service = shop.services.find((item) => item.id === id); const name = prompt("Service name", service.name); if (!name) return;
-  const duration = Number(prompt("Duration in minutes", service.duration_minutes)); const price = Number(prompt("Price in rupees", service.price_rupees));
-  await request(`/api/services/${id}`, { method: "PATCH", body: JSON.stringify({ name, duration_minutes: duration, price_rupees: price, is_active: true }) }); message("Service updated"); await refreshAll();
+  const service = shop.services.find((item) => item.id === id);
+  const name = prompt("Service name", service.name); if (!name) return;
+  const duration = Number(prompt("Duration in minutes", service.duration_minutes)); if (!duration) return;
+  const sellPrice = Number(prompt("Sell price in rupees (₹)", service.sell_price_rupees ?? service.price_rupees));
+  if (Number.isNaN(sellPrice) || sellPrice < 0) return;
+  const discTypeInput = prompt("Discount type: enter 'percent', 'flat', or 'none'", service.discount_type || "none");
+  if (discTypeInput === null) return;
+  const dtype = ["percent", "flat"].includes(discTypeInput.trim().toLowerCase()) ? discTypeInput.trim().toLowerCase() : "none";
+  let dval = 0;
+  if (dtype !== "none") {
+    dval = Number(prompt(dtype === "percent" ? "Discount percentage (%)" : "Flat discount (₹)", service.discount_value || 0));
+    if (Number.isNaN(dval) || dval < 0) return;
+  }
+  const offerPrice = calcOfferPrice(sellPrice, dtype, dval);
+  try {
+    await request(`/api/services/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        name: name.trim(),
+        duration_minutes: duration,
+        sell_price_rupees: sellPrice,
+        discount_type: dtype,
+        discount_value: dval,
+        price_rupees: offerPrice,
+        is_active: true,
+      }),
+    });
+    message("Service updated");
+    await refreshAll();
+  } catch (reason) { error.textContent = reason.message; }
 }
 async function deleteService(id) {
   if (!confirm("Delete this service? Historical queue and revenue records will be preserved.")) return;
@@ -1176,7 +1372,40 @@ document.querySelector("#remove-shop-photo")?.addEventListener("click", async ()
     await refreshAll();
   } catch (reason) { error.textContent = reason.message; }
 });
-document.querySelector("#service-template").addEventListener("change", (event) => { const option = event.target.selectedOptions[0]; if (!option.dataset.name) return; document.querySelector("#service-name").value = option.dataset.name; document.querySelector("#service-duration").value = option.dataset.duration; document.querySelector("#service-price").value = option.dataset.price; });
+function updateServiceOfferPrice() {
+  const sell = Number(document.querySelector("#service-sell-price")?.value || 0);
+  const dtype = document.querySelector("#service-discount-type")?.value || "none";
+  const dval = Number(document.querySelector("#service-discount-value")?.value || 0);
+  const offerEl = document.querySelector("#service-offer-price");
+  if (offerEl) offerEl.value = String(calcOfferPrice(sell, dtype, dval));
+}
+
+document.querySelector("#service-sell-price")?.addEventListener("input", updateServiceOfferPrice);
+document.querySelector("#service-discount-type")?.addEventListener("change", updateServiceOfferPrice);
+document.querySelector("#service-discount-value")?.addEventListener("input", updateServiceOfferPrice);
+
+document.querySelector("#toggle-mode-service")?.addEventListener("click", () => {
+  document.querySelector("#toggle-mode-service")?.classList.add("active");
+  document.querySelector("#toggle-mode-package")?.classList.remove("active");
+  document.querySelector("#service-form")?.classList.remove("hidden");
+  document.querySelector("#package-form")?.classList.add("hidden");
+});
+document.querySelector("#toggle-mode-package")?.addEventListener("click", () => {
+  document.querySelector("#toggle-mode-package")?.classList.add("active");
+  document.querySelector("#toggle-mode-service")?.classList.remove("active");
+  document.querySelector("#package-form")?.classList.remove("hidden");
+  document.querySelector("#service-form")?.classList.add("hidden");
+});
+
+document.querySelector("#service-template").addEventListener("change", (event) => {
+  const option = event.target.selectedOptions[0];
+  if (!option.dataset.name) return;
+  document.querySelector("#service-name").value = option.dataset.name;
+  document.querySelector("#service-duration").value = option.dataset.duration;
+  document.querySelector("#service-sell-price").value = option.dataset.price;
+  updateServiceOfferPrice();
+});
+
 document.querySelector("#service-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = "";
   const serviceName = document.querySelector("#service-name").value.trim();
@@ -1186,17 +1415,115 @@ document.querySelector("#service-form").addEventListener("submit", async (event)
     document.querySelector("#service-list")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     return;
   }
+  const sellPrice = Number(document.querySelector("#service-sell-price").value);
+  const dtype = document.querySelector("#service-discount-type").value || "none";
+  const dval = Number(document.querySelector("#service-discount-value").value || 0);
+  const offerPrice = calcOfferPrice(sellPrice, dtype, dval);
   try {
     await request(`/api/shops/${shopId}/services`, {
       method: "POST",
       body: JSON.stringify({
         name: serviceName,
         duration_minutes: Number(document.querySelector("#service-duration").value),
-        price_rupees: Number(document.querySelector("#service-price").value)
+        sell_price_rupees: sellPrice,
+        discount_type: dtype,
+        discount_value: dval,
+        price_rupees: offerPrice,
       })
     });
     event.target.reset();
+    document.querySelector("#service-offer-price").value = "0";
     message("Service added");
+    await refreshAll();
+  } catch (reason) { error.textContent = reason.message; }
+});
+
+document.querySelector("#package-template")?.addEventListener("change", (event) => {
+  const val = event.target.value;
+  if (!val) return;
+  let tpl = null;
+  if (val.startsWith("pkg:")) {
+    tpl = (shop?.packages || []).find((p) => p.id === Number(val.slice(4)));
+  } else {
+    tpl = DEFAULT_PACKAGE_TEMPLATES.find((p) => p.key === val);
+  }
+  if (!tpl) return;
+  document.querySelector("#package-name").value = tpl.name;
+  document.querySelector("#package-day-before").value = tpl.day_before_label || "";
+  pkgBuilderItems = (tpl.items || []).map((i) => ({ ...i }));
+  renderPackageBuilderItems();
+  syncPackageTotals();
+  document.querySelector("#package-discount-type").value = tpl.discount_type || "none";
+  document.querySelector("#package-discount-value").value = String(tpl.discount_value || 0);
+  updatePackageOfferPrice();
+});
+
+document.querySelector("#pkg-add-existing-btn")?.addEventListener("click", () => {
+  const svcId = Number(document.querySelector("#pkg-add-existing-service")?.value || 0);
+  const svc = (shop?.services || []).find((s) => s.id === svcId);
+  if (!svc) return;
+  pkgBuilderItems.push({ service_id: svc.id, name: svc.name, duration_minutes: svc.duration_minutes, sell_price_rupees: svc.sell_price_rupees ?? svc.price_rupees });
+  renderPackageBuilderItems();
+  syncPackageTotals();
+});
+
+document.querySelector("#pkg-add-custom-btn")?.addEventListener("click", () => {
+  pkgBuilderItems.push({ name: "Custom service", duration_minutes: 20, sell_price_rupees: 200 });
+  renderPackageBuilderItems();
+  syncPackageTotals();
+});
+
+document.querySelector("#package-sell-price")?.addEventListener("input", updatePackageOfferPrice);
+document.querySelector("#package-discount-type")?.addEventListener("change", updatePackageOfferPrice);
+document.querySelector("#package-discount-value")?.addEventListener("input", updatePackageOfferPrice);
+
+document.querySelector("#package-cancel-edit")?.addEventListener("click", () => {
+  editingPackageId = null;
+  pkgBuilderItems = [];
+  document.querySelector("#package-form")?.reset();
+  renderPackageBuilderItems();
+  document.querySelector("#package-offer-price").value = "0";
+  document.querySelector("#package-submit-btn").textContent = "Add package";
+  document.querySelector("#package-cancel-edit")?.classList.add("hidden");
+});
+
+document.querySelector("#package-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault(); error.textContent = "";
+  const pkgName = document.querySelector("#package-name").value.trim();
+  if (!pkgBuilderItems.length) {
+    error.textContent = "Please add at least one service to the package.";
+    return;
+  }
+  const cleanItems = pkgBuilderItems.map((i) => ({
+    ...(i.service_id ? { service_id: i.service_id } : {}),
+    name: String(i.name || "").trim(),
+    duration_minutes: Number(i.duration_minutes) || 5,
+    sell_price_rupees: Number(i.sell_price_rupees) || 0,
+  }));
+  const payload = {
+    name: pkgName,
+    day_before_label: document.querySelector("#package-day-before").value.trim() || null,
+    items: cleanItems,
+    total_duration_minutes: Number(document.querySelector("#package-duration").value),
+    sell_price_rupees: Number(document.querySelector("#package-sell-price").value),
+    discount_type: document.querySelector("#package-discount-type").value || "none",
+    discount_value: Number(document.querySelector("#package-discount-value").value || 0),
+  };
+  try {
+    if (editingPackageId) {
+      await request(`/api/packages/${editingPackageId}`, { method: "PATCH", body: JSON.stringify({ ...payload, is_active: true }) });
+      message("Package updated");
+      editingPackageId = null;
+      document.querySelector("#package-submit-btn").textContent = "Add package";
+      document.querySelector("#package-cancel-edit")?.classList.add("hidden");
+    } else {
+      await request(`/api/shops/${shopId}/packages`, { method: "POST", body: JSON.stringify(payload) });
+      message("Package created");
+    }
+    event.target.reset();
+    pkgBuilderItems = [];
+    renderPackageBuilderItems();
+    document.querySelector("#package-offer-price").value = "0";
     await refreshAll();
   } catch (reason) { error.textContent = reason.message; }
 });
@@ -1578,6 +1905,52 @@ function renderOfferThemeGallery() {
     renderOfferThemeGallery();
   }));
 }
+
+async function uploadCustomOfferFlyer(file) {
+  const fd = new FormData();
+  fd.append("image", file);
+  const resp = await fetch(`/api/staff/shops/${shopId}/offer-image`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: fd,
+  });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(formatApiError(body.detail));
+  return body.image_url;
+}
+
+document.querySelector("#offer-custom-image")?.addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  error.textContent = "";
+  try {
+    const url = await uploadCustomOfferFlyer(file);
+    const hiddenEl = document.querySelector("#offer-image-url");
+    if (hiddenEl) hiddenEl.value = url;
+    const prev = document.querySelector("#offer-custom-image-preview");
+    if (prev) { prev.src = url; prev.classList.remove("hidden"); }
+    message("Custom offer flyer uploaded");
+  } catch (reason) { error.textContent = reason.message; }
+});
+
+document.querySelector("#campaign-custom-image")?.addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  error.textContent = "";
+  try {
+    const url = await uploadCustomOfferFlyer(file);
+    const sel = document.querySelector("#campaign-image-select");
+    if (sel) {
+      const opt = document.createElement("option");
+      opt.value = url;
+      opt.textContent = "Custom Uploaded Flyer";
+      sel.appendChild(opt);
+      sel.value = url;
+      updateCampaignPreview();
+    }
+    message("Custom flyer uploaded");
+  } catch (reason) { error.textContent = reason.message; }
+});
 
 function renderOfferServiceCheckboxes() {
   const box = document.querySelector("#offer-services-checkboxes");

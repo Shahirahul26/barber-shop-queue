@@ -141,6 +141,9 @@ class ServiceOut(BaseModel):
     id: int
     name: str
     duration_minutes: int
+    sell_price_rupees: int | None = None
+    discount_type: str = "none"
+    discount_value: int = 0
     price_rupees: int
     is_active: bool
 
@@ -148,13 +151,62 @@ class ServiceOut(BaseModel):
 class ServiceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     duration_minutes: int = Field(ge=5, le=480)
-    price_rupees: int = Field(ge=0, le=100000)
+    price_rupees: int | None = Field(default=None, ge=0, le=100000)
+    sell_price_rupees: int | None = Field(default=None, ge=0, le=100000)
+    discount_type: str = Field(default="none", pattern="^(none|percent|flat)$")
+    discount_value: int = Field(default=0, ge=0, le=100000)
 
 
 class ServiceUpdate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     duration_minutes: int = Field(ge=5, le=480)
-    price_rupees: int = Field(ge=0, le=100000)
+    price_rupees: int | None = Field(default=None, ge=0, le=100000)
+    sell_price_rupees: int | None = Field(default=None, ge=0, le=100000)
+    discount_type: str = Field(default="none", pattern="^(none|percent|flat)$")
+    discount_value: int = Field(default=0, ge=0, le=100000)
+    is_active: bool
+
+
+class PackageItemIn(BaseModel):
+    service_id: int | None = None
+    name: str = Field(min_length=2, max_length=100)
+    duration_minutes: int = Field(ge=5, le=480)
+    sell_price_rupees: int = Field(ge=0, le=100000)
+
+
+class ServicePackageCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    day_before_label: str | None = Field(default=None, max_length=80)
+    items: list[PackageItemIn] = Field(min_length=1, max_length=20)
+    total_duration_minutes: int | None = Field(default=None, ge=5, le=960)
+    sell_price_rupees: int | None = Field(default=None, ge=0, le=200000)
+    discount_type: str = Field(default="none", pattern="^(none|percent|flat)$")
+    discount_value: int = Field(default=0, ge=0, le=200000)
+
+
+class ServicePackageUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    day_before_label: str | None = Field(default=None, max_length=80)
+    items: list[PackageItemIn] = Field(min_length=1, max_length=20)
+    total_duration_minutes: int | None = Field(default=None, ge=5, le=960)
+    sell_price_rupees: int | None = Field(default=None, ge=0, le=200000)
+    discount_type: str = Field(default="none", pattern="^(none|percent|flat)$")
+    discount_value: int = Field(default=0, ge=0, le=200000)
+    is_active: bool = True
+
+
+class ServicePackageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    shop_id: int
+    name: str
+    day_before_label: str | None = None
+    items: list[dict] = []
+    total_duration_minutes: int
+    sell_price_rupees: int
+    discount_type: str = "none"
+    discount_value: int = 0
+    offer_price_rupees: int
     is_active: bool
 
 
@@ -298,6 +350,7 @@ class ShopOut(BaseModel):
     waiting_count: int
     estimated_wait_minutes: int
     services: list[ServiceOut]
+    packages: list[ServicePackageOut] = []
     barbers: list[BarberOut]
 
 
@@ -435,7 +488,9 @@ class AppointmentCreate(BaseModel):
     age: int | None = Field(default=None, ge=1, le=120)
     book_for_other: bool = False
     service_id: int | None = None
-    service_ids: list[int] | None = Field(default=None, min_length=1, max_length=20)
+    service_ids: list[int] | None = Field(default=None, max_length=20)
+    package_id: int | None = None
+    package_ids: list[int] | None = Field(default=None, max_length=20)
     barber_id: int | None = None
     scheduled_at: datetime
     promo_code: str | None = Field(default=None, max_length=30)
@@ -447,13 +502,15 @@ class AppointmentOut(BaseModel):
     token: str
     shop_id: int
     shop_name: str | None = None
-    service_id: int
-    service_ids: list[int]
+    service_id: int | None = None
+    service_ids: list[int] = []
+    package_ids: list[int] = []
     barber_id: int | None
     customer_name: str
     phone: str | None
     service_name: str
     total_duration_minutes: int
+    buffer_minutes: int = 5
     total_price_rupees: int
     promo_code: str | None = None
     discount_rupees: int = 0
