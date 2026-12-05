@@ -182,7 +182,6 @@ function showCustomerApp(customer) {
   document.querySelector("#show-customer-profile").classList.remove("hidden");
   document.querySelector("#customer-name").value = customer.name || ""; if (customer.phone) document.querySelector("#phone").value = customer.phone;
   document.querySelector("#profile-name").textContent = customer.name || "Not provided";
-  document.querySelector("#profile-email").textContent = customer.email || "Not provided";
   document.querySelector("#profile-phone").textContent = customer.phone || "Not provided";
   document.querySelector("#profile-age").textContent = customer.age ?? "Not provided";
   document.querySelector("#profile-gender").textContent = (customer.gender || "Not provided").replaceAll("_", " ");
@@ -223,7 +222,7 @@ document.querySelectorAll("[data-profile-tab]").forEach((button) => button.addEv
 const customerDetailsTab = document.querySelector("#customer-details-tab");
 if (customerDetailsTab) {
   customerDetailsTab.insertAdjacentHTML("afterbegin", '<div class="section-heading"><h3>Your details</h3><button id="edit-customer-details" type="button" class="secondary">Edit details</button></div>');
-  customerDetailsTab.insertAdjacentHTML("beforeend", '<form id="customer-details-form" class="single-column-form hidden"><label>Name<input id="edit-customer-name" minlength="2" maxlength="100" autocomplete="name" required /></label><label>Age<input id="edit-customer-age" type="number" min="5" max="110" required /></label><label>Gender<select id="edit-customer-gender" required><option value="male">Male</option><option value="female">Female</option><option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option></select></label><p class="muted small-note">Your verified email and mobile number cannot be changed here.</p><div class="actions"><button type="submit">Save changes</button><button id="cancel-customer-details" type="button" class="ghost">Cancel</button></div><p id="customer-details-result" class="success" aria-live="polite"></p></form>');
+  customerDetailsTab.insertAdjacentHTML("beforeend", '<form id="customer-details-form" class="single-column-form hidden"><label>Name<input id="edit-customer-name" minlength="2" maxlength="100" autocomplete="name" required /></label><label>Age<input id="edit-customer-age" type="number" min="5" max="110" required /></label><label>Gender<select id="edit-customer-gender" required><option value="male">Male</option><option value="female">Female</option><option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option></select></label><p class="muted small-note">Your verified mobile number cannot be changed here.</p><div class="actions"><button type="submit">Save changes</button><button id="cancel-customer-details" type="button" class="ghost">Cancel</button></div><p id="customer-details-result" class="success" aria-live="polite"></p></form>');
 }
 function setCustomerDetailsEdit(open) {
   document.querySelector(".profile-details")?.classList.toggle("hidden", open);
@@ -847,12 +846,12 @@ let currentGenderFilter = "all";
 function formatShopGenderBadge(genderType) {
   const type = (genderType || "unisex").toLowerCase();
   if (type === "men") {
-    return '<span class="shop-gender-badge men" title="Men\'s Salon">💈 Men\'s Salon</span>';
+    return '<span class="shop-gender-badge men" title="Men\'s Salon">🧔 Men\'s Salon</span>';
   }
   if (type === "women") {
     return '<span class="shop-gender-badge women" title="Ladies Parlour">💇‍♀️ Ladies Parlour</span>';
   }
-  return '<span class="shop-gender-badge unisex" title="Unisex Salon">🚻 Unisex Salon</span>';
+  return '<span class="shop-gender-badge unisex" title="Unisex Salon">✨ Unisex Salon</span>';
 }
 
 function renderShopCards(shops, showAll = false) {
@@ -899,7 +898,7 @@ function renderShopCards(shops, showAll = false) {
     const visitedBadgeHtml = visitedSet.has(item.id)
       ? '<span class="shop-visited-pill" style="background:#eef7ed;color:#0f3d32;border:1px solid #c8e6d2;padding:2px 8px;border-radius:999px;font-size:0.7rem;font-weight:800;">★ Visited before</span>'
       : "";
-    return `<article class="shop-market-card clickable-shop-card" data-shop-id="${item.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.name)} details">${item.photo_url ? `<img src="${item.photo_url}" alt="${escapeHtml(item.name)}" />` : '<div class="shop-card-placeholder">GROOMNIZE</div>'}<div class="shop-market-content"><div class="shop-card-header"><div class="shop-card-title-wrap"><h3>${escapeHtml(item.name)}</h3>${formatShopGenderBadge(item.gender_type)}${visitedBadgeHtml}</div><span class="view-details-pill">View shop ›</span></div><p class="shop-rating-summary">${ratingSummary(item)}</p><p>${escapeHtml(item.address)}</p><small>${item.opens_at}–${item.closes_at} · ${item.waiting_count} waiting · ${item.estimated_wait_minutes} estimated minutes</small><p class="card-services">${(item.services || []).slice(0, 3).map((service) => `${escapeHtml(service.name)} ₹${service.price_rupees}`).join(" · ")}</p><div class="actions"><button type="button" data-open-shop="${item.id}">Join live queue</button>${bookButtonHtml}<a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener" class="card-direction-btn" title="Navigate with Google Maps" onclick="event.stopPropagation()">🧭 Directions</a></div></div></article>`;
+    return `<article class="shop-market-card clickable-shop-card" data-shop-id="${item.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.name)} details">${item.photo_url ? `<img src="${item.photo_url}" alt="${escapeHtml(item.name)}" />` : '<div class="shop-card-placeholder">GROOMNIZE</div>'}<div class="shop-market-content"><div class="shop-card-header"><div class="shop-card-title-wrap"><h3>${escapeHtml(item.name)}</h3>${formatShopGenderBadge(item.gender_type)}${visitedBadgeHtml}</div><span class="view-details-pill">View shop ›</span></div><p class="shop-rating-summary">${ratingSummary(item)}</p><p class="shop-card-address">📍 ${escapeHtml(item.address)}</p><small>${item.opens_at}–${item.closes_at} · ${item.waiting_count} waiting · ${item.estimated_wait_minutes} estimated minutes</small><p class="card-services">${(item.services || []).slice(0, 3).map((service) => `${escapeHtml(service.name)} ₹${service.price_rupees}`).join(" · ")}</p><div class="actions"><button type="button" data-open-shop="${item.id}">Join live queue</button>${bookButtonHtml}<a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener" class="card-direction-btn" title="Navigate with Google Maps" onclick="event.stopPropagation()">🧭 Directions</a></div></div></article>`;
   }).join("");
 
   cards.querySelectorAll(".clickable-shop-card").forEach((card) => {
@@ -968,7 +967,7 @@ async function loadShop() {
     genderBadge.classList.remove("hidden");
   }
   document.querySelector("#shop-average-rating").textContent = ratingSummary(currentShop);
-  document.querySelector("#shop-address").textContent = `${currentShop.address} · ${currentShop.opens_at}–${currentShop.closes_at}`;
+  document.querySelector("#shop-address").textContent = `📍 ${currentShop.address} · ${currentShop.opens_at}–${currentShop.closes_at}`;
   const navLink = document.querySelector("#shop-navigation-link");
   if (navLink) {
     const dest = (currentShop.latitude && currentShop.longitude)

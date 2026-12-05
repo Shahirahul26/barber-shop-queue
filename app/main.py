@@ -1293,7 +1293,7 @@ async def add_service(shop_id: int, payload: ServiceCreate, staff: StaffUser = D
         )
     )
     if existing:
-        raise HTTPException(status_code=409, detail=f"Service '{existing.name}' already exists. Please edit the existing service instead.")
+        raise HTTPException(status_code=409, detail="This service already exists. You can edit its price and time below.")
     data = payload.model_dump()
     data["name"] = svc_name
     service = Service(shop_id=shop_id, **data)

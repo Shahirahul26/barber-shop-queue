@@ -1109,7 +1109,7 @@ document.querySelector("#service-form").addEventListener("submit", async (event)
   const serviceName = document.querySelector("#service-name").value.trim();
   const existing = (shop?.services || []).find((s) => s.name.trim().toLowerCase() === serviceName.toLowerCase());
   if (existing) {
-    error.textContent = `Service "${existing.name}" already exists. Please use Edit on the existing service below.`;
+    error.textContent = "This service already exists. You can edit its price and time below.";
     document.querySelector("#service-list")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     return;
   }
