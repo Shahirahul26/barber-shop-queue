@@ -1092,6 +1092,9 @@ async function validateCustomerPromo(mode) {
     ? [...document.querySelectorAll("#join-services-grid .service-card-choice.selected")].map((c) => Number(c.dataset.serviceId)).filter(Boolean)
     : selectedAppointmentServiceIds();
   const params = new URLSearchParams({ code });
+  const phoneVal = document.querySelector("#phone")?.value.trim() || currentCustomer?.phone;
+  if (phoneVal) params.set("phone", phoneVal);
+  if (currentCustomer?.email) params.set("email", currentCustomer.email);
   serviceIds.forEach((id) => params.append("service_ids", String(id)));
   try {
     const res = await api(`/api/shops/${shopId}/offers/validate?${params.toString()}`);

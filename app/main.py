@@ -1129,6 +1129,8 @@ def reset_password(payload: PasswordResetConfirm, db: Session = Depends(get_db))
 def register_shop(payload: AdminShopCreate, db: Session = Depends(get_db)):
     if not payload.terms_accepted:
         raise HTTPException(status_code=422, detail="Accept the Terms and Conditions before registering your shop")
+    if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", payload.address.strip()):
+        raise HTTPException(status_code=422, detail="Please enter the shop's physical street address, not an email address.")
     email = payload.owner_email.lower()
     if db.scalar(select(StaffUser.id).where(StaffUser.email == email)):
         raise HTTPException(status_code=409, detail="This email is already registered. Sign in or ask an administrator to reset your password.")
@@ -1233,6 +1235,8 @@ async def update_shop(shop_id: int, payload: ShopUpdate, staff: StaffUser = Depe
     require_shop(staff, shop_id)
     require_owner(staff)
     shop = db.get(Shop, shop_id)
+    if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", payload.address.strip()):
+        raise HTTPException(status_code=422, detail="Please enter the shop's physical street address, not an email address.")
     for field, value in payload.model_dump().items():
         setattr(shop, field, value.strip() if isinstance(value, str) else value)
     db.commit()
@@ -1478,6 +1482,9 @@ def _apply_shop_promo(
     service_ids: list[int],
     total_price: int | None,
     increment: bool = False,
+    customer_id: int | None = None,
+    customer_phone: str | None = None,
+    customer_email: str | None = None,
 ) -> tuple[Offer | None, str | None, int, int | None]:
     if not promo_code or not promo_code.strip():
         return None, None, 0, total_price
@@ -1494,6 +1501,40 @@ def _apply_shop_promo(
         raise HTTPException(status_code=400, detail=f"Promo code '{code}' has expired")
     if offer.max_redemptions is not None and offer.redemption_count >= offer.max_redemptions:
         raise HTTPException(status_code=409, detail=f"Promo code '{code}' has reached its maximum redemptions")
+    q_ident = []
+    a_ident = []
+    if customer_id is not None:
+        q_ident.append(QueueEntry.customer_id == customer_id)
+        a_ident.append(Appointment.customer_id == customer_id)
+    if customer_phone and customer_phone.strip():
+        clean_phone = customer_phone.strip()
+        q_ident.append(QueueEntry.phone == clean_phone)
+        a_ident.append(Appointment.phone == clean_phone)
+    if customer_email and customer_email.strip():
+        clean_email = customer_email.strip().lower()
+        q_ident.append(func.lower(QueueEntry.email) == clean_email)
+    if q_ident:
+        already_q = db.scalar(
+            select(QueueEntry.id).where(
+                QueueEntry.shop_id == shop_id,
+                QueueEntry.promo_code == code,
+                QueueEntry.status != QueueStatus.CANCELLED,
+                or_(*q_ident),
+            )
+        )
+        if already_q:
+            raise HTTPException(status_code=409, detail="This offer is already redeemed by you.")
+    if a_ident:
+        already_a = db.scalar(
+            select(Appointment.id).where(
+                Appointment.shop_id == shop_id,
+                Appointment.promo_code == code,
+                Appointment.status != "cancelled",
+                or_(*a_ident),
+            )
+        )
+        if already_a:
+            raise HTTPException(status_code=409, detail="This offer is already redeemed by you.")
     if offer.service_ids and service_ids:
         allowed = set(offer.service_ids)
         if not any(sid in allowed for sid in service_ids):
@@ -1524,16 +1565,24 @@ async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Ses
         raise HTTPException(status_code=400, detail="Choose a service for the walk-in customer")
     if shop.queue_paused:
         raise HTTPException(status_code=409, detail="This shop has temporarily paused new queue entries")
+    customer = optional_customer(request, db)
     total_duration = sum(s.duration_minutes for s in services) if services else (service.duration_minutes if service else None)
     total_price = sum(s.price_rupees for s in services) if services else (service.price_rupees if service else None)
     _, applied_promo, discount_rupees, total_price = _apply_shop_promo(
-        db, shop_id, payload.promo_code, service_ids, total_price, increment=True
+        db,
+        shop_id,
+        payload.promo_code,
+        service_ids,
+        total_price,
+        increment=True,
+        customer_id=customer.id if customer else None,
+        customer_phone=payload.phone or (customer.phone if customer else None),
+        customer_email=(str(payload.email) if payload.email else None) or (customer.email if customer else None),
     )
     service_names = ", ".join(s.name for s in services) if services else None
     barber = db.get(Barber, payload.barber_id) if payload.barber_id else None
     if barber and (barber.shop_id != shop_id or not barber.is_active):
         raise HTTPException(status_code=400, detail="Selected barber is unavailable")
-    customer = optional_customer(request, db)
     try:
         shop_timezone = ZoneInfo(shop.timezone)
     except ZoneInfoNotFoundError:
@@ -1879,19 +1928,27 @@ async def delete_barber(barber_id: int, staff: StaffUser = Depends(current_staff
     serving = db.scalar(select(QueueEntry.id).where(QueueEntry.barber_id == barber.id, QueueEntry.status == QueueStatus.SERVING))
     if serving:
         raise HTTPException(status_code=409, detail="Complete or reassign this barber's active service before deleting them")
-    for entry in db.scalars(select(QueueEntry).where(QueueEntry.barber_id == barber.id, QueueEntry.status == QueueStatus.WAITING)).all():
+    for staff_user in db.scalars(select(StaffUser).where(StaffUser.barber_id == barber.id)).all():
+        staff_user.barber_id = None
+    for entry in db.scalars(select(QueueEntry).where(QueueEntry.barber_id == barber.id)).all():
         entry.barber_id = None
-    for appointment in db.scalars(select(Appointment).where(Appointment.barber_id == barber.id, Appointment.status.in_(("booked", "confirmed")))).all():
+    for appointment in db.scalars(select(Appointment).where(Appointment.barber_id == barber.id)).all():
         appointment.barber_id = None
-    barber.is_active = False
+    for rating in db.scalars(select(Rating).where(Rating.barber_id == barber.id)).all():
+        rating.barber_id = None
+    for invite in db.scalars(select(TeamInvitation).where(TeamInvitation.barber_id == barber.id)).all():
+        invite.barber_id = None
     if barber.membership_id:
         membership = db.get(ShopBarberMembership, barber.membership_id)
-        membership.is_active = False
-        membership.status = "ended"
-        membership.left_on = date.today()
-    audit(db, "barber.deleted", staff, barber.shop_id, f"{barber.id}:{barber.name}")
+        if membership:
+            membership.is_active = False
+            membership.status = "ended"
+            membership.left_on = date.today()
+    barber_shop_id, barber_name = barber.shop_id, barber.name
+    db.delete(barber)
+    audit(db, "barber.deleted", staff, barber_shop_id, f"{barber_id}:{barber_name}")
     db.commit()
-    await manager.queue_changed(barber.shop_id)
+    await manager.queue_changed(barber_shop_id)
 
 
 @app.get("/api/barber-profiles/search")
@@ -2075,10 +2132,19 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         raise HTTPException(status_code=404, detail="Shop or service is unavailable")
     if not getattr(shop, "appointments_enabled", True):
         raise HTTPException(status_code=400, detail="Appointments are not enabled for this shop")
+    customer = optional_customer(request, db)
     total_duration = sum(item.duration_minutes for item in services)
     total_price = sum(item.price_rupees for item in services)
     _, applied_promo, discount_rupees, final_price = _apply_shop_promo(
-        db, shop_id, payload.promo_code, service_ids, total_price, increment=True
+        db,
+        shop_id,
+        payload.promo_code,
+        service_ids,
+        total_price,
+        increment=True,
+        customer_id=customer.id if customer else None,
+        customer_phone=payload.phone or (customer.phone if customer else None),
+        customer_email=customer.email if customer else None,
     )
     total_price = final_price if final_price is not None else total_price
     service_names = ", ".join(item.name for item in services)
@@ -2115,7 +2181,6 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         if not available:
             raise HTTPException(status_code=409, detail="All barbers are busy during this service slot. Choose another time.")
         barber = available[0]
-    customer = optional_customer(request, db)
     existing_conds = [
         Appointment.shop_id == shop_id,
         Appointment.status.in_(("booked", "confirmed", "queued"))
@@ -2582,16 +2647,28 @@ def list_public_offers(shop_id: int, db: Session = Depends(get_db)):
 @app.get("/api/shops/{shop_id}/offers/validate", response_model=PromoValidateOut)
 def validate_promo_code(
     shop_id: int,
+    request: Request,
     code: str = Query(min_length=1, max_length=30),
     service_ids: list[int] = Query(default=[]),
+    phone: str | None = Query(default=None),
+    email: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
+    customer = optional_customer(request, db)
     services = list(db.scalars(
         select(Service).where(Service.id.in_(service_ids), Service.shop_id == shop_id, Service.is_active.is_(True))
     ).all()) if service_ids else []
     base_price = sum(s.price_rupees for s in services) if services else 0
     offer, norm_code, discount, final_price = _apply_shop_promo(
-        db, shop_id, code, service_ids, base_price, increment=False
+        db,
+        shop_id,
+        code,
+        service_ids,
+        base_price,
+        increment=False,
+        customer_id=customer.id if customer else None,
+        customer_phone=phone or (customer.phone if customer else None),
+        customer_email=email or (customer.email if customer else None),
     )
     assert offer is not None and norm_code is not None
     return PromoValidateOut(
