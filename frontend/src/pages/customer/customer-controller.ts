@@ -842,28 +842,29 @@ async function selectAndShowShop(targetShopId, options = {}) {
   }
 }
 
-let currentGenderFilter = "unisex";
+let currentGenderFilter = "all";
 
 function formatShopGenderBadge(genderType) {
   const type = (genderType || "unisex").toLowerCase();
   if (type === "men") {
-    return '<span class="shop-gender-badge men" title="Men & Gents">💈 Men &amp; Gents</span>';
+    return '<span class="shop-gender-badge men" title="Men\'s Salon">💈 Men\'s Salon</span>';
   }
   if (type === "women") {
-    return '<span class="shop-gender-badge women" title="Women & Ladies">💇‍♀️ Women &amp; Ladies</span>';
+    return '<span class="shop-gender-badge women" title="Ladies Parlour">💇‍♀️ Ladies Parlour</span>';
   }
-  return '<span class="shop-gender-badge unisex" title="Unisex - All genders welcome">🚻 Unisex</span>';
+  return '<span class="shop-gender-badge unisex" title="Unisex Salon">🚻 Unisex Salon</span>';
 }
 
 function renderShopCards(shops, showAll = false) {
   const cards = document.querySelector("#nearby-shop-cards");
   let displayShops = showAll ? shops : shops.filter((item) => item.id !== shopId);
-  if (currentGenderFilter === "men") {
+  if (currentGenderFilter === "unisex") {
+    displayShops = displayShops.filter((item) => (item.gender_type || "unisex").toLowerCase() === "unisex");
+  } else if (currentGenderFilter === "men") {
     displayShops = displayShops.filter((item) => (item.gender_type || "unisex").toLowerCase() === "men");
   } else if (currentGenderFilter === "women") {
     displayShops = displayShops.filter((item) => (item.gender_type || "unisex").toLowerCase() === "women");
   }
-  // When 'unisex' is active: all shops are displayed
   if (!displayShops.length) {
     cards.innerHTML = '<p class="muted">No shops match the selected category.</p>';
     return;
