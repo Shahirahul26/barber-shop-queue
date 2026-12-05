@@ -419,17 +419,19 @@ button,.button-link{border-radius:12px;font-weight:800;transition:transform .18s
 .card-direction-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-  font-size: 0.85rem;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
   font-weight: 700;
-  border-radius: 10px;
+  border-radius: 999px;
   background: #f0f7f4;
   color: #1b4d42;
   border: 1px solid #b7d8cd;
   text-decoration: none;
   transition: background 0.16s, transform 0.16s;
   justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .card-direction-btn:hover {
   background: #dcefe8;
@@ -561,6 +563,16 @@ button,.button-link{border-radius:12px;font-weight:800;transition:transform .18s
   margin-bottom: 6px;
 }
 .shop-card-header h3 {
+  margin: 0;
+}
+.shop-rating-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.shop-rating-row .shop-rating-summary {
   margin: 0;
 }
 .view-details-pill {
