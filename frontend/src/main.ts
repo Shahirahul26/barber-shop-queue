@@ -10,6 +10,7 @@ const routes: Routes = [
   { path: 'admin', title: "GroomNize · Platform admin", loadComponent: () => import('./pages/admin/admin').then((module) => module.AdminPage) },
   { path: 'shop', title: "GroomNize for Shops · Keep Every Chair Moving", loadComponent: () => import('./pages/shop/shop').then((module) => module.ShopPage) },
   { path: 'terms', title: "GroomNize · Terms and Conditions", loadComponent: () => import('./pages/terms/terms').then((module) => module.TermsPage) },
+  { path: 'contact', title: "GroomNize · Contact Us", loadComponent: () => import('./pages/contact/contact').then((module) => module.ContactPage) },
   { path: 'presentation', title: "GroomNize — Win-Win Salon Queue & Booking Presentation", loadComponent: () => import('./pages/presentation/presentation').then((module) => module.PresentationPage) },
   { path: 'visiting-card', title: "GroomNize — Executive Visiting Card", loadComponent: () => import('./pages/visiting-card/visiting-card').then((module) => module.VisitingCardPage) },
   { path: 'demo', title: "GroomNize · Full Software Video Demo", loadComponent: () => import('./pages/demo/demo').then((module) => module.DemoPage) },

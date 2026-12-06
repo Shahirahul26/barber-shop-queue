@@ -536,6 +536,11 @@ def terms_page():
     return frontend_page()
 
 
+@app.get("/contact", include_in_schema=False)
+def contact_page():
+    return frontend_page()
+
+
 @app.get("/admin", include_in_schema=False)
 def admin_page():
     return frontend_page()
