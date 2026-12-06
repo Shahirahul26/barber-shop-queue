@@ -1220,9 +1220,19 @@ async function loadShopOffers() {
       if (aInput) aInput.value = code;
       validateCustomerPromo("join");
       validateCustomerPromo("appt");
-      const joinPanelEl = document.querySelector("#join-panel");
-      if (joinPanelEl && joinPanelEl.classList.contains("hidden")) {
-        document.querySelector("#show-join-options")?.click();
+      const appointmentsAllowed = currentShop?.appointments_enabled !== false;
+      const apptPanelEl = document.querySelector("#appointment-panel");
+      if (appointmentsAllowed && apptPanelEl) {
+        if (apptPanelEl.classList.contains("hidden")) {
+          document.querySelector("#show-appointment-options")?.click();
+        } else {
+          apptPanelEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } else {
+        const joinPanelEl = document.querySelector("#join-panel");
+        if (joinPanelEl && joinPanelEl.classList.contains("hidden")) {
+          document.querySelector("#show-join-options")?.click();
+        }
       }
     }));
   } catch (_) {
