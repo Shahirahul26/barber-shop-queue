@@ -335,6 +335,9 @@ class ShopOut(BaseModel):
     address: str
     phone: str | None
     gst_number: str | None
+    aadhaar_number: str | None = None
+    pan_number: str | None = None
+    kyc_document_url: str | None = None
     slug: str
     latitude: float | None
     longitude: float | None
@@ -364,6 +367,9 @@ class ShopUpdate(BaseModel):
     address: str = Field(min_length=5, max_length=240)
     phone: str | None = Field(default=None, max_length=20)
     gst_number: str | None = Field(default=None, min_length=15, max_length=15, pattern="^[0-9A-Z]{15}$")
+    aadhaar_number: str | None = Field(default=None, min_length=12, max_length=12, pattern="^[0-9]{12}$")
+    pan_number: str | None = Field(default=None, min_length=10, max_length=10, pattern="^[A-Z]{5}[0-9]{4}[A-Z]$")
+    kyc_document_url: str | None = Field(default=None, max_length=300)
     timezone: str = Field(default="Asia/Kolkata", max_length=64)
     opens_at: str = Field(pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$")
     closes_at: str = Field(pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$")
@@ -457,6 +463,9 @@ class AdminShopCreate(BaseModel):
     address: str = Field(min_length=5, max_length=240)
     phone: str | None = Field(default=None, max_length=20)
     gst_number: str | None = Field(default=None, min_length=15, max_length=15, pattern="^[0-9A-Z]{15}$")
+    aadhaar_number: str | None = Field(default=None, min_length=12, max_length=12, pattern="^[0-9]{12}$")
+    pan_number: str | None = Field(default=None, min_length=10, max_length=10, pattern="^[A-Z]{5}[0-9]{4}[A-Z]$")
+    kyc_document_url: str | None = Field(default=None, max_length=300)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
     gender_type: str | None = Field(default="unisex", pattern="^(unisex|men|women)$")

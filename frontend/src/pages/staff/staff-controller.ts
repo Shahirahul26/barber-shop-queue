@@ -403,22 +403,21 @@ function acceptSession(session, identifier = "") {
   if (session.must_change_password) { document.querySelector('[data-tab="settings"]').click(); document.querySelector("#password-notice").textContent = "Your administrator issued a temporary password. Change it now before continuing."; error.textContent = "Please change your temporary password."; }
 }
 
-async function handleGoogleCredential(googleResponse) {
-  error.textContent = "";
-  try { const response = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential: googleResponse.credential, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) }); const session = await response.json(); if (!response.ok) throw new Error(formatApiError(session.detail)); acceptSession(session); }
-  catch (reason) { error.textContent = reason.message; }
+function redirectToStaffRegistration(identifier, msg) {
+  error.textContent = msg || "User is not authorized. Please register your shop.";
+  document.querySelector("#login-panel")?.classList.add("hidden");
+  document.querySelector("#registration-panel")?.classList.remove("hidden");
+  document.querySelector("#tab-staff-register")?.classList.add("active");
+  document.querySelector("#tab-staff-signin")?.classList.remove("active");
+  if (identifier && identifier.includes("@")) {
+    const regEmailEl = document.querySelector("#register-email");
+    if (regEmailEl) regEmailEl.value = identifier;
+  } else if (identifier) {
+    const regPhoneEl = document.querySelector("#register-phone");
+    if (regPhoneEl) regPhoneEl.value = identifier;
+  }
+  document.querySelector("#registration-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-window.handleGoogleCredential = handleGoogleCredential;
-
-async function initializeGoogleLogin() {
-  const config = await fetch("/api/auth/google/config").then((response) => response.json()).catch(() => ({ enabled: false }));
-  if (!config.enabled) { const note = document.querySelector("#google-login-note"); note.textContent = "Google sign-in becomes available after GOOGLE_CLIENT_ID is configured."; note.classList.remove("hidden"); return; }
-  if (!window.google?.accounts?.id) return;
-  document.querySelector("#google-login-area").classList.remove("hidden");
-  google.accounts.id.initialize({ client_id: config.client_id, callback: handleGoogleCredential });
-  google.accounts.id.renderButton(document.querySelector("#google-signin-button"), { theme: "outline", size: "large", width: 320, text: "signin_with" });
-}
-if (window.google?.accounts?.id) initializeGoogleLogin(); else document.querySelector("#google-identity-script").addEventListener("load", initializeGoogleLogin);
 
 document.querySelector("#login-form").addEventListener("submit", async (event) => {
   event.preventDefault(); error.textContent = ""; success.textContent = "";
@@ -427,7 +426,15 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
     button.disabled = true; button.textContent = "Signing in…";
     const identifier = document.querySelector("#email").value.trim();
     const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, email: identifier, password: document.querySelector("#password").value, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }) });
-    if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(formatApiError(body.detail)); }
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      const detail = formatApiError(body.detail);
+      if (response.status === 404) {
+        redirectToStaffRegistration(identifier, detail);
+        return;
+      }
+      throw new Error(detail);
+    }
     acceptSession(await response.json(), identifier);
   } catch (reason) { error.textContent = reason.message; }
   finally { button.disabled = false; button.textContent = "Sign in"; }
@@ -615,7 +622,14 @@ async function sendStaffOtp(identifier) {
     body: JSON.stringify({ identifier: identifier.trim() }),
   });
   const body = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(formatApiError(body.detail));
+  if (!resp.ok) {
+    const detail = formatApiError(body.detail);
+    if (resp.status === 404) {
+      redirectToStaffRegistration(identifier, detail);
+      return;
+    }
+    throw new Error(detail);
+  }
   const verifyForm = document.querySelector("#staff-otp-verify-form");
   const statusEl = document.querySelector("#staff-otp-status");
   const devEl = document.querySelector("#staff-otp-dev-helper");
@@ -724,6 +738,21 @@ document.querySelector("#registration-form").addEventListener("submit", async (e
   event.preventDefault(); error.textContent = ""; const button = event.submitter;
   const regPhone = document.querySelector("#register-phone").value.trim();
   const regEmail = document.querySelector("#register-email").value.trim().toLowerCase();
+  const regAadhaar = document.querySelector("#register-aadhaar")?.value.trim() || "";
+  const regPan = (document.querySelector("#register-pan")?.value.trim() || "").toUpperCase();
+  const kycFile = document.querySelector("#register-kyc-doc")?.files?.[0];
+  if (!/^[0-9]{12}$/.test(regAadhaar)) {
+    error.textContent = "Please enter a valid 12-digit Aadhaar card number.";
+    return;
+  }
+  if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(regPan)) {
+    error.textContent = "Please enter a valid 10-character PAN card number (e.g. ABCDE1234F).";
+    return;
+  }
+  if (!kycFile) {
+    error.textContent = "Please upload a photo of your Aadhaar card or PAN card.";
+    return;
+  }
   if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(regEmail)) {
     error.textContent = "Please enter a valid email address (e.g. owner@example.com).";
     return;
@@ -734,9 +763,14 @@ document.querySelector("#registration-form").addEventListener("submit", async (e
   }
   try {
     button.disabled = true; button.textContent = "Creating shop…";
+    const kycFd = new FormData();
+    kycFd.append("document", kycFile);
+    const kycResp = await fetch("/api/auth/upload-kyc-doc", { method: "POST", body: kycFd });
+    const kycBody = await kycResp.json().catch(() => ({}));
+    if (!kycResp.ok) throw new Error(formatApiError(kycBody.detail));
     const latitude = document.querySelector("#register-latitude").value, longitude = document.querySelector("#register-longitude").value;
     const genderType = document.querySelector("#register-gender-type")?.value || "unisex";
-    const response = await fetch("/api/auth/register-shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: document.querySelector("#register-shop-name").value.trim(), phone: document.querySelector("#register-phone").value.trim() || null, gst_number: document.querySelector("#register-gst").value.trim().toUpperCase() || null, address: document.querySelector("#register-address").value.trim(), latitude: latitude ? Number(latitude) : null, longitude: longitude ? Number(longitude) : null, gender_type: genderType, owner_name: document.querySelector("#register-owner-name").value.trim(), owner_email: document.querySelector("#register-email").value.trim().toLowerCase(), owner_password: document.querySelector("#register-password").value, terms_accepted: document.querySelector("#register-terms").checked }) });
+    const response = await fetch("/api/auth/register-shop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: document.querySelector("#register-shop-name").value.trim(), phone: document.querySelector("#register-phone").value.trim() || null, gst_number: document.querySelector("#register-gst").value.trim().toUpperCase() || null, aadhaar_number: regAadhaar, pan_number: regPan, kyc_document_url: kycBody.kyc_document_url, address: document.querySelector("#register-address").value.trim(), latitude: latitude ? Number(latitude) : null, longitude: longitude ? Number(longitude) : null, gender_type: genderType, owner_name: document.querySelector("#register-owner-name").value.trim(), owner_email: document.querySelector("#register-email").value.trim().toLowerCase(), owner_password: document.querySelector("#register-password").value, terms_accepted: document.querySelector("#register-terms").checked }) });
     const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail));
     document.querySelector("#registration-panel").classList.add("hidden");
     if (body.requires_approval || body.approval_status === "pending") {
@@ -2032,7 +2066,14 @@ async function uploadCustomOfferFlyer(file) {
     body: fd,
   });
   const body = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(formatApiError(body.detail));
+  if (!resp.ok) {
+    const detail = formatApiError(body.detail);
+    if (resp.status === 404) {
+      redirectToStaffRegistration(identifier, detail);
+      return;
+    }
+    throw new Error(detail);
+  }
   return body.image_url;
 }
 

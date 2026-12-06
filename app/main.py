@@ -375,6 +375,12 @@ def ensure_schema_compatibility(db_engine):
                 stmts.append("ALTER TABLE shops ADD COLUMN gender_type VARCHAR(20) DEFAULT 'unisex'")
             if "appointments_enabled" not in cols:
                 stmts.append("ALTER TABLE shops ADD COLUMN appointments_enabled BOOLEAN DEFAULT TRUE")
+            if "aadhaar_number" not in cols:
+                stmts.append("ALTER TABLE shops ADD COLUMN aadhaar_number VARCHAR(12)")
+            if "pan_number" not in cols:
+                stmts.append("ALTER TABLE shops ADD COLUMN pan_number VARCHAR(10)")
+            if "kyc_document_url" not in cols:
+                stmts.append("ALTER TABLE shops ADD COLUMN kyc_document_url VARCHAR(300)")
         if "services" in tables:
             scols = {c["name"] for c in insp.get_columns("services")}
             if "sell_price_rupees" not in scols:
@@ -706,7 +712,9 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     if not identifier:
         raise HTTPException(status_code=422, detail="Enter your email address or phone number")
     user = db.scalar(select(StaffUser).where(StaffUser.email == identifier)) if "@" in identifier else db.scalar(select(StaffUser).where(StaffUser.phone == normalize_phone(identifier)))
-    if user is None or not verify_password(payload.password, user.password_hash):
+    if user is None:
+        raise HTTPException(status_code=404, detail="User is not authorized. Please register your shop first.")
+    if not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password")
     if not user.is_active:
         raise HTTPException(status_code=403, detail="This staff account is inactive. Contact your shop owner or administrator.")
@@ -1247,6 +1255,30 @@ def reset_password(payload: PasswordResetConfirm, db: Session = Depends(get_db))
     return {"message": "Password reset successfully. You can now sign in."}
 
 
+@app.post("/api/auth/upload-kyc-doc")
+async def upload_kyc_document(document: UploadFile = File(...), db: Session = Depends(get_db)):
+    extensions = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+    if extensions.get(document.content_type or "") is None:
+        raise HTTPException(status_code=415, detail="Upload a JPG, PNG or WebP photo of Aadhaar or PAN card")
+    content = await document.read(5 * 1024 * 1024 + 1)
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="KYC document photo must be 5 MB or smaller")
+    if not content:
+        raise HTTPException(status_code=400, detail="The selected image is empty")
+    doc_key = f"kyc_doc_{secrets.token_hex(8)}"
+    url = save_media_asset(db, doc_key, content, document.content_type or "image/jpeg", f"/api/kyc-documents/{doc_key}")
+    db.commit()
+    return {"kyc_document_url": url}
+
+
+@app.get("/api/kyc-documents/{doc_key}")
+def get_kyc_document(doc_key: str, db: Session = Depends(get_db)):
+    asset = db.scalar(select(MediaAsset).where(MediaAsset.asset_key == doc_key))
+    if asset is None:
+        raise HTTPException(status_code=404, detail="KYC document not found")
+    return Response(content=asset.data, media_type=asset.content_type, headers={"Cache-Control": "public, max-age=86400", "ETag": f'"{asset.etag}"'})
+
+
 @app.post("/api/auth/register-shop", response_model=TokenOut, status_code=201)
 def register_shop(payload: AdminShopCreate, db: Session = Depends(get_db)):
     if not payload.terms_accepted:
@@ -1260,7 +1292,20 @@ def register_shop(payload: AdminShopCreate, db: Session = Depends(get_db)):
     slug, number = base_slug, 2
     while db.scalar(select(Shop.id).where(Shop.slug == slug)):
         slug, number = f"{base_slug}-{number}", number + 1
-    shop = Shop(name=payload.name.strip(), slug=slug, address=payload.address.strip(), phone=payload.phone, gst_number=payload.gst_number, latitude=payload.latitude, longitude=payload.longitude, gender_type=payload.gender_type or "unisex", approval_status="pending")
+    shop = Shop(
+        name=payload.name.strip(),
+        slug=slug,
+        address=payload.address.strip(),
+        phone=payload.phone,
+        gst_number=payload.gst_number,
+        aadhaar_number=payload.aadhaar_number,
+        pan_number=payload.pan_number,
+        kyc_document_url=payload.kyc_document_url,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        gender_type=payload.gender_type or "unisex",
+        approval_status="pending",
+    )
     db.add(shop)
     db.flush()
     phone = normalize_phone(payload.phone)
@@ -1325,7 +1370,7 @@ def get_shop(shop_id: int, db: Session = Depends(get_db)):
     waiting = [item for item in active_queue(db, shop_id) if item.status == QueueStatus.WAITING]
     waits = estimated_waits(db, shop_id)
     ratings = [item.stars for item in shop.ratings]
-    return {"id": shop.id, "name": shop.name, "address": shop.address, "phone": shop.phone, "gst_number": shop.gst_number, "slug": shop.slug, "latitude": shop.latitude, "longitude": shop.longitude, "approval_status": shop.approval_status, "average_rating": round(sum(ratings) / len(ratings), 1) if ratings else 0, "rating_count": len(ratings), "timezone": shop.timezone, "opens_at": shop.opens_at, "closes_at": shop.closes_at, "queue_paused": shop.queue_paused, "appointments_enabled": getattr(shop, "appointments_enabled", True), "photo_url": shop.photo_url, "gender_type": getattr(shop, "gender_type", "unisex") or "unisex", "waiting_count": len(waiting), "estimated_wait_minutes": max(waits.values(), default=0), "services": [item for item in shop.services if item.is_active], "packages": [item for item in shop.packages if item.is_active], "barbers": [barber_view(db, item) for item in shop.barbers if item.is_active]}
+    return {"id": shop.id, "name": shop.name, "address": shop.address, "phone": shop.phone, "gst_number": shop.gst_number, "aadhaar_number": shop.aadhaar_number, "pan_number": shop.pan_number, "kyc_document_url": shop.kyc_document_url, "slug": shop.slug, "latitude": shop.latitude, "longitude": shop.longitude, "approval_status": shop.approval_status, "average_rating": round(sum(ratings) / len(ratings), 1) if ratings else 0, "rating_count": len(ratings), "timezone": shop.timezone, "opens_at": shop.opens_at, "closes_at": shop.closes_at, "queue_paused": shop.queue_paused, "appointments_enabled": getattr(shop, "appointments_enabled", True), "photo_url": shop.photo_url, "gender_type": getattr(shop, "gender_type", "unisex") or "unisex", "waiting_count": len(waiting), "estimated_wait_minutes": max(waits.values(), default=0), "services": [item for item in shop.services if item.is_active], "packages": [item for item in shop.packages if item.is_active], "barbers": [barber_view(db, item) for item in shop.barbers if item.is_active]}
 
 
 @app.get("/api/shops", response_model=list[ShopOut])
