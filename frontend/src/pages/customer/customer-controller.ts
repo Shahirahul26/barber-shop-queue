@@ -753,17 +753,23 @@ function renderAppointmentPackageOptions(packages) {
     const hasDisc = pkg.discount_type && pkg.discount_type !== "none" && Number(pkg.discount_value) > 0 && pkg.sell_price_rupees > pkg.offer_price_rupees;
     const discTag = pkg.discount_type === "percent" ? `${pkg.discount_value}% OFF` : `₹${pkg.discount_value} OFF`;
     const priceHtml = hasDisc
-      ? `<s style="opacity:0.65;">₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discTag})</small>`
-      : `<strong>₹${pkg.offer_price_rupees}</strong>`;
+      ? `<s style="opacity:0.65;">₹${pkg.sell_price_rupees}</s> <strong style="color:#0f3d32;">₹${pkg.offer_price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discTag})</small>`
+      : `<strong style="color:#0f3d32;">₹${pkg.offer_price_rupees}</strong>`;
     const itemsList = (pkg.items || []).map((i) => `${escapeHtml(i.name)} (${i.duration_minutes}m)`).join(" · ");
     return `
-      <label class="service-checkbox-item" style="align-items:flex-start;">
-        <input type="checkbox" value="${pkg.id}" data-package-name="${escapeHtml(pkg.name)}" data-appointment-package />
-        <span class="service-option-name">
-          <strong>📦 ${escapeHtml(pkg.name)}</strong>${pkg.day_before_label ? ` <small style="background:#eef7ed;color:#0f3d32;padding:1px 6px;border-radius:999px;font-weight:700;">${escapeHtml(pkg.day_before_label)}</small>` : ""}
-          <br/><small style="color:#64748b;">Includes: ${itemsList || "Custom package"}</small>
-        </span>
-        <span class="service-option-badge">${pkg.total_duration_minutes} min (+30m buf) · ${priceHtml}</span>
+      <label class="package-choice-card" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;cursor:pointer;">
+        <input type="checkbox" value="${pkg.id}" data-package-name="${escapeHtml(pkg.name)}" data-appointment-package style="width:18px;height:18px;margin-top:3px;accent-color:#245c52;flex-shrink:0;" />
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:0.96rem;color:#173c35;word-break:break-word;">📦 ${escapeHtml(pkg.name)}</strong>
+            ${pkg.day_before_label ? `<small style="background:#eef7ed;color:#0f3d32;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap;">${escapeHtml(pkg.day_before_label)}</small>` : ""}
+          </div>
+          <div style="font-size:0.82rem;color:#475569;line-height:1.35;word-break:break-word;">Includes: ${itemsList || "Custom package"}</div>
+          <div style="font-size:0.82rem;font-weight:700;color:#1b4d42;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:2px;">
+            <span>⏱️ ${pkg.total_duration_minutes} min (+30 min buffer)</span>
+            <span>${priceHtml}</span>
+          </div>
+        </div>
       </label>`;
   }).join("");
   updateSelectedPackageDetails();
