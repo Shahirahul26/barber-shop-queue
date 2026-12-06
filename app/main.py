@@ -362,67 +362,72 @@ async def appointment_promotion_loop() -> None:
 
 
 def ensure_schema_compatibility(db_engine):
-    try:
-        from sqlalchemy import inspect, text
-        Base.metadata.create_all(bind=db_engine)
-        with db_engine.begin() as conn:
-            insp = inspect(conn)
-            tables = set(insp.get_table_names())
-            if "shops" in tables:
-                cols = {c["name"] for c in insp.get_columns("shops")}
-                if "gender_type" not in cols:
-                    conn.execute(text("ALTER TABLE shops ADD COLUMN gender_type VARCHAR(20) DEFAULT 'unisex'"))
-                if "appointments_enabled" not in cols:
-                    conn.execute(text("ALTER TABLE shops ADD COLUMN appointments_enabled BOOLEAN DEFAULT TRUE"))
-            if "services" in tables:
-                scols = {c["name"] for c in insp.get_columns("services")}
-                if "sell_price_rupees" not in scols:
-                    conn.execute(text("ALTER TABLE services ADD COLUMN sell_price_rupees INTEGER"))
-                    conn.execute(text("UPDATE services SET sell_price_rupees = price_rupees WHERE sell_price_rupees IS NULL"))
-                if "discount_type" not in scols:
-                    conn.execute(text("ALTER TABLE services ADD COLUMN discount_type VARCHAR(20) DEFAULT 'none' NOT NULL"))
-                if "discount_value" not in scols:
-                    conn.execute(text("ALTER TABLE services ADD COLUMN discount_value INTEGER DEFAULT 0 NOT NULL"))
-            if "appointments" in tables:
-                acols = {c["name"] for c in insp.get_columns("appointments")}
-                if "package_ids" not in acols:
-                    conn.execute(text("ALTER TABLE appointments ADD COLUMN package_ids JSON"))
-                if "buffer_minutes" not in acols:
-                    conn.execute(text("ALTER TABLE appointments ADD COLUMN buffer_minutes INTEGER DEFAULT 5 NOT NULL"))
-            for tbl in ("queue_entries", "appointments"):
-                if tbl in tables:
-                    tcols = {c["name"] for c in insp.get_columns(tbl)}
-                    if "promo_code" not in tcols:
-                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN promo_code VARCHAR(30)"))
-                    if "discount_rupees" not in tcols:
-                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN discount_rupees INTEGER DEFAULT 0 NOT NULL"))
-            for tbl in ("offers", "offer_templates"):
-                if tbl in tables:
-                    tcols = {c["name"] for c in insp.get_columns(tbl)}
-                    if "target_gender" not in tcols:
-                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN target_gender VARCHAR(20) DEFAULT 'unisex' NOT NULL"))
-                    if "image_url" not in tcols:
-                        conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN image_url VARCHAR(300)"))
-            if "offer_campaigns" in tables:
-                ccols = {c["name"] for c in insp.get_columns("offer_campaigns")}
-                if "image_url" not in ccols:
-                    conn.execute(text("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)"))
-            if "staff_users" in tables:
-                sucols = {c["name"] for c in insp.get_columns("staff_users")}
-                if "otp_hash" not in sucols:
-                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_hash VARCHAR(64)"))
-                if "otp_expires_at" not in sucols:
-                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_expires_at TIMESTAMP"))
-                if "otp_sent_at" not in sucols:
-                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_sent_at TIMESTAMP"))
-                if "otp_attempts" not in sucols:
-                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_attempts INTEGER DEFAULT 0 NOT NULL"))
-            if conn.dialect.name == "postgresql" and "staff_users" in tables:
-                conn.execute(text("ALTER TABLE staff_users ALTER COLUMN shop_id DROP NOT NULL"))
-            if conn.dialect.name == "postgresql" and "appointments" in tables:
-                conn.execute(text("ALTER TABLE appointments ALTER COLUMN service_id DROP NOT NULL"))
-    except Exception:
-        pass
+    from sqlalchemy import inspect, text
+    Base.metadata.create_all(bind=db_engine)
+    stmts: list[str] = []
+    with db_engine.connect() as conn:
+        insp = inspect(conn)
+        tables = set(insp.get_table_names())
+        dialect_name = conn.dialect.name
+        if "shops" in tables:
+            cols = {c["name"] for c in insp.get_columns("shops")}
+            if "gender_type" not in cols:
+                stmts.append("ALTER TABLE shops ADD COLUMN gender_type VARCHAR(20) DEFAULT 'unisex'")
+            if "appointments_enabled" not in cols:
+                stmts.append("ALTER TABLE shops ADD COLUMN appointments_enabled BOOLEAN DEFAULT TRUE")
+        if "services" in tables:
+            scols = {c["name"] for c in insp.get_columns("services")}
+            if "sell_price_rupees" not in scols:
+                stmts.append("ALTER TABLE services ADD COLUMN sell_price_rupees INTEGER")
+                stmts.append("UPDATE services SET sell_price_rupees = price_rupees WHERE sell_price_rupees IS NULL")
+            if "discount_type" not in scols:
+                stmts.append("ALTER TABLE services ADD COLUMN discount_type VARCHAR(20) DEFAULT 'none' NOT NULL")
+            if "discount_value" not in scols:
+                stmts.append("ALTER TABLE services ADD COLUMN discount_value INTEGER DEFAULT 0 NOT NULL")
+        if "appointments" in tables:
+            acols = {c["name"] for c in insp.get_columns("appointments")}
+            if "package_ids" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN package_ids JSON")
+            if "buffer_minutes" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN buffer_minutes INTEGER DEFAULT 5 NOT NULL")
+        for tbl in ("queue_entries", "appointments"):
+            if tbl in tables:
+                tcols = {c["name"] for c in insp.get_columns(tbl)}
+                if "promo_code" not in tcols:
+                    stmts.append(f"ALTER TABLE {tbl} ADD COLUMN promo_code VARCHAR(30)")
+                if "discount_rupees" not in tcols:
+                    stmts.append(f"ALTER TABLE {tbl} ADD COLUMN discount_rupees INTEGER DEFAULT 0 NOT NULL")
+        for tbl in ("offers", "offer_templates"):
+            if tbl in tables:
+                tcols = {c["name"] for c in insp.get_columns(tbl)}
+                if "target_gender" not in tcols:
+                    stmts.append(f"ALTER TABLE {tbl} ADD COLUMN target_gender VARCHAR(20) DEFAULT 'unisex' NOT NULL")
+                if "image_url" not in tcols:
+                    stmts.append(f"ALTER TABLE {tbl} ADD COLUMN image_url VARCHAR(300)")
+        if "offer_campaigns" in tables:
+            ccols = {c["name"] for c in insp.get_columns("offer_campaigns")}
+            if "image_url" not in ccols:
+                stmts.append("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)")
+        if "staff_users" in tables:
+            sucols = {c["name"] for c in insp.get_columns("staff_users")}
+            if "otp_hash" not in sucols:
+                stmts.append("ALTER TABLE staff_users ADD COLUMN otp_hash VARCHAR(64)")
+            if "otp_expires_at" not in sucols:
+                stmts.append("ALTER TABLE staff_users ADD COLUMN otp_expires_at TIMESTAMP")
+            if "otp_sent_at" not in sucols:
+                stmts.append("ALTER TABLE staff_users ADD COLUMN otp_sent_at TIMESTAMP")
+            if "otp_attempts" not in sucols:
+                stmts.append("ALTER TABLE staff_users ADD COLUMN otp_attempts INTEGER DEFAULT 0 NOT NULL")
+        if dialect_name == "postgresql" and "staff_users" in tables:
+            stmts.append("ALTER TABLE staff_users ALTER COLUMN shop_id DROP NOT NULL")
+        if dialect_name == "postgresql" and "appointments" in tables:
+            stmts.append("ALTER TABLE appointments ALTER COLUMN service_id DROP NOT NULL")
+    for sql in stmts:
+        try:
+            with db_engine.begin() as tx:
+                tx.execute(text(sql))
+        except Exception:
+            pass
 
 
 @asynccontextmanager
