@@ -27,6 +27,10 @@
           </form>
           <div class="auth-link-row">
             <button type="button" class="forgot-link back-to-password-login">Sign in with password instead</button>
+            <button type="button" id="staff-fast-forgot-password" class="forgot-link">Forgot password?</button>
+          </div>
+          <div class="auth-link-row" style="margin-top:4px;">
+            <button type="button" id="staff-signin-email-otp-btn" class="forgot-link">Sign in with Email OTP instead</button>
             <button type="button" id="staff-fast-forgot-mpin" class="forgot-link">Forgot MPIN?</button>
           </div>
         </div>
@@ -43,11 +47,34 @@
             <button type="button" id="show-mpin-login" class="forgot-link">Use MPIN</button>
             <button type="button" id="show-forgot-password" class="forgot-link">Forgot password?</button>
           </div>
+          <div class="auth-link-row" style="margin-top:4px;">
+            <button type="button" id="staff-pw-email-otp-btn" class="forgot-link">Sign in with Email OTP instead</button>
+          </div>
           <div id="google-login-area" class="google-login-area hidden">
             <div class="auth-divider"><span>or</span></div>
             <div id="google-signin-button"></div>
           </div>
           <p id="google-login-note" class="muted small-note hidden"></p>
+        </div>
+
+        <!-- Email OTP Sign In Step -->
+        <div id="staff-otp-step" class="hidden">
+          <p class="eyebrow">EMAIL OTP SIGN IN</p>
+          <h2>Sign in with Email OTP</h2>
+          <form id="staff-otp-request-form" class="single-column-form">
+            <label>Registered email or phone<input id="staff-otp-identifier" type="text" autocomplete="username" required /></label>
+            <button id="staff-send-otp-btn" type="submit">Send OTP <span>→</span></button>
+          </form>
+          <form id="staff-otp-verify-form" class="single-column-form hidden" style="margin-top:10px;">
+            <p id="staff-otp-status" class="muted"></p>
+            <p id="staff-otp-dev-helper" class="muted hidden" style="font-weight:700;color:#0f3d32;"></p>
+            <label>6-digit OTP<input id="staff-otp-code" class="mpin-input" type="text" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" placeholder="••••••" required /></label>
+            <button id="staff-verify-otp-btn" type="submit">Verify &amp; Sign in <span>→</span></button>
+            <button id="staff-resend-otp-btn" type="button" class="forgot-link">Resend OTP</button>
+          </form>
+          <div class="auth-link-row" style="margin-top:8px;">
+            <button type="button" class="forgot-link back-to-password-login">← Sign in with password instead</button>
+          </div>
         </div>
       </div>
       <aside class="panel register-promo">

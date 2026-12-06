@@ -478,7 +478,9 @@ function showStaffMpinLogin(identifier, name = null) {
 function showStaffPasswordLogin() {
   const mpinStep = document.querySelector("#staff-mpin-step");
   const passwordStep = document.querySelector("#staff-password-step");
+  const otpStep = document.querySelector("#staff-otp-step");
   if (mpinStep) mpinStep.classList.add("hidden");
+  if (otpStep) otpStep.classList.add("hidden");
   if (passwordStep) passwordStep.classList.remove("hidden");
   const savedIdentifier = localStorage.getItem("groomnizeStaffIdentifier");
   const emailInput = document.querySelector("#email");
@@ -592,11 +594,92 @@ document.querySelector("#staff-switch-account-btn")?.addEventListener("click", (
   error.textContent = "";
 });
 document.querySelectorAll(".back-to-password-login").forEach((btn) => btn.addEventListener("click", showStaffPasswordLogin));
+document.querySelector("#staff-fast-forgot-password")?.addEventListener("click", () => {
+  const identifier = localStorage.getItem("groomnizeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim();
+  document.querySelector("#login-panel").classList.add("hidden");
+  document.querySelector("#forgot-password-panel").classList.remove("hidden");
+  if (identifier) document.querySelector("#forgot-identifier").value = identifier;
+});
 document.querySelector("#staff-fast-forgot-mpin")?.addEventListener("click", () => {
   const identifier = localStorage.getItem("groomnizeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim();
   document.querySelector("#login-panel").classList.add("hidden");
   document.querySelector("#forgot-password-panel").classList.remove("hidden");
   if (identifier) document.querySelector("#forgot-identifier").value = identifier;
+});
+
+async function sendStaffOtp(identifier) {
+  error.textContent = "";
+  const resp = await fetch("/api/auth/request-otp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier: identifier.trim() }),
+  });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(formatApiError(body.detail));
+  const verifyForm = document.querySelector("#staff-otp-verify-form");
+  const statusEl = document.querySelector("#staff-otp-status");
+  const devEl = document.querySelector("#staff-otp-dev-helper");
+  const otpInput = document.querySelector("#staff-otp-code");
+  verifyForm?.classList.remove("hidden");
+  if (statusEl) statusEl.textContent = body.message || "OTP sent. Valid for 5 minutes.";
+  if (devEl && body.development_otp) {
+    devEl.textContent = `Development OTP code: ${body.development_otp}`;
+    devEl.classList.remove("hidden");
+    if (otpInput) otpInput.value = body.development_otp;
+  } else {
+    devEl?.classList.add("hidden");
+  }
+  otpInput?.focus();
+}
+
+function openStaffEmailOtpStep() {
+  const savedId = localStorage.getItem("groomnizeStaffIdentifier") || document.querySelector("#staff-saved-email-badge")?.textContent.trim() || document.querySelector("#email")?.value.trim() || "";
+  document.querySelector("#staff-mpin-step")?.classList.add("hidden");
+  document.querySelector("#staff-password-step")?.classList.add("hidden");
+  document.querySelector("#staff-otp-step")?.classList.remove("hidden");
+  const idInput = document.querySelector("#staff-otp-identifier");
+  if (idInput) idInput.value = savedId;
+  error.textContent = "";
+  if (savedId) {
+    sendStaffOtp(savedId).catch((r) => { error.textContent = r.message; });
+  } else {
+    idInput?.focus();
+  }
+}
+
+document.querySelector("#staff-signin-email-otp-btn")?.addEventListener("click", openStaffEmailOtpStep);
+document.querySelector("#staff-pw-email-otp-btn")?.addEventListener("click", openStaffEmailOtpStep);
+document.querySelector("#staff-otp-request-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await sendStaffOtp(document.querySelector("#staff-otp-identifier").value);
+  } catch (r) { error.textContent = r.message; }
+});
+document.querySelector("#staff-resend-otp-btn")?.addEventListener("click", async () => {
+  try {
+    await sendStaffOtp(document.querySelector("#staff-otp-identifier").value);
+  } catch (r) { error.textContent = r.message; }
+});
+document.querySelector("#staff-otp-verify-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  error.textContent = "";
+  const identifier = document.querySelector("#staff-otp-identifier").value.trim();
+  const otp = document.querySelector("#staff-otp-code").value.trim();
+  try {
+    const resp = await fetch("/api/auth/verify-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        identifier,
+        otp,
+        device_id: staffDeviceId,
+        device_name: navigator.userAgent.slice(0, 160),
+      }),
+    });
+    const body = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(formatApiError(body.detail));
+    acceptSession(body, identifier);
+  } catch (r) { error.textContent = r.message; }
 });
 
 document.querySelector("#show-mpin-login").addEventListener("click", async () => {

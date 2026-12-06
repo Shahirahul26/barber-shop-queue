@@ -74,6 +74,10 @@ class CustomerUser(Base):
     mpin_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     mpin_failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     mpin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    otp_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    otp_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    otp_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    otp_attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
@@ -97,6 +101,10 @@ class StaffUser(Base):
     mpin_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     mpin_failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     mpin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    otp_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    otp_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    otp_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    otp_attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     shop: Mapped[Shop | None] = relationship(back_populates="staff")
     barber: Mapped["Barber | None"] = relationship()

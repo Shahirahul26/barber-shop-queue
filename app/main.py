@@ -407,6 +407,16 @@ def ensure_schema_compatibility(db_engine):
                 ccols = {c["name"] for c in insp.get_columns("offer_campaigns")}
                 if "image_url" not in ccols:
                     conn.execute(text("ALTER TABLE offer_campaigns ADD COLUMN image_url VARCHAR(300)"))
+            if "staff_users" in tables:
+                sucols = {c["name"] for c in insp.get_columns("staff_users")}
+                if "otp_hash" not in sucols:
+                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_hash VARCHAR(64)"))
+                if "otp_expires_at" not in sucols:
+                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_expires_at TIMESTAMP"))
+                if "otp_sent_at" not in sucols:
+                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_sent_at TIMESTAMP"))
+                if "otp_attempts" not in sucols:
+                    conn.execute(text("ALTER TABLE staff_users ADD COLUMN otp_attempts INTEGER DEFAULT 0 NOT NULL"))
             if conn.dialect.name == "postgresql" and "staff_users" in tables:
                 conn.execute(text("ALTER TABLE staff_users ALTER COLUMN shop_id DROP NOT NULL"))
             if conn.dialect.name == "postgresql" and "appointments" in tables:
@@ -713,6 +723,83 @@ def check_staff_device(payload: DeviceCheckRequest, db: Session = Depends(get_db
         "name": user.name if (enabled and user) else None,
         "identifier": (user.email or user.phone) if (enabled and user) else None,
     }
+
+
+class StaffOtpRequest(BaseModel):
+    identifier: str = Field(min_length=3, max_length=255)
+
+
+class StaffOtpVerify(BaseModel):
+    identifier: str = Field(min_length=3, max_length=255)
+    otp: str = Field(min_length=6, max_length=6, pattern="^[0-9]{6}$")
+    device_id: str | None = Field(default=None, min_length=8, max_length=120)
+    device_name: str | None = Field(default=None, max_length=160)
+
+
+@app.post("/api/auth/request-otp")
+def request_staff_otp(payload: StaffOtpRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    identifier = payload.identifier.strip().lower()
+    user = db.scalar(select(StaffUser).where(StaffUser.email == identifier)) if "@" in identifier else db.scalar(select(StaffUser).where(StaffUser.phone == normalize_phone(identifier)))
+    if user is None:
+        raise HTTPException(status_code=404, detail="No staff or barber account found with this email.")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="This staff account is inactive. Contact your shop owner or administrator.")
+    if user.shop_id and not user.is_platform_admin:
+        shop = db.get(Shop, user.shop_id)
+        if shop:
+            if shop.approval_status == "pending":
+                raise HTTPException(status_code=403, detail="Your shop registration is pending administrator approval.")
+            if shop.approval_status in ("suspended", "rejected"):
+                raise HTTPException(status_code=403, detail="This shop account has been suspended or rejected.")
+    if settings.environment == "production" and not smtp_is_configured():
+        raise HTTPException(status_code=503, detail="Email service (SMTP) is not configured on the server.")
+    now = datetime.now(timezone.utc)
+    sent_at = user.otp_sent_at if not user.otp_sent_at or user.otp_sent_at.tzinfo else user.otp_sent_at.replace(tzinfo=timezone.utc)
+    if sent_at and (now - sent_at).total_seconds() < 60:
+        raise HTTPException(status_code=429, detail="Please wait 60 seconds before requesting another OTP")
+    otp = f"{secrets.randbelow(1_000_000):06d}"
+    user.otp_hash = hashlib.sha256(otp.encode()).hexdigest()
+    user.otp_expires_at = now + timedelta(minutes=5)
+    user.otp_sent_at = now
+    user.otp_attempts = 0
+    db.commit()
+    if settings.environment == "production":
+        sent_ok = send_customer_otp_email(user.email, otp)
+        if not sent_ok:
+            err_detail = get_last_smtp_status().get("error") or "Email delivery failed on server."
+            raise HTTPException(status_code=502, detail=f"Could not deliver OTP email ({err_detail}).")
+    else:
+        background_tasks.add_task(send_customer_otp_email, user.email, otp)
+    resp = {"message": f"OTP sent to {user.email}. It is valid for 5 minutes.", "expires_in_seconds": 300}
+    if settings.environment != "production":
+        resp["development_otp"] = otp
+    return resp
+
+
+@app.post("/api/auth/verify-otp", response_model=TokenOut)
+def verify_staff_otp(payload: StaffOtpVerify, db: Session = Depends(get_db)):
+    identifier = payload.identifier.strip().lower()
+    user = db.scalar(select(StaffUser).where(StaffUser.email == identifier)) if "@" in identifier else db.scalar(select(StaffUser).where(StaffUser.phone == normalize_phone(identifier)))
+    if user is None or not user.otp_hash or not user.otp_expires_at:
+        raise HTTPException(status_code=400, detail="Request a new OTP")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="This staff account is inactive.")
+    expires = user.otp_expires_at if user.otp_expires_at.tzinfo else user.otp_expires_at.replace(tzinfo=timezone.utc)
+    if expires < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="OTP expired. Request a new OTP")
+    if (user.otp_attempts or 0) >= 5:
+        raise HTTPException(status_code=429, detail="Too many incorrect attempts. Request a new OTP")
+    if not secrets.compare_digest(user.otp_hash, hashlib.sha256(payload.otp.encode()).hexdigest()):
+        user.otp_attempts = (user.otp_attempts or 0) + 1
+        db.commit()
+        raise HTTPException(status_code=400, detail="Incorrect OTP")
+    user.otp_hash = None
+    user.otp_expires_at = None
+    user.otp_attempts = 0
+    if payload.device_id and user.mpin_hash:
+        remember_device(db, device_id=payload.device_id, device_name=payload.device_name, staff_user_id=user.id)
+    db.commit()
+    return staff_session(user)
 
 
 @app.post("/api/auth/login-mpin", response_model=TokenOut)
