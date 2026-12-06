@@ -297,6 +297,7 @@ class QueueJoin(BaseModel):
     email: EmailStr | None = None
     service_id: int | None = None
     service_ids: list[int] | None = None
+    package_ids: list[int] | None = None
     barber_id: int | None = None
     source: str = Field(default="online", pattern="^(online|walk_in)$")
     promo_code: str | None = Field(default=None, max_length=30)

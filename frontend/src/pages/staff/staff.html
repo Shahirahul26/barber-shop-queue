@@ -124,10 +124,10 @@
               <input id="staff-queue-email" type="email" placeholder="customer&#64;example.com" />
             </label>
             <div class="staff-field-group">
-              <span class="control-caption" style="display:block; margin-bottom:6px; font-weight:600; color:var(--ink);">Select services (multiple allowed) <span class="mandatory-star">*</span></span>
+              <span class="control-caption" style="display:block; margin-bottom:6px; font-weight:600; color:var(--ink);">Select services or packages (multiple allowed) <span class="mandatory-star">*</span></span>
               <div id="staff-service-picker" class="service-checkbox-dropdown">
                 <button id="staff-service-toggle" type="button" aria-expanded="false">
-                  <span>Choose services</span><b>⌄</b>
+                  <span>Choose services / packages</span><b>⌄</b>
                 </button>
                 <div id="staff-service-options" class="service-checkbox-options hidden"></div>
               </div>
@@ -155,7 +155,7 @@
       <section id="tab-services" class="tab-section hidden">
         <div class="panel">
           <h2>Add Service / Package</h2>
-          <div class="customer-auth-tabs" role="tablist" aria-label="Choose Service or Package" style="margin:10px 0 16px;">
+          <div class="segmented-toggle" role="tablist" aria-label="Choose Service or Package" style="margin:10px 0 16px;">
             <button type="button" id="toggle-mode-service" class="customer-tab-btn active" role="tab" aria-selected="true">Service</button>
             <button type="button" id="toggle-mode-package" class="customer-tab-btn" role="tab" aria-selected="false">Package</button>
           </div>
@@ -201,10 +201,14 @@
             </div>
           </form>
         </div>
-        <h3 style="margin:14px 0 8px;">Services</h3>
-        <div id="service-list" class="management-grid"></div>
-        <h3 style="margin:18px 0 8px;">Packages</h3>
-        <div id="package-list" class="management-grid"></div>
+        <div id="staff-services-section">
+          <h3 style="margin:14px 0 8px;">Services</h3>
+          <div id="service-list" class="management-grid"></div>
+        </div>
+        <div id="staff-packages-section" class="hidden">
+          <h3 style="margin:18px 0 8px;">Packages</h3>
+          <div id="package-list" class="management-grid"></div>
+        </div>
       </section>
       <section id="tab-team" class="tab-section hidden">
         <div id="barber-list" class="management-grid"></div>

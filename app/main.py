@@ -1793,29 +1793,38 @@ async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Ses
     # the same shop-local daily token number.
     shop = db.scalar(select(Shop).where(Shop.id == shop_id).with_for_update())
     service_ids = list(dict.fromkeys(payload.service_ids or ([payload.service_id] if payload.service_id else [])))
+    package_ids = list(dict.fromkeys(payload.package_ids or []))
     services = list(db.scalars(select(Service).where(Service.id.in_(service_ids), Service.shop_id == shop_id, Service.is_active.is_(True))).all()) if service_ids else []
+    packages = list(db.scalars(select(ServicePackage).where(ServicePackage.id.in_(package_ids), ServicePackage.shop_id == shop_id, ServicePackage.is_active.is_(True))).all()) if package_ids else []
     service = services[0] if services else None
-    if shop is None or (service is not None and (service.shop_id != shop_id or not service.is_active)):
-        raise HTTPException(status_code=404, detail="Shop or service not found")
-    if payload.source == "walk_in" and service is None:
-        raise HTTPException(status_code=400, detail="Choose a service for the walk-in customer")
+    if shop is None or len(services) != len(service_ids) or len(packages) != len(package_ids):
+        raise HTTPException(status_code=404, detail="Shop, service, or package not found")
+    if payload.source == "walk_in" and not services and not packages:
+        raise HTTPException(status_code=400, detail="Choose a service or package for the walk-in customer")
     if shop.queue_paused:
         raise HTTPException(status_code=409, detail="This shop has temporarily paused new queue entries")
     customer = optional_customer(request, db)
-    total_duration = sum(s.duration_minutes for s in services) if services else (service.duration_minutes if service else None)
-    total_price = sum(s.price_rupees for s in services) if services else (service.price_rupees if service else None)
+    total_duration = (sum(s.duration_minutes for s in services) if services else 0) + (sum(p.total_duration_minutes for p in packages) if packages else 0)
+    if not services and not packages:
+        total_duration = None
+    total_price = (sum(s.price_rupees for s in services) if services else 0) + (sum(p.offer_price_rupees for p in packages) if packages else 0)
+    if not services and not packages:
+        total_price = None
+    pkg_service_ids = [int(it["service_id"]) for p in packages for it in (p.items or []) if it.get("service_id")]
+    promo_service_ids = list(dict.fromkeys([*service_ids, *pkg_service_ids]))
     _, applied_promo, discount_rupees, total_price = _apply_shop_promo(
         db,
         shop_id,
         payload.promo_code,
-        service_ids,
+        promo_service_ids,
         total_price,
         increment=True,
         customer_id=customer.id if customer else None,
         customer_phone=payload.phone or (customer.phone if customer else None),
         customer_email=(str(payload.email) if payload.email else None) or (customer.email if customer else None),
     )
-    service_names = ", ".join(s.name for s in services) if services else None
+    name_parts = [s.name for s in services] + [f"📦 {p.name}" for p in packages]
+    service_names = ", ".join(name_parts) if name_parts else None
     barber = db.get(Barber, payload.barber_id) if payload.barber_id else None
     if barber and (barber.shop_id != shop_id or not barber.is_active):
         raise HTTPException(status_code=400, detail="Selected barber is unavailable")

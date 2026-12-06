@@ -1240,6 +1240,17 @@ button,.button-link{border-radius:12px;font-weight:800;transition:transform .18s
 }
 
 /* Centered Segmented Auth Tabs (Customer & Staff) */
+.segmented-toggle {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px;
+  background: #0d1e18;
+  border: 1px solid rgba(200, 240, 77, 0.25);
+  border-radius: 999px;
+  width: fit-content;
+  min-width: 240px;
+}
 .customer-auth-tabs-wrap,
 .staff-auth-tabs-wrap {
   width: min(1100px, 92vw);

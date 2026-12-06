@@ -883,7 +883,7 @@ function updateStaffServicesSummary() {
   if (!summaryBar) return;
   if (checked.length === 0) {
     summaryBar.classList.add("hidden");
-    if (toggleSpan) toggleSpan.textContent = "Choose services";
+    if (toggleSpan) toggleSpan.textContent = "Choose services / packages";
     return;
   }
   const names = checked.map((input) => input.dataset.name).join(", ");
@@ -901,15 +901,26 @@ function fillStaffBarberSelect() {
   if (staffBarberEl) staffBarberEl.innerHTML = `<option value="">Not applicable</option>${shop.barbers.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join("")}`;
   const servicesList = document.querySelector("#staff-service-options") || document.querySelector("#staff-queue-services-list");
   if (servicesList) {
-    servicesList.innerHTML = (shop.services && shop.services.length)
-      ? shop.services.map((item) => `
-        <label class="service-checkbox-item staff-service-option">
-          <input type="checkbox" name="staff_service" value="${item.id}" data-name="${escapeHtml(item.name)}" data-duration="${item.duration_minutes}" data-price="${item.price_rupees}" />
-          <span class="service-option-name">${escapeHtml(item.name)}</span>
-          <span class="service-option-badge">${item.duration_minutes} min · ₹${item.price_rupees}</span>
-        </label>
-      `).join("")
-      : '<p class="muted">No services available (add a service first).</p>';
+    const svcHtml = (shop.services || []).map((item) => `
+      <label class="service-checkbox-item staff-service-option">
+        <input type="checkbox" name="staff_service" value="${item.id}" data-kind="service" data-name="${escapeHtml(item.name)}" data-duration="${item.duration_minutes}" data-price="${item.price_rupees}" />
+        <span class="service-option-name">${escapeHtml(item.name)}</span>
+        <span class="service-option-badge">${item.duration_minutes} min · ₹${item.price_rupees}</span>
+      </label>
+    `).join("");
+    const pkgHtml = (shop.packages && shop.packages.length)
+      ? `<div style="padding:6px 10px 2px;font-size:0.75rem;font-weight:800;color:#0f3d32;text-transform:uppercase;border-top:1px solid #e5e7eb;margin-top:4px;">Packages</div>` +
+        shop.packages.map((pkg) => `
+          <label class="service-checkbox-item staff-service-option">
+            <input type="checkbox" name="staff_service" value="${pkg.id}" data-kind="package" data-name="📦 ${escapeHtml(pkg.name)}" data-duration="${pkg.total_duration_minutes}" data-price="${pkg.offer_price_rupees}" />
+            <span class="service-option-name">📦 ${escapeHtml(pkg.name)}</span>
+            <span class="service-option-badge">${pkg.total_duration_minutes} min · ₹${pkg.offer_price_rupees}</span>
+          </label>
+        `).join("")
+      : "";
+    servicesList.innerHTML = (svcHtml || pkgHtml)
+      ? `${svcHtml}${pkgHtml}`
+      : '<p class="muted">No services or packages available (add one first).</p>';
     servicesList.querySelectorAll('input[name="staff_service"]').forEach((input) => {
       input.addEventListener("change", updateStaffServicesSummary);
     });
@@ -1382,8 +1393,9 @@ document.querySelector("#staff-queue-form").addEventListener("submit", async (ev
   const barberId = document.querySelector("#staff-queue-barber").value;
   try {
     const checkedServices = [...document.querySelectorAll('#staff-service-options input[name="staff_service"]:checked, #staff-queue-services-list input[name="staff_service"]:checked')];
-    if (!checkedServices.length) throw new Error("Please select at least one service before generating a token.");
-    const serviceIds = checkedServices.map((input) => Number(input.value));
+    if (!checkedServices.length) throw new Error("Please select at least one service or package before generating a token.");
+    const serviceIds = checkedServices.filter((input) => input.dataset.kind !== "package").map((input) => Number(input.value));
+    const packageIds = checkedServices.filter((input) => input.dataset.kind === "package").map((input) => Number(input.value));
     submit.disabled = true; submit.textContent = "Generating token...";
     const created = await request(`/api/shops/${shopId}/queue`, {
       method: "POST",
@@ -1391,8 +1403,9 @@ document.querySelector("#staff-queue-form").addEventListener("submit", async (ev
         customer_name: document.querySelector("#staff-queue-name").value.trim(),
         phone: document.querySelector("#staff-queue-phone").value.trim() || null,
         email: document.querySelector("#staff-queue-email").value.trim().toLowerCase() || null,
-        service_id: serviceIds[0],
+        service_id: serviceIds[0] || null,
         service_ids: serviceIds,
+        package_ids: packageIds,
         barber_id: barberId ? Number(barberId) : null,
         source: "walk_in"
       })
@@ -1472,12 +1485,16 @@ document.querySelector("#toggle-mode-service")?.addEventListener("click", () => 
   document.querySelector("#toggle-mode-package")?.classList.remove("active");
   document.querySelector("#service-form")?.classList.remove("hidden");
   document.querySelector("#package-form")?.classList.add("hidden");
+  document.querySelector("#staff-services-section")?.classList.remove("hidden");
+  document.querySelector("#staff-packages-section")?.classList.add("hidden");
 });
 document.querySelector("#toggle-mode-package")?.addEventListener("click", () => {
   document.querySelector("#toggle-mode-package")?.classList.add("active");
   document.querySelector("#toggle-mode-service")?.classList.remove("active");
   document.querySelector("#package-form")?.classList.remove("hidden");
   document.querySelector("#service-form")?.classList.add("hidden");
+  document.querySelector("#staff-packages-section")?.classList.remove("hidden");
+  document.querySelector("#staff-services-section")?.classList.add("hidden");
 });
 
 document.querySelector("#service-template").addEventListener("change", (event) => {
@@ -1551,9 +1568,11 @@ document.querySelector("#pkg-add-existing-btn")?.addEventListener("click", () =>
 });
 
 document.querySelector("#pkg-add-custom-btn")?.addEventListener("click", () => {
-  pkgBuilderItems.push({ name: "Custom service", duration_minutes: 20, sell_price_rupees: 200 });
+  pkgBuilderItems.push({ name: "", duration_minutes: 20, sell_price_rupees: 200 });
   renderPackageBuilderItems();
   syncPackageTotals();
+  const idx = pkgBuilderItems.length - 1;
+  document.querySelector(`[data-pkg-item-name="${idx}"]`)?.focus();
 });
 
 document.querySelector("#package-sell-price")?.addEventListener("input", updatePackageOfferPrice);
