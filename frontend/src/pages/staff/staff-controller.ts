@@ -1985,10 +1985,10 @@ function pickDefaultThemeUrl(occasion, gender) {
   const gen = (gender || "unisex").toLowerCase();
   const exact = offerThemes.find((t) => t.occasion === occ && t.gender === gen);
   if (exact) return exact.url;
-  const byOcc = offerThemes.find((t) => t.occasion === occ);
-  if (byOcc) return byOcc.url;
   const byGen = offerThemes.find((t) => t.gender === gen);
-  return byGen ? byGen.url : "/static/offer-themes/salon-men.jpg";
+  if (byGen) return byGen.url;
+  const byOcc = offerThemes.find((t) => t.occasion === occ);
+  return byOcc ? byOcc.url : "/static/offer-themes/salon-men.jpg";
 }
 
 function renderOfferThemeGallery() {
@@ -2005,17 +2005,22 @@ function renderOfferThemeGallery() {
     hiddenInput.value = pickDefaultThemeUrl(document.querySelector("#offer-occasion")?.value, document.querySelector("#offer-gender")?.value);
   }
   const activeUrl = hiddenInput?.value || "";
-  gallery.innerHTML = offerThemes.map((t) => {
+  const thumbs = offerThemes.map((t) => {
     const selected = t.url === activeUrl;
     return `<button type="button" data-theme-url="${escapeHtml(t.url)}" style="padding:3px;border-radius:10px;border:${selected ? "2px solid #0f766e" : "1px solid #cbd5e1"};background:${selected ? "#ecfdf5" : "#fff"};display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;">
       <img src="${escapeHtml(t.url)}" alt="${escapeHtml(t.label)}" style="width:58px;height:72px;object-fit:cover;border-radius:7px;" />
       <small style="font-size:0.68rem;font-weight:700;color:#1e293b;">${escapeHtml(t.label)}</small>
     </button>`;
   }).join("");
+  const plusBtn = `<button type="button" id="offer-gallery-plus-btn" title="Upload custom flyer photo" style="width:66px;min-height:96px;border-radius:10px;border:2px dashed #94a3b8;background:#f8fafc;color:#0f3d32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-weight:800;"><span style="font-size:1.5rem;line-height:1;">+</span><small style="font-size:0.65rem;">Upload</small></button>`;
+  gallery.innerHTML = `${thumbs}${plusBtn}`;
   gallery.querySelectorAll("[data-theme-url]").forEach((btn) => btn.addEventListener("click", () => {
     if (hiddenInput) hiddenInput.value = btn.dataset.themeUrl;
     renderOfferThemeGallery();
   }));
+  gallery.querySelector("#offer-gallery-plus-btn")?.addEventListener("click", () => {
+    document.querySelector("#offer-custom-image")?.click();
+  });
 }
 
 async function uploadCustomOfferFlyer(file) {
@@ -2037,10 +2042,10 @@ document.querySelector("#offer-custom-image")?.addEventListener("change", async 
   error.textContent = "";
   try {
     const url = await uploadCustomOfferFlyer(file);
+    offerThemes.push({ url, label: "Custom", occasion: "custom", gender: document.querySelector("#offer-gender")?.value || "unisex" });
     const hiddenEl = document.querySelector("#offer-image-url");
     if (hiddenEl) hiddenEl.value = url;
-    const prev = document.querySelector("#offer-custom-image-preview");
-    if (prev) { prev.src = url; prev.classList.remove("hidden"); }
+    renderOfferThemeGallery();
     message("Custom offer flyer uploaded");
   } catch (reason) { error.textContent = reason.message; }
 });

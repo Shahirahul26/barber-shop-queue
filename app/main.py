@@ -1740,7 +1740,7 @@ def _apply_shop_promo(
     if valid_from and now < valid_from:
         raise HTTPException(status_code=400, detail=f"Promo code '{code}' is not active yet")
     if valid_until and now > valid_until:
-        raise HTTPException(status_code=400, detail=f"Promo code '{code}' has expired")
+        raise HTTPException(status_code=400, detail=f"This coupon ({code}) has expired.")
     if offer.max_redemptions is not None and offer.redemption_count >= offer.max_redemptions:
         raise HTTPException(status_code=409, detail=f"Promo code '{code}' has reached its maximum redemptions")
     q_ident = []

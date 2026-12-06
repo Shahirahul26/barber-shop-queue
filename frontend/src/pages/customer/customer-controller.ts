@@ -1116,7 +1116,9 @@ let shopCarouselIdx = 0;
 function renderShopHeroCarousel(shopObj, offersList) {
   const wrap = document.querySelector("#customer-shop-carousel");
   const img = document.querySelector("#customer-shop-photo");
+  const overlayBar = document.querySelector("#carousel-overlay-bar");
   const cap = document.querySelector("#carousel-caption");
+  const applyBtn = document.querySelector("#carousel-apply-btn");
   const prevBtn = document.querySelector("#carousel-prev");
   const nextBtn = document.querySelector("#carousel-next");
   const dotsEl = document.querySelector("#carousel-dots");
@@ -1124,12 +1126,18 @@ function renderShopHeroCarousel(shopObj, offersList) {
 
   const slides = [];
   if (shopObj?.photo_url) {
-    slides.push({ url: shopObj.photo_url, caption: shopObj.name });
+    slides.push({ url: shopObj.photo_url, caption: shopObj.name, promoCode: null, validUntil: null });
   }
   for (const o of offersList || []) {
-    if (o.image_url && !slides.some((s) => s.url === o.image_url)) {
+    if (o.image_url) {
       const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
-      slides.push({ url: o.image_url, caption: `${o.title} · ${disc} (${o.promo_code})` });
+      const validStr = o.valid_until ? new Date(o.valid_until).toLocaleDateString() : "";
+      slides.push({
+        url: o.image_url,
+        caption: `<div><strong>${escapeHtml(o.title)} · <span style="color:#f5c451;">${disc}</span></strong></div><div style="font-size:0.76rem;color:#e2e8f0;">Code: <code style="color:#f5c451;">${escapeHtml(o.promo_code)}</code>${validStr ? ` · Valid till ${validStr}` : ""}</div>`,
+        promoCode: o.promo_code,
+        validUntil: o.valid_until,
+      });
     }
   }
   shopCarouselSlides = slides;
@@ -1145,9 +1153,38 @@ function renderShopHeroCarousel(shopObj, offersList) {
     shopCarouselIdx = (idx + slides.length) % slides.length;
     const cur = slides[shopCarouselIdx];
     img.src = cur.url;
-    if (cap) {
-      cap.textContent = cur.caption || "";
-      cap.classList.toggle("hidden", !cur.caption || slides.length === 1);
+    const showOverlay = Boolean(cur.promoCode || (cur.caption && slides.length > 1));
+    if (overlayBar) overlayBar.classList.toggle("hidden", !showOverlay);
+    if (cap) cap.innerHTML = cur.caption || "";
+    if (applyBtn) {
+      applyBtn.classList.toggle("hidden", !cur.promoCode);
+      applyBtn.onclick = () => {
+        if (!cur.promoCode) return;
+        if (cur.validUntil && new Date(cur.validUntil) < new Date()) {
+          showCustomerNotice("This coupon has expired.");
+          return;
+        }
+        const jInput = document.querySelector("#join-promo-code");
+        const aInput = document.querySelector("#appt-promo-code");
+        if (jInput) jInput.value = cur.promoCode;
+        if (aInput) aInput.value = cur.promoCode;
+        const appointmentsAllowed = currentShop?.appointments_enabled !== false;
+        const apptPanelEl = document.querySelector("#appointment-panel");
+        if (appointmentsAllowed && apptPanelEl) {
+          if (apptPanelEl.classList.contains("hidden")) {
+            document.querySelector("#show-appointment-options")?.click();
+          } else {
+            apptPanelEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+          validateCustomerPromo("appt");
+        } else {
+          const joinPanelEl = document.querySelector("#join-panel");
+          if (joinPanelEl && joinPanelEl.classList.contains("hidden")) {
+            document.querySelector("#show-join-options")?.click();
+          }
+          validateCustomerPromo("join");
+        }
+      };
     }
     if (dotsEl) {
       dotsEl.querySelectorAll("button").forEach((d, i) => {
@@ -1174,7 +1211,11 @@ function renderShopHeroCarousel(shopObj, offersList) {
 
 async function loadShopOffers() {
   const banner = document.querySelector("#shop-offers-banner");
-  if (!banner || !shopId) return;
+  if (banner) {
+    banner.classList.add("hidden");
+    banner.innerHTML = "";
+  }
+  if (!shopId) return;
   try {
     const offers = await api(`/api/shops/${shopId}/offers`);
     renderShopHeroCarousel(currentShop, offers);
@@ -1186,58 +1227,7 @@ async function loadShopOffers() {
       if (jInput && !jInput.value) jInput.value = code;
       if (aInput && !aInput.value) aInput.value = code;
     }
-    if (!offers || !offers.length) {
-      banner.classList.add("hidden");
-      banner.innerHTML = "";
-      return;
-    }
-    banner.classList.remove("hidden");
-    banner.innerHTML = offers.map((o) => {
-      const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
-      const imgUrl = o.image_url || "/static/offer-themes/salon-men.jpg";
-      const occWord = (o.occasion || "FESTIVAL").toUpperCase();
-      const genderTag = o.target_gender && o.target_gender !== "unisex" ? ` · ${o.target_gender.toUpperCase()}` : "";
-      return `<div style="display:grid;grid-template-columns:110px 1fr;background:#08090d;color:#fff;border:1px solid #d4a234;border-radius:14px;overflow:hidden;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.22);">
-        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(o.title)}" style="width:100%;height:100%;min-height:120px;object-fit:cover;display:block;" />
-        <div style="padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
-          <div>
-            <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.8px;color:#c084fc;">${escapeHtml(occWord)} SPECIAL${escapeHtml(genderTag)}</div>
-            <strong style="font-size:1rem;color:#fff;">${escapeHtml(o.title)} · <span style="color:#f5c451;">${disc}</span></strong>
-            <div style="font-size:0.78rem;color:#cbd5e1;margin-top:2px;">Code: <code style="color:#f5c451;font-weight:800;">${escapeHtml(o.promo_code)}</code> · Valid till ${new Date(o.valid_until).toLocaleDateString()}</div>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <small style="color:#94a3b8;">Hurry Up! Don't miss out ✨</small>
-            <button type="button" class="secondary small" style="background:#f5c451;color:#080911;font-weight:800;border:none;" data-apply-offer-code="${escapeHtml(o.promo_code)}">Apply &amp; Book</button>
-          </div>
-        </div>
-      </div>`;
-    }).join("");
-    banner.querySelectorAll("[data-apply-offer-code]").forEach((btn) => btn.addEventListener("click", () => {
-      const code = btn.dataset.applyOfferCode;
-      const jInput = document.querySelector("#join-promo-code");
-      const aInput = document.querySelector("#appt-promo-code");
-      if (jInput) jInput.value = code;
-      if (aInput) aInput.value = code;
-      validateCustomerPromo("join");
-      validateCustomerPromo("appt");
-      const appointmentsAllowed = currentShop?.appointments_enabled !== false;
-      const apptPanelEl = document.querySelector("#appointment-panel");
-      if (appointmentsAllowed && apptPanelEl) {
-        if (apptPanelEl.classList.contains("hidden")) {
-          document.querySelector("#show-appointment-options")?.click();
-        } else {
-          apptPanelEl.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      } else {
-        const joinPanelEl = document.querySelector("#join-panel");
-        if (joinPanelEl && joinPanelEl.classList.contains("hidden")) {
-          document.querySelector("#show-join-options")?.click();
-        }
-      }
-    }));
-  } catch (_) {
-    banner.classList.add("hidden");
-  }
+  } catch (_) {}
 }
 
 async function validateCustomerPromo(mode) {
