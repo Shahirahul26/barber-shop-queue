@@ -35,7 +35,7 @@ from .database import Base, SessionLocal, engine, get_db
 from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
 from .media_service import save_media_asset
 from .notifications import notify_queue_milestones, send_offer_push_notifications
-from .queue_service import active_queue, estimated_waits, queue_view
+from .queue_service import active_queue, estimated_waits, queue_view, queue_views_batch
 from .realtime import manager
 from .schemas import (
     AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest,
@@ -1696,13 +1696,14 @@ def get_queue(shop_id: int, staff: StaffUser = Depends(current_staff), db: Sessi
     changed_shops = reset_expired_queue(db, shop_id) | promote_due_appointments(db, shop_id)
     if shop_id in changed_shops:
         notify_queue_milestones(db, shop_id)
-    entries = active_queue(db, shop_id)
+    active_entries = active_queue(db, shop_id)
+    entries = list(active_entries)
     entries += list(db.scalars(select(QueueEntry).options(joinedload(QueueEntry.service), joinedload(QueueEntry.barber)).where(QueueEntry.shop_id == shop_id, QueueEntry.status == QueueStatus.SKIPPED).order_by(QueueEntry.joined_at, QueueEntry.id)).all())
     if staff.role == "barber":
         if staff.barber_id is None:
             raise HTTPException(status_code=403, detail="Your login is not linked to a barber profile. Ask the owner to create or relink your account.")
         entries = [entry for entry in entries if entry.status != QueueStatus.SKIPPED and entry.barber_id in (None, staff.barber_id)]
-    return [queue_view(db, entry) for entry in entries]
+    return queue_views_batch(db, shop_id, entries, active_entries=active_entries)
 
 
 def _ensure_utc(dt: datetime | None) -> datetime | None:

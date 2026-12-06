@@ -31,9 +31,10 @@ def entry_duration(entry: QueueEntry) -> int:
     return entry.service.duration_minutes if entry.service else 20
 
 
-def queue_metrics(db: Session, shop_id: int) -> tuple[dict[int, dict], int]:
+def queue_metrics(db: Session, shop_id: int, entries: list[QueueEntry] | None = None) -> tuple[dict[int, dict], int]:
     """Simulate the continuously moving queue over the active barber lanes."""
-    entries = active_queue(db, shop_id)
+    if entries is None:
+        entries = active_queue(db, shop_id)
     barber_ids = list(db.scalars(select(Barber.id).where(
         Barber.shop_id == shop_id, Barber.is_active.is_(True)
     ).order_by(Barber.id)).all())
@@ -44,9 +45,15 @@ def queue_metrics(db: Session, shop_id: int) -> tuple[dict[int, dict], int]:
     workloads = {barber_id: 0 for barber_id in barber_ids}
     customers_before = {barber_id: 0 for barber_id in barber_ids}
     now = datetime.now(timezone.utc)
-    reservations = {barber_id: list(db.scalars(select(Appointment).where(
-        Appointment.barber_id == barber_id, Appointment.status.in_(("booked", "confirmed", "queued")),
-        Appointment.scheduled_at >= now).order_by(Appointment.scheduled_at)).all()) for barber_id in barber_ids}
+    reservations: dict[int, list[Appointment]] = {barber_id: [] for barber_id in barber_ids}
+    for appt in db.scalars(select(Appointment).where(
+        Appointment.shop_id == shop_id,
+        Appointment.barber_id.in_(barber_ids),
+        Appointment.status.in_(("booked", "confirmed", "queued")),
+        Appointment.scheduled_at >= now,
+    ).order_by(Appointment.scheduled_at)).all():
+        if appt.barber_id in reservations:
+            reservations[appt.barber_id].append(appt)
 
     PREPARATION_BUFFER_MINUTES = 5
 
@@ -132,14 +139,17 @@ def estimated_waits(db: Session, shop_id: int) -> dict[int, int]:
     return {entry_id: values["wait"] for entry_id, values in metrics.items()}
 
 
-def queue_view(db: Session, entry: QueueEntry) -> dict:
-    entries = active_queue(db, entry.shop_id)
-    waiting_ids = [item.id for item in entries if item.status == QueueStatus.WAITING]
-    metrics, active_barber_count = queue_metrics(db, entry.shop_id)
+def _format_queue_entry(
+    entry: QueueEntry,
+    waiting_pos_map: dict[int, int],
+    metrics: dict[int, dict],
+    active_barber_count: int,
+    calculated_at: str,
+) -> dict:
     ahead_label = "turns ahead" if active_barber_count > 1 else "people ahead"
     availability_message = None
-    if entry.status == QueueStatus.WAITING and entry.id in waiting_ids:
-        position = waiting_ids.index(entry.id) + 1
+    if entry.status == QueueStatus.WAITING and entry.id in waiting_pos_map:
+        position = waiting_pos_map[entry.id]
         entry_metrics = metrics.get(entry.id, {"wait": 0, "ahead": 0, "message": None})
         people_ahead = entry_metrics["ahead"]
         estimated_wait = entry_metrics["wait"]
@@ -158,9 +168,32 @@ def queue_view(db: Session, entry: QueueEntry) -> dict:
             "barber_name": entry.barber.name if entry.barber else None, "status": entry.status,
             "position": position, "people_ahead": people_ahead, "ahead_label": ahead_label,
             "estimated_wait_minutes": estimated_wait, "availability_message": availability_message,
-            "calculated_at": datetime.now(timezone.utc).isoformat(),
+            "calculated_at": calculated_at,
             "source": entry.source,
             "promo_code": entry.promo_code,
             "discount_rupees": entry.discount_rupees or 0,
             "total_price_rupees": entry.total_price_rupees,
             "joined_at": entry.joined_at}
+
+
+def queue_views_batch(
+    db: Session,
+    shop_id: int,
+    entries: list[QueueEntry],
+    active_entries: list[QueueEntry] | None = None,
+) -> list[dict]:
+    if not entries:
+        return []
+    if active_entries is None:
+        active_entries = active_queue(db, shop_id)
+    waiting_pos_map = {item.id: idx + 1 for idx, item in enumerate(i for i in active_entries if i.status == QueueStatus.WAITING)}
+    metrics, active_barber_count = queue_metrics(db, shop_id, entries=active_entries)
+    calculated_at = datetime.now(timezone.utc).isoformat()
+    return [_format_queue_entry(entry, waiting_pos_map, metrics, active_barber_count, calculated_at) for entry in entries]
+
+
+def queue_view(db: Session, entry: QueueEntry) -> dict:
+    entries = active_queue(db, entry.shop_id)
+    waiting_pos_map = {item.id: idx + 1 for idx, item in enumerate(i for i in entries if i.status == QueueStatus.WAITING)}
+    metrics, active_barber_count = queue_metrics(db, entry.shop_id, entries=entries)
+    return _format_queue_entry(entry, waiting_pos_map, metrics, active_barber_count, datetime.now(timezone.utc).isoformat())

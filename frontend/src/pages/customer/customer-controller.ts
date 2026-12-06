@@ -2036,7 +2036,6 @@ document.querySelector("#book-appointment")?.addEventListener("click", async () 
     localStorage.setItem("groomnizeAppointmentToken", activeAppointmentToken);
     document.querySelector("#appointment-panel").classList.add("hidden");
     showAppointment(appointment);
-    await restoreActiveAppointments();
     document.querySelector("#appointment-ticket-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
     result.innerHTML = `
@@ -2045,7 +2044,7 @@ document.querySelector("#book-appointment")?.addEventListener("click", async () 
         <p>Booking token: <b>${appointment.token}</b> for ${formatAppDateTime(appointment.scheduled_at)}.</p>
       </div>
     `;
-    await loadAppointmentSlots();
+    Promise.all([restoreActiveAppointments(), loadAppointmentSlots()]).catch(() => {});
   } catch (reason) {
     console.error("Appointment booking error:", reason);
     const msg = reason.message || "Failed to book appointment.";

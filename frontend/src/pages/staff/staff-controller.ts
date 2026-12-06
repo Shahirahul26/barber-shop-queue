@@ -1696,7 +1696,17 @@ document.querySelector("#change-password-form").addEventListener("submit", async
 });
 document.querySelector("#settings-mpin-form").addEventListener("submit", async (event) => { event.preventDefault(); error.textContent = ""; const secret = document.querySelector("#settings-current-secret").value, mpin = document.querySelector("#settings-new-mpin").value, confirm = document.querySelector("#settings-confirm-mpin").value; const payload = { mpin, confirm_mpin: confirm, device_id: staffDeviceId, device_name: navigator.userAgent.slice(0, 160) }; if (/^[0-9]{6}$/.test(secret)) payload.current_mpin = secret; else payload.password = secret; try { const body = await request("/api/auth/set-mpin", { method: "POST", body: JSON.stringify(payload) }); event.target.reset(); message(body.message); } catch (reason) { error.textContent = reason.message; } });
 
-function connectRealtime() { if (socket) socket.close(); const protocol = location.protocol === "https:" ? "wss" : "ws"; socket = new WebSocket(`${protocol}://${location.host}/ws/staff/${shopId}?token=${encodeURIComponent(accessToken)}`); socket.onmessage = refreshAll; socket.onclose = () => { if (accessToken) setTimeout(connectRealtime, 2000); }; }
+let wsRefreshTimer = null;
+function connectRealtime() {
+  if (socket) socket.close();
+  const protocol = location.protocol === "https:" ? "wss" : "ws";
+  socket = new WebSocket(`${protocol}://${location.host}/ws/staff/${shopId}?token=${encodeURIComponent(accessToken)}`);
+  socket.onmessage = () => {
+    if (wsRefreshTimer) clearTimeout(wsRefreshTimer);
+    wsRefreshTimer = setTimeout(() => { wsRefreshTimer = null; refreshAll(); }, 120);
+  };
+  socket.onclose = () => { if (accessToken) setTimeout(connectRealtime, 2000); };
+}
 if (new URLSearchParams(location.search).get("reset_token")) { document.querySelector("#login-panel").classList.add("hidden"); document.querySelector("#reset-password-panel").classList.remove("hidden"); }
 else if (accessToken) showBoard();
 else checkReturningStaffDevice();
