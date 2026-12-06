@@ -1241,15 +1241,21 @@ button,.button-link{border-radius:12px;font-weight:800;transition:transform .18s
 
 /* Centered Segmented Auth Tabs (Customer & Staff) */
 .segmented-toggle {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 6px;
+  display: inline-grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 6px !important;
+  padding: 6px !important;
   background: #0d1e18;
   border: 1px solid rgba(200, 240, 77, 0.25);
   border-radius: 999px;
-  width: fit-content;
+  width: fit-content !important;
   min-width: 240px;
+}
+.segmented-toggle button {
+  width: auto !important;
+  grid-column: auto !important;
+  padding: 10px 22px !important;
+  margin: 0 !important;
 }
 .customer-auth-tabs-wrap,
 .staff-auth-tabs-wrap {

@@ -755,16 +755,43 @@ function renderAppointmentPackageOptions(packages) {
     const priceHtml = hasDisc
       ? `<s style="opacity:0.65;">₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discTag})</small>`
       : `<strong>₹${pkg.offer_price_rupees}</strong>`;
-    const itemsList = (pkg.items || []).map((i) => escapeHtml(i.name)).join(" + ");
+    const itemsList = (pkg.items || []).map((i) => `${escapeHtml(i.name)} (${i.duration_minutes}m)`).join(" · ");
     return `
       <label class="service-checkbox-item" style="align-items:flex-start;">
         <input type="checkbox" value="${pkg.id}" data-package-name="${escapeHtml(pkg.name)}" data-appointment-package />
         <span class="service-option-name">
           <strong>📦 ${escapeHtml(pkg.name)}</strong>${pkg.day_before_label ? ` <small style="background:#eef7ed;color:#0f3d32;padding:1px 6px;border-radius:999px;font-weight:700;">${escapeHtml(pkg.day_before_label)}</small>` : ""}
-          <br/><small style="color:#64748b;">${itemsList}</small>
+          <br/><small style="color:#64748b;">Includes: ${itemsList || "Custom package"}</small>
         </span>
-        <span class="service-option-badge">${pkg.total_duration_minutes}m + 30m buf · ${priceHtml}</span>
+        <span class="service-option-badge">${pkg.total_duration_minutes} min (+30m buf) · ${priceHtml}</span>
       </label>`;
+  }).join("");
+  updateSelectedPackageDetails();
+}
+
+function updateSelectedPackageDetails() {
+  const box = document.querySelector("#appointment-selected-package-details");
+  if (!box) return;
+  const selectedIds = selectedAppointmentPackageIds();
+  const pkgs = (currentShop?.packages || []).filter((p) => selectedIds.includes(p.id));
+  if (!pkgs.length) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = pkgs.map((pkg) => {
+    const itemsHtml = (pkg.items || []).map((i) => `<li>${escapeHtml(i.name)} — ${i.duration_minutes} min</li>`).join("");
+    const hasDisc = pkg.discount_type && pkg.discount_type !== "none" && Number(pkg.discount_value) > 0 && pkg.sell_price_rupees > pkg.offer_price_rupees;
+    const discTag = pkg.discount_type === "percent" ? `${pkg.discount_value}% OFF` : `₹${pkg.discount_value} OFF`;
+    const priceHtml = hasDisc ? `<s>₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> (${discTag})` : `<strong>₹${pkg.offer_price_rupees}</strong>`;
+    return `
+      <div style="margin-bottom:6px;">
+        <strong>📦 ${escapeHtml(pkg.name)}</strong>
+        ${pkg.day_before_label ? ` · <span style="background:#fff;padding:1px 7px;border-radius:999px;border:1px solid #b7d8cd;font-weight:700;">${escapeHtml(pkg.day_before_label)}</span>` : ""}
+        <div style="margin-top:3px;color:#1b4d42;">Duration: <strong>${pkg.total_duration_minutes} min</strong> (+30 min buffer) · Price: ${priceHtml}</div>
+        <ul style="margin:4px 0 0 18px;padding:0;color:#334155;">${itemsHtml}</ul>
+      </div>`;
   }).join("");
 }
 
@@ -1644,7 +1671,7 @@ if (clearSlotBtn) {
 }
 document.querySelector("#appointment-service-toggle")?.addEventListener("click", () => { const options = document.querySelector("#appointment-service-options"), opening = options && options.classList.contains("hidden"); if (options) options.classList.toggle("hidden"); document.querySelector("#appointment-service-toggle")?.setAttribute("aria-expanded", String(opening)); });
 document.querySelector("#appointment-service-options")?.addEventListener("change", () => { updateAppointmentServiceLabel(); loadAppointmentSlots(); });
-document.querySelector("#appointment-package-options")?.addEventListener("change", () => { loadAppointmentSlots(); });
+document.querySelector("#appointment-package-options")?.addEventListener("change", () => { updateSelectedPackageDetails(); loadAppointmentSlots(); });
 document.querySelector("#appt-mode-services")?.addEventListener("click", () => {
   document.querySelector("#appt-mode-services")?.classList.add("active");
   document.querySelector("#appt-mode-packages")?.classList.remove("active");
