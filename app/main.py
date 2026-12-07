@@ -21,6 +21,7 @@ import jwt
 import qrcode
 from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -35,7 +36,7 @@ from .database import Base, SessionLocal, engine, get_db
 from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
 from .media_service import save_media_asset
 from .notifications import notify_queue_milestones, send_offer_push_notifications
-from .queue_service import active_queue, estimated_waits, queue_view, queue_views_batch
+from .queue_service import active_queue, estimated_waits, queue_metrics, queue_view, queue_views_batch
 from .realtime import manager
 from .schemas import (
     AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest,
@@ -146,22 +147,72 @@ def new_barber_number(db: Session) -> str:
             return value
 
 
+def barber_views_batch(db: Session, barbers: list[Barber]) -> list[dict]:
+    """Serialize multiple barbers using batched profile and rating queries."""
+    if not barbers:
+        return []
+    profile_ids = list({b.barber_profile_id for b in barbers if b.barber_profile_id})
+    barber_ids_no_profile = [b.id for b in barbers if not b.barber_profile_id]
+    profiles = (
+        {p.id: p for p in db.scalars(select(BarberProfile).where(BarberProfile.id.in_(profile_ids))).all()}
+        if profile_ids else {}
+    )
+    rating_filters = []
+    if profile_ids:
+        rating_filters.append(Rating.barber_profile_id.in_(profile_ids))
+    if barber_ids_no_profile:
+        rating_filters.append(Rating.barber_id.in_(barber_ids_no_profile))
+    rating_rows = (
+        list(db.execute(
+            select(Rating.barber_profile_id, Rating.barber_id, Rating.shop_id, Rating.barber_stars)
+            .where(or_(*rating_filters), Rating.barber_stars.is_not(None))
+        ).all())
+        if rating_filters else []
+    )
+    career_by_profile: dict[int, list[int]] = {}
+    career_by_barber: dict[int, list[int]] = {}
+    shop_by_profile: dict[tuple[int, int], list[int]] = {}
+    shop_by_barber: dict[tuple[int, int], list[int]] = {}
+    for prof_id, barb_id, shop_id, stars in rating_rows:
+        if prof_id is not None:
+            career_by_profile.setdefault(prof_id, []).append(stars)
+            shop_by_profile.setdefault((prof_id, shop_id), []).append(stars)
+        if barb_id is not None:
+            career_by_barber.setdefault(barb_id, []).append(stars)
+            shop_by_barber.setdefault((barb_id, shop_id), []).append(stars)
+
+    today = date.today()
+    result = []
+    for barber in barbers:
+        profile = profiles.get(barber.barber_profile_id) if barber.barber_profile_id else None
+        if profile:
+            career_values = career_by_profile.get(profile.id, [])
+            shop_values = shop_by_profile.get((profile.id, barber.shop_id), [])
+        else:
+            career_values = career_by_barber.get(barber.id, [])
+            shop_values = shop_by_barber.get((barber.id, barber.shop_id), [])
+        years = 0
+        if profile and profile.career_started_on:
+            years = max(0, today.year - profile.career_started_on.year - ((today.month, today.day) < (profile.career_started_on.month, profile.career_started_on.day)))
+        result.append({
+            "id": barber.id,
+            "name": barber.name,
+            "is_active": barber.is_active,
+            "barber_number": profile.barber_number if profile else None,
+            "barber_profile_id": profile.id if profile else None,
+            "photo_url": profile.photo_url if profile else None,
+            "experience_years": years,
+            "specialities": (profile.specialities or []) if profile else [],
+            "career_rating": round(sum(career_values) / len(career_values), 1) if career_values else 0,
+            "career_rating_count": len(career_values),
+            "shop_rating": round(sum(shop_values) / len(shop_values), 1) if shop_values else 0,
+            "shop_rating_count": len(shop_values),
+        })
+    return result
+
+
 def barber_view(db: Session, barber: Barber) -> dict:
-    profile = db.get(BarberProfile, barber.barber_profile_id) if barber.barber_profile_id else None
-    career_filter = Rating.barber_profile_id == profile.id if profile else Rating.barber_id == barber.id
-    career_values = list(db.scalars(select(Rating.barber_stars).where(career_filter, Rating.barber_stars.is_not(None))).all())
-    shop_values = list(db.scalars(select(Rating.barber_stars).where(career_filter, Rating.shop_id == barber.shop_id, Rating.barber_stars.is_not(None))).all())
-    years = 0
-    if profile and profile.career_started_on:
-        today = date.today()
-        years = max(0, today.year - profile.career_started_on.year - ((today.month, today.day) < (profile.career_started_on.month, profile.career_started_on.day)))
-    return {"id": barber.id, "name": barber.name, "is_active": barber.is_active,
-        "barber_number": profile.barber_number if profile else None, "barber_profile_id": profile.id if profile else None,
-        "photo_url": profile.photo_url if profile else None, "experience_years": years,
-        "specialities": (profile.specialities or []) if profile else [],
-        "career_rating": round(sum(career_values) / len(career_values), 1) if career_values else 0,
-        "career_rating_count": len(career_values), "shop_rating": round(sum(shop_values) / len(shop_values), 1) if shop_values else 0,
-        "shop_rating_count": len(shop_values)}
+    return barber_views_batch(db, [barber])[0]
 
 
 def normalize_phone(value: str | None) -> str | None:
@@ -453,6 +504,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="GroomNize API", version="0.3.0", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -1362,21 +1414,84 @@ def logout_all_staff(staff: StaffUser = Depends(current_staff), db: Session = De
     return {"message": "Signed out from all trusted devices"}
 
 
+def _serialize_shop(shop: Shop, waiting_count: int, estimated_wait_minutes: int, barbers_data: list[dict]) -> dict:
+    ratings = [item.stars for item in shop.ratings]
+    return {
+        "id": shop.id,
+        "name": shop.name,
+        "address": shop.address,
+        "phone": shop.phone,
+        "gst_number": shop.gst_number,
+        "aadhaar_number": shop.aadhaar_number,
+        "pan_number": shop.pan_number,
+        "kyc_document_url": shop.kyc_document_url,
+        "slug": shop.slug,
+        "latitude": shop.latitude,
+        "longitude": shop.longitude,
+        "approval_status": shop.approval_status,
+        "average_rating": round(sum(ratings) / len(ratings), 1) if ratings else 0,
+        "rating_count": len(ratings),
+        "timezone": shop.timezone,
+        "opens_at": shop.opens_at,
+        "closes_at": shop.closes_at,
+        "queue_paused": shop.queue_paused,
+        "appointments_enabled": getattr(shop, "appointments_enabled", True),
+        "photo_url": shop.photo_url,
+        "gender_type": getattr(shop, "gender_type", "unisex") or "unisex",
+        "waiting_count": waiting_count,
+        "estimated_wait_minutes": estimated_wait_minutes,
+        "services": [item for item in shop.services if item.is_active],
+        "packages": [item for item in shop.packages if item.is_active],
+        "barbers": barbers_data,
+    }
+
+
 @app.get("/api/shops/{shop_id}", response_model=ShopOut)
 def get_shop(shop_id: int, db: Session = Depends(get_db)):
     shop = db.scalar(select(Shop).options(selectinload(Shop.services), selectinload(Shop.packages), selectinload(Shop.barbers), selectinload(Shop.ratings)).where(Shop.id == shop_id))
     if shop is None:
         raise HTTPException(status_code=404, detail="Shop not found")
-    waiting = [item for item in active_queue(db, shop_id) if item.status == QueueStatus.WAITING]
-    waits = estimated_waits(db, shop_id)
-    ratings = [item.stars for item in shop.ratings]
-    return {"id": shop.id, "name": shop.name, "address": shop.address, "phone": shop.phone, "gst_number": shop.gst_number, "aadhaar_number": shop.aadhaar_number, "pan_number": shop.pan_number, "kyc_document_url": shop.kyc_document_url, "slug": shop.slug, "latitude": shop.latitude, "longitude": shop.longitude, "approval_status": shop.approval_status, "average_rating": round(sum(ratings) / len(ratings), 1) if ratings else 0, "rating_count": len(ratings), "timezone": shop.timezone, "opens_at": shop.opens_at, "closes_at": shop.closes_at, "queue_paused": shop.queue_paused, "appointments_enabled": getattr(shop, "appointments_enabled", True), "photo_url": shop.photo_url, "gender_type": getattr(shop, "gender_type", "unisex") or "unisex", "waiting_count": len(waiting), "estimated_wait_minutes": max(waits.values(), default=0), "services": [item for item in shop.services if item.is_active], "packages": [item for item in shop.packages if item.is_active], "barbers": [barber_view(db, item) for item in shop.barbers if item.is_active]}
+    entries = active_queue(db, shop_id)
+    waiting = [item for item in entries if item.status == QueueStatus.WAITING]
+    metrics, _ = queue_metrics(db, shop_id, entries=entries) if entries else ({}, 0)
+    barbers_data = barber_views_batch(db, [item for item in shop.barbers if item.is_active])
+    return _serialize_shop(shop, len(waiting), max((v["wait"] for v in metrics.values()), default=0), barbers_data)
 
 
 @app.get("/api/shops", response_model=list[ShopOut])
 def list_shops(db: Session = Depends(get_db)):
-    shop_ids = list(db.scalars(select(Shop.id).where(Shop.approval_status == "approved").order_by(Shop.name)).all())
-    return [get_shop(shop_id, db) for shop_id in shop_ids]
+    shops = list(db.scalars(
+        select(Shop)
+        .options(selectinload(Shop.services), selectinload(Shop.packages), selectinload(Shop.barbers), selectinload(Shop.ratings))
+        .where(Shop.approval_status == "approved")
+        .order_by(Shop.name)
+    ).all())
+    if not shops:
+        return []
+    shop_ids = [shop.id for shop in shops]
+    all_entries = list(db.scalars(
+        select(QueueEntry)
+        .options(joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment))
+        .where(QueueEntry.shop_id.in_(shop_ids), QueueEntry.status.in_((QueueStatus.WAITING, QueueStatus.SERVING)))
+        .order_by(QueueEntry.joined_at, QueueEntry.id)
+    ).all())
+    entries_by_shop: dict[int, list[QueueEntry]] = {}
+    for entry in all_entries:
+        entries_by_shop.setdefault(entry.shop_id, []).append(entry)
+    for shop_entries in entries_by_shop.values():
+        shop_entries.sort(key=lambda e: (0 if (e.source == "appointment" and e.priority_active) else 1, e.joined_at, e.id))
+
+    all_active_barbers = [b for shop in shops for b in shop.barbers if b.is_active]
+    barber_map = {item["id"]: item for item in barber_views_batch(db, all_active_barbers)}
+
+    results = []
+    for shop in shops:
+        entries = entries_by_shop.get(shop.id, [])
+        waiting_count = sum(1 for item in entries if item.status == QueueStatus.WAITING)
+        metrics, _ = queue_metrics(db, shop.id, entries=entries) if entries else ({}, 0)
+        barbers_data = [barber_map[b.id] for b in shop.barbers if b.is_active and b.id in barber_map]
+        results.append(_serialize_shop(shop, waiting_count, max((v["wait"] for v in metrics.values()), default=0), barbers_data))
+    return results
 
 
 @app.get("/api/feedback")

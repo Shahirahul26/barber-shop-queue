@@ -191,7 +191,7 @@ function showCustomerApp(customer) {
     sessionStorage.removeItem("groomnizeScannedShopId");
     sessionStorage.removeItem("groomnizeActiveShopId");
   }
-  loadShops().then(() => Promise.all([restoreActiveQueues(), restoreActiveAppointments(), customerToken ? loadCustomerHistory() : Promise.resolve()])).catch((reason) => showCustomerNotice(reason.message));
+  Promise.all([loadShops(), restoreActiveQueues(), restoreActiveAppointments(), customerToken ? loadCustomerHistory() : Promise.resolve()]).catch((reason) => showCustomerNotice(reason.message));
 }
 function showCustomerNotice(message, success = false) {
   const notice = document.querySelector("#customer-notice"); clearTimeout(customerNoticeTimer);
@@ -1086,7 +1086,7 @@ async function loadShop() {
     fillSelect("#appointment-barber", [{ id: "", name: "Any available barber" }, ...currentShop.barbers], (item) => item.id ? `${item.name} · ★ ${item.career_rating || 0} · ${item.experience_years || 0} years` : item.name);
     const appointmentDate = document.querySelector("#appointment-date");
     const today = new Date().toLocaleDateString("en-CA"); appointmentDate.min = today; if (!appointmentDate.value) appointmentDate.value = today;
-    await loadAppointmentSlots();
+    void loadAppointmentSlots();
   }
   const appointmentsAllowed = currentShop.appointments_enabled !== false;
   const bookApptBtn = document.querySelector("#show-appointment-options");

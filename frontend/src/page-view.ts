@@ -21,12 +21,17 @@ export class PageView {
       const link = this.document.createElement('link');
       for (const [name, value] of Object.entries(attributes)) link.setAttribute(name, value);
       if (attributes['rel'] === 'stylesheet') {
-        stylesheetPromises.push(
-          new Promise<void>((resolve) => {
-            link.addEventListener('load', () => resolve(), { once: true });
-            link.addEventListener('error', () => resolve(), { once: true });
-          })
-        );
+        const href = attributes['href'];
+        const alreadyLoaded = href && Array.from(this.document.head.querySelectorAll('link[rel="stylesheet"]')).some((existing) => (existing as HTMLLinkElement).getAttribute('href') === href && Boolean((existing as HTMLLinkElement).sheet));
+        if (!alreadyLoaded) {
+          stylesheetPromises.push(
+            new Promise<void>((resolve) => {
+              link.addEventListener('load', () => resolve(), { once: true });
+              link.addEventListener('error', () => resolve(), { once: true });
+              if (link.sheet) resolve();
+            })
+          );
+        }
       }
       this.document.head.append(link);
       elements.push(link);
@@ -36,10 +41,10 @@ export class PageView {
       const body = this.document.body;
       body.style.opacity = '0';
       const reveal = () => {
-        body.style.transition = 'opacity 0.12s ease-out';
+        body.style.transition = 'opacity 0.1s ease-out';
         body.style.opacity = '1';
       };
-      const timer = setTimeout(reveal, 1200);
+      const timer = setTimeout(reveal, 200);
       Promise.all(stylesheetPromises).then(() => {
         clearTimeout(timer);
         reveal();
