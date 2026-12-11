@@ -27,37 +27,15 @@ const routes: Routes = [
     '(window:offline)': 'offline.set(true)',
   },
   template: `
-    <div class="pwa-status">
+    <div class="pointer-events-none fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[1000] grid justify-items-end gap-2">
       @if (offline()) {
-        <p role="status">You’re offline. Live queues and bookings need a connection.</p>
+        <p class="pointer-events-auto m-0! rounded-lg! bg-[#17231c]! px-[.9rem]! py-[.6rem]! text-white! [font:500_.875rem/1.4_system-ui,sans-serif]!" role="status">You’re offline. Live queues and bookings need a connection.</p>
       }
       @if (installPrompt()) {
-        <button type="button" (click)="install()">Install GroomNize</button>
+        <button class="pointer-events-auto m-0! rounded-lg! bg-[#17231c]! px-[.9rem]! py-[.6rem]! text-white! [font:500_.875rem/1.4_system-ui,sans-serif]!" type="button" (click)="install()">Install GroomNize</button>
       }
     </div>
     <router-outlet />
-  `,
-  styles: `
-    .pwa-status {
-      position: fixed;
-      z-index: 1000;
-      right: max(1rem, env(safe-area-inset-right));
-      bottom: max(1rem, env(safe-area-inset-bottom));
-      left: 1rem;
-      display: grid;
-      justify-items: end;
-      gap: .5rem;
-      pointer-events: none;
-    }
-    .pwa-status p, .pwa-status button {
-      margin: 0;
-      padding: .6rem .9rem;
-      border-radius: .5rem;
-      color: #fff;
-      background: #17231c;
-      font: 500 .875rem/1.4 system-ui, sans-serif;
-      pointer-events: auto;
-    }
   `,
 })
 class App {

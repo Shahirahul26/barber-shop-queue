@@ -5,17 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17231c">
   <title>GroomNize is offline</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f0e7; color: #17231c; font: 1rem/1.6 system-ui, sans-serif; }
-    main { max-width: 28rem; padding: 2rem; }
-    button { background: #17231c; color: white; border: 0; border-radius: .5rem; padding: .7rem 1rem; font: inherit; cursor: pointer; }
-  </style>
+  <link rel="stylesheet" href="/frontend-assets/offline.css">
 </head>
-<body>
-  <main>
-    <h1>GroomNize is offline</h1>
-    <p>Reconnect to see the live queue, manage appointments, or sign in.</p>
-    <button type="button" onclick="location.reload()">Try again</button>
+<body class="m-0 grid min-h-screen place-items-center bg-[#f4f0e7] text-[#17231c] [font:1rem/1.6_system-ui,sans-serif]">
+  <main class="max-w-md p-5 sm:p-8">
+    <h1 class="text-2xl/tight sm:text-3xl">GroomNize is offline</h1>
+    <p class="text-base/relaxed">Reconnect to see the live queue, manage appointments, or sign in.</p>
+    <button class="min-h-11 cursor-pointer rounded-lg border-none bg-[#17231c] px-4 py-[.7rem] text-white [font:inherit]" type="button" onclick="location.reload()">Try again</button>
   </main>
 </body>
 </html>

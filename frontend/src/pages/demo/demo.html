@@ -1,23 +1,23 @@
 <!-- Top Navigation -->
   <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
-    <a href="/" class="flex items-center gap-2.5 text-2xl font-black tracking-tight text-white">
+    <a href="/" class="flex items-center gap-2 sm:gap-2.5 text-lg/tight sm:text-2xl font-black tracking-tight text-white">
       <img src="/static/groomnize-icon.png" alt="GroomNize" class="w-9 h-9 rounded-xl object-cover border border-[#e2f752]/50 bg-[#0f3d32]" />
       <span>GROOM<span class="text-[#e2f752]">NIZE</span></span>
-      <span class="text-[0.68rem] font-bold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+      <span class="text-[0.625rem]/snug sm:text-[0.68rem] font-bold uppercase tracking-wide sm:tracking-widest bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
         HD Video Demos
       </span>
     </a>
-    <div class="flex flex-wrap items-center gap-2.5">
-      <a [href]="downloadUrl()" [attr.download]="downloadName()" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+    <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
+      <a [href]="downloadUrl()" [attr.download]="downloadName()" class="max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:text-center px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
         <span>⬇</span> Download MP4
       </a>
-      <a href="/presentation/pdf" download="GroomNize_Presentation.pdf" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+      <a href="/presentation/pdf" download="GroomNize_Presentation.pdf" class="max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:text-center px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
         <span>📄</span> Guide PDF
       </a>
-      <a href="/visiting-card" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition">
+      <a href="/visiting-card" class="max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:text-center px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200 transition">
         🎴 Visiting Card
       </a>
-      <a href="/staff" class="px-3.5 py-1.5 rounded-xl bg-[#e2f752] hover:bg-[#d4e942] text-[#091e19] text-xs font-extrabold transition shadow-sm">
+      <a href="/staff" class="max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:text-center px-3.5 py-1.5 rounded-xl bg-[#e2f752] hover:bg-[#d4e942] text-[#091e19] text-xs font-extrabold transition shadow-sm">
         Open Live Software →
       </a>
     </div>
@@ -31,19 +31,19 @@
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           Synced Screen Recording · With Audio Voiceover
         </div>
-        <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        <h1 class="text-2xl/tight sm:text-4xl font-extrabold text-white tracking-tight">
           Complete GroomNize Software Video Demos
         </h1>
-        <p class="text-slate-300 text-xs sm:text-sm mt-1">
+        <p class="text-slate-300 text-sm/relaxed mt-2">
           Switch between the <strong>Salon Owner &amp; Staff Walkthrough</strong> and the <strong>Customer End Demo</strong>.
         </p>
       </div>
 
       <!-- Mode Switcher Tabs -->
-      <div class="inline-flex p-1 rounded-2xl bg-[#05120f] border border-white/15 shrink-0">
+      <div class="grid grid-cols-2 md:inline-flex p-1 rounded-2xl bg-[#05120f] border border-white/15 shrink-0">
         <button type="button"
           (click)="switchMode('staff', video)"
-          class="px-4 py-2 rounded-xl text-xs font-extrabold transition"
+          class="px-2 sm:px-4 min-h-11 py-2 rounded-xl text-xs/snug font-extrabold transition"
           [class.bg-[#e2f752]]="activeMode() === 'staff'"
           [class.text-[#091e19]]="activeMode() === 'staff'"
           [class.text-slate-300]="activeMode() !== 'staff'">
@@ -51,7 +51,7 @@
         </button>
         <button type="button"
           (click)="switchMode('customer', video)"
-          class="px-4 py-2 rounded-xl text-xs font-extrabold transition"
+          class="px-2 sm:px-4 min-h-11 py-2 rounded-xl text-xs/snug font-extrabold transition"
           [class.bg-[#e2f752]]="activeMode() === 'customer'"
           [class.text-[#091e19]]="activeMode() === 'customer'"
           [class.text-slate-300]="activeMode() !== 'customer'">
@@ -70,14 +70,14 @@
 
       <!-- Clickable Chapters Bar -->
       <div class="p-4 bg-[#05120f] border-t border-white/10">
-        <div class="flex items-center justify-between mb-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2.5">
           <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Jump to Chapter</span>
           <span id="active-chapter-label" class="text-xs font-bold text-[#e2f752]">{{ currentChapter().title }}</span>
         </div>
         <div class="flex flex-wrap gap-1.5" id="chapter-pills">
           @for (chapter of chapters(); track chapter.id) {
             <button type="button"
-              class="chapter-btn px-3 py-1.5 rounded-lg border border-white/15 text-xs font-bold hover:border-[#e2f752]/60 transition"
+              class="chapter-btn min-h-10 px-3 py-1.5 rounded-lg border border-white/15 text-xs/snug font-bold hover:border-[#e2f752]/60 transition"
               [class.active]="chapter === currentChapter()"
               [class.text-slate-300]="chapter !== currentChapter()"
               (click)="seek(video, chapter)">{{ chapter.title }}</button>

@@ -1,19 +1,19 @@
 <!-- Controls bar -->
-  <div class="no-print mb-8 w-full text-center">
+  <div class="no-print mb-5 sm:mb-8 w-full text-center">
     <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-900/60 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
       <span>💳</span> Interactive Visiting Card · Click to Flip
     </div>
-    <h1 class="text-3xl font-extrabold text-white mb-2">GroomNize Business Card</h1>
-    <p class="text-sm text-slate-400 mb-4">Front & Back ready for professional printing (3.5" × 2" Standard)</p>
+    <h1 class="text-2xl/tight sm:text-3xl font-extrabold text-white mb-2">GroomNize Business Card</h1>
+    <p class="text-sm/relaxed text-slate-400 mb-4">Front & Back ready for professional printing (3.5" × 2" Standard)</p>
 
     <div class="flex flex-wrap items-center justify-center gap-3">
-      <button (click)="flip()" class="px-5 py-2 rounded-xl bg-[#e2f752] text-[#091e19] font-extrabold text-xs transition hover:bg-[#d4e942] flex items-center gap-2 shadow-lg">
+      <button (click)="flip()" class="max-sm:min-h-11 px-5 py-2 rounded-xl bg-[#e2f752] text-[#091e19] font-extrabold text-xs transition hover:bg-[#d4e942] flex items-center gap-2 shadow-lg">
         <span>🔄</span> Flip Card (Front / Back)
       </button>
-      <a href="/visiting-card/pdf" download="GroomNize_Visiting_Card.pdf" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-2 shadow-sm">
+      <a href="/visiting-card/pdf" download="GroomNize_Visiting_Card.pdf" class="max-sm:min-h-11 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-2 shadow-sm">
         <span>📥</span> Download PDF
       </a>
-      <button (click)="print()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/20 flex items-center gap-2">
+      <button (click)="print()" class="max-sm:min-h-11 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/20 flex items-center gap-2">
         <span>🖨️</span> Print Card
       </button>
     </div>
@@ -28,7 +28,7 @@
         <div class="front-glow"></div>
 
         <!-- Top Header: Brand & Category -->
-        <div class="flex justify-between items-start z-10">
+        <div class="flex flex-wrap gap-2 justify-between items-start z-10">
           <div class="flex items-center gap-3">
             <div class="w-11 h-11 rounded-xl bg-[#0f3d32] border border-[#e2f752]/60 overflow-hidden shadow-md shrink-0">
               <img src="/static/groomnize-icon.png" alt="GroomNize Logo" class="w-full h-full object-cover" />
@@ -49,7 +49,7 @@
 
         <!-- Middle: Tagline & Mission -->
         <div class="my-auto z-10">
-          <h2 class="text-xl font-black text-white tracking-tight leading-snug">
+          <h2 class="text-lg/snug sm:text-xl font-black text-white tracking-tight leading-snug">
             Skip the waiting room.<br/>
             <span class="text-[#e2f752]">Keep every chair full.</span>
           </h2>
@@ -59,16 +59,16 @@
         </div>
 
         <!-- Bottom: Contact Details -->
-        <div class="flex justify-between items-end border-t border-white/15 pt-3 z-10">
+        <div class="flex max-sm:flex-col max-sm:items-start max-sm:gap-2 justify-between items-end border-t border-white/15 pt-3 z-10">
           <div>
             <p class="text-xs font-black text-white">Rahul Kumar</p>
             <p class="text-[0.68rem] text-emerald-300 font-medium">Product & Growth Lead</p>
           </div>
-          <div class="text-right text-[0.68rem] text-emerald-100 font-medium space-y-0.5">
-            <p class="flex items-center justify-end gap-1.5">
+          <div class="text-left sm:text-right text-[0.68rem] max-sm:text-xs/relaxed text-emerald-100 font-medium space-y-0.5">
+            <p class="flex flex-wrap items-center sm:justify-end gap-1.5">
               <span>📞</span> <strong>7210859958 · 9910376604 · 7039152302</strong>
             </p>
-            <p class="flex items-center justify-end gap-1.5 text-emerald-300">
+            <p class="flex flex-wrap items-center sm:justify-end gap-1.5 text-emerald-300">
               <span>🌐</span> groomnize.in · get&#64;groomnize.in
             </p>
           </div>
@@ -87,13 +87,13 @@
         </div>
 
         <!-- Middle Back: 2-Column Split (Owner vs Customer) -->
-        <div class="grid grid-cols-2 gap-4 my-auto py-2">
+        <div class="grid grid-cols-2 gap-2 sm:gap-4 my-auto py-2">
           <!-- For Salons -->
           <div class="bg-white p-2.5 rounded-xl border border-gray-100 shadow-sm">
             <p class="text-[0.68rem] font-extrabold text-emerald-800 uppercase tracking-wider mb-1 flex items-center gap-1">
               <span>💈</span> For Salon Owners:
             </p>
-            <ul class="text-[0.62rem] text-slate-600 space-y-1 font-medium">
+            <ul class="text-[0.62rem] max-sm:text-xs/normal text-slate-600 space-y-1 font-medium">
               <li class="flex items-center gap-1">✓ Zero walk-away losses</li>
               <li class="flex items-center gap-1">✓ Fills 20-min empty gaps</li>
               <li class="flex items-center gap-1">✓ +₹30k–₹60k monthly profit</li>
@@ -105,7 +105,7 @@
             <p class="text-[0.68rem] font-extrabold text-blue-800 uppercase tracking-wider mb-1 flex items-center gap-1">
               <span>👤</span> For Customers:
             </p>
-            <ul class="text-[0.62rem] text-slate-600 space-y-1 font-medium">
+            <ul class="text-[0.62rem] max-sm:text-xs/normal text-slate-600 space-y-1 font-medium">
               <li class="flex items-center gap-1">✓ Live mobile wait clock</li>
               <li class="flex items-center gap-1">✓ Zero sofa waiting</li>
               <li class="flex items-center gap-1">✓ 1-tap 6-digit MPIN login</li>
@@ -114,7 +114,7 @@
         </div>
 
         <!-- Bottom Back: QR Code & CTA -->
-        <div class="flex items-center justify-between border-t border-gray-200 pt-2.5">
+        <div class="flex flex-wrap gap-3 items-center justify-between border-t border-gray-200 pt-2.5">
           <a href="/demo" class="flex items-center gap-3 group text-left" (click)="$event.stopPropagation()">
             <div class="w-14 h-14 bg-white p-0.5 rounded-lg border-2 border-[#0f3d32] flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition">
               <img src="/static/demo_qr.png" alt="Scan for Video Demo" class="w-full h-full object-contain" />
@@ -128,11 +128,11 @@
             </div>
           </a>
 
-          <div class="text-right flex flex-col items-end gap-1.5">
-            <a href="/demo" (click)="$event.stopPropagation()" class="inline-block bg-[#0f3d32] hover:bg-[#165b4c] text-white text-[0.65rem] font-extrabold px-3 py-1.5 rounded-lg shadow-sm transition">
+          <div class="sm:text-right flex flex-wrap sm:flex-col items-center sm:items-end gap-2">
+            <a href="/demo" (click)="$event.stopPropagation()" class="inline-block bg-[#0f3d32] hover:bg-[#165b4c] text-white text-[0.65rem] max-sm:text-xs/snug font-extrabold px-3 py-1.5 rounded-lg shadow-sm transition">
               Watch Demo Video ▶
             </a>
-            <a href="/visiting-card/pdf" download="GroomNize_Visiting_Card.pdf" (click)="$event.stopPropagation()" class="text-[0.6rem] font-bold text-emerald-800 hover:underline">
+            <a href="/visiting-card/pdf" download="GroomNize_Visiting_Card.pdf" (click)="$event.stopPropagation()" class="text-[0.6rem] max-sm:text-xs/snug font-bold text-emerald-800 hover:underline">
               Save Card PDF ↓
             </a>
           </div>

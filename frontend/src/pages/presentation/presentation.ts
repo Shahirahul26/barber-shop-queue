@@ -1,5 +1,5 @@
 import { Component, ViewEncapsulation, signal } from '@angular/core';
-import { PageView } from '../../page-view';
+import { mediaPageFonts, PageView } from '../../page-view';
 
 @Component({
   selector: 'app-presentation',
@@ -12,7 +12,7 @@ export class PresentationPage extends PageView {
   constructor() {
     super({
       bodyClass: 'antialiased',
-      links: [],
+      links: [mediaPageFonts],
       scripts: [],
     });
   }

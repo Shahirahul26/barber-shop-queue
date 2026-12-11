@@ -4,6 +4,7 @@ COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml 
 RUN npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile
 COPY frontend/angular.json frontend/tsconfig.json frontend/run-ng.mjs frontend/.postcssrc.json ./
 COPY frontend/src ./src
+COPY app/static/offline.html /app/static/offline.html
 RUN npm exec --yes --package=pnpm@11.25.0 -- pnpm run build
 
 FROM python:3.12-slim

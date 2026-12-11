@@ -1,10 +1,11 @@
 import { Component, ViewEncapsulation } from '@angular/core';
-import { PageView } from '../../page-view';
+import { dashboardFonts, PageView } from '../../page-view';
 import { applyBranding } from '../../branding';
 
 @Component({
   selector: 'app-terms',
   templateUrl: './terms.html',
+  styleUrl: '../../theme/dashboard.css',
   encapsulation: ViewEncapsulation.None,
 })
 export class TermsPage extends PageView {
@@ -12,7 +13,7 @@ export class TermsPage extends PageView {
     super({
       bodyClass: 'legal-site',
       links: [
-        { rel: 'stylesheet', href: '/static/styles.css?v=91' },
+        dashboardFonts,
       ],
       scripts: [],
     });

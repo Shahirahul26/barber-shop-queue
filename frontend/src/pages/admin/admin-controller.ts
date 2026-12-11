@@ -57,18 +57,18 @@ document.querySelector("#login-image-form").addEventListener("submit", async (ev
 function renderShopCardHtml(shop, staffListPrefix = "admin-staff") {
   const isPending = shop.approval_status === "pending";
   const isApproved = shop.approval_status === "approved";
-  const badgeStyle = isPending
-    ? "background:#fef3c7;color:#92400e;border:1px solid #fde68a;"
+  const badgeClasses = isPending
+    ? "[background:#fef3c7]! text-[color:#92400e]! [border:1px_solid_#fde68a]!"
     : isApproved
-    ? "background:#dcfce7;color:#166534;border:1px solid #bbf7d0;"
-    : "background:#fee2e2;color:#991b1b;border:1px solid #fecaca;";
+    ? "[background:#dcfce7]! text-[color:#166534]! [border:1px_solid_#bbf7d0]!"
+    : "[background:#fee2e2]! text-[color:#991b1b]! [border:1px_solid_#fecaca]!";
   const badgeText = isPending ? "⏳ PENDING ADMIN APPROVAL" : isApproved ? "✓ APPROVED & ACTIVE" : "✕ SUSPENDED";
   const actionBtn = isApproved
     ? `<button data-id="${shop.id}" data-status="suspended" class="secondary">Suspend</button>`
     : isPending
-    ? `<button data-id="${shop.id}" data-status="approved" class="primary" style="background:#0f3d32;color:white;font-weight:700;">Approve Shop ✓</button><button data-id="${shop.id}" data-status="suspended" class="ghost">Reject</button>`
-    : `<button data-id="${shop.id}" data-status="approved" class="primary" style="background:#0f3d32;color:white;font-weight:700;">Approve Shop ✓</button>`;
-  return `<article class="panel admin-shop-card"><div><span class="eyebrow" style="${badgeStyle}padding:3px 9px;border-radius:999px;font-weight:800;font-size:0.72rem;">${badgeText}</span><h3>${safe(shop.name)}</h3><p>${safe(shop.address)}</p><small>Category: <strong>${safe(shop.gender_type || "unisex").toUpperCase()}</strong> · Customer QR route: /customer?shop=${shop.id}</small>${(shop.aadhaar_number || shop.pan_number || shop.kyc_document_url) ? `<div style="margin-top:6px;font-size:0.8rem;color:#334155;">${shop.aadhaar_number ? `Aadhaar: <strong>${safe(shop.aadhaar_number)}</strong>` : ""}${shop.pan_number ? ` · PAN: <strong>${safe(shop.pan_number)}</strong>` : ""}${shop.kyc_document_url ? ` · <a href="${safe(shop.kyc_document_url)}" target="_blank" rel="noopener" style="font-weight:700;color:#0f3d32;">View KYC Photo ↗</a>` : ""}</div>` : ""}<div class="shop-admin-features" style="margin-top:10px;display:flex;align-items:center;gap:10px;"><strong style="font-size:0.85rem;">Book Appointment:</strong><button type="button" data-appointment-toggle="${shop.id}" data-enabled="${shop.appointments_enabled ? "true" : "false"}" class="${shop.appointments_enabled ? "secondary" : "ghost"}" style="padding:4px 10px;font-size:0.82rem;">${shop.appointments_enabled ? "✓ Enabled" : "✕ Disabled"}</button></div></div><img src="/api/shops/${shop.id}/qr" alt="QR for ${safe(shop.name)}" /><div class="actions"><button type="button" data-manage-shop="${shop.id}" style="background:#0f3d32;color:white;">⚙️ Manage Shop</button><a class="button-link" href="/customer?shop=${shop.id}" target="_blank">Open</a>${actionBtn}</div><div id="${staffListPrefix}-${shop.id}" class="admin-staff-list"><small>Loading staff…</small></div></article>`;
+    ? `<button data-id="${shop.id}" data-status="approved" class="[background:#0f3d32]! text-[color:white]! font-bold! primary">Approve Shop ✓</button><button data-id="${shop.id}" data-status="suspended" class="ghost">Reject</button>`
+    : `<button data-id="${shop.id}" data-status="approved" class="[background:#0f3d32]! text-[color:white]! font-bold! primary">Approve Shop ✓</button>`;
+  return `<article class="panel admin-shop-card"><div><span class="[padding:3px_9px]! rounded-[999px]! font-extrabold! text-[length:0.72rem]! eyebrow ${badgeClasses}">${badgeText}</span><h3>${safe(shop.name)}</h3><p>${safe(shop.address)}</p><small>Category: <strong>${safe(shop.gender_type || "unisex").toUpperCase()}</strong> · Customer QR route: /customer?shop=${shop.id}</small>${(shop.aadhaar_number || shop.pan_number || shop.kyc_document_url) ? `<div class="mt-[6px]! text-[length:0.8rem]! text-[color:#334155]!">${shop.aadhaar_number ? `Aadhaar: <strong>${safe(shop.aadhaar_number)}</strong>` : ""}${shop.pan_number ? ` · PAN: <strong>${safe(shop.pan_number)}</strong>` : ""}${shop.kyc_document_url ? ` · <a class="font-bold! text-[color:#0f3d32]!" href="${safe(shop.kyc_document_url)}" target="_blank" rel="noopener">View KYC Photo ↗</a>` : ""}</div>` : ""}<div class="mt-[10px]! flex! items-center! gap-[10px]! shop-admin-features"><strong class="text-[length:0.85rem]!">Book Appointment:</strong><button type="button" data-appointment-toggle="${shop.id}" data-enabled="${shop.appointments_enabled ? "true" : "false"}" class="[padding:4px_10px]! text-[length:0.82rem]! ${shop.appointments_enabled ? "secondary" : "ghost"}">${shop.appointments_enabled ? "✓ Enabled" : "✕ Disabled"}</button></div></div><img src="/api/shops/${shop.id}/qr" alt="QR for ${safe(shop.name)}" /><div class="actions"><button class="[background:#0f3d32]! text-[color:white]!" type="button" data-manage-shop="${shop.id}">⚙️ Manage Shop</button><a class="button-link" href="/customer?shop=${shop.id}" target="_blank">Open</a>${actionBtn}</div><div id="${staffListPrefix}-${shop.id}" class="admin-staff-list"><small>Loading staff…</small></div></article>`;
 }
 
 let allAdminShops = [];
@@ -382,24 +382,24 @@ async function checkSmtpHealth() {
   try {
     const res = await adminRequest("/api/admin/smtp-diagnostic");
     if (!res.configured) {
-      smtpDiagText.innerHTML = `<span style="color:#dc2626;font-weight:700;">✕ SMTP NOT CONFIGURED ON SERVER</span><br/>${safe(res.error)}<br/><small class="muted">${safe(res.instructions || "")}</small>`;
+      smtpDiagText.innerHTML = `<span class="text-[color:#dc2626]! font-bold!">✕ SMTP NOT CONFIGURED ON SERVER</span><br/>${safe(res.error)}<br/><small class="muted">${safe(res.instructions || "")}</small>`;
       return;
     }
     const brevoOk = (res.brevo_api_status || "").includes("SUCCESS");
     const brevoLine = res.brevo_configured
-      ? `<strong>Brevo HTTPS API (Port 443):</strong> <span style="font-weight:700;color:${brevoOk ? '#16a34a' : '#dc2626'}">${safe(res.brevo_api_status || 'Configured')}</span><br/>`
-      : `<strong>Brevo HTTPS API (Port 443):</strong> <span style="color:#d97706;">Not configured (set BREVO_API_KEY on Render Free Tier)</span><br/>`;
+      ? `<strong>Brevo HTTPS API (Port 443):</strong> <span class="font-bold! ${brevoOk ? 'text-[color:#16a34a]!' : 'text-[color:#dc2626]!'}">${safe(res.brevo_api_status || 'Configured')}</span><br/>`
+      : `<strong>Brevo HTTPS API (Port 443):</strong> <span class="text-[color:#d97706]!">Not configured (set BREVO_API_KEY on Render Free Tier)</span><br/>`;
     const p465Ok = (res.port_465_ssl || "").includes("SUCCESS");
     const p587Ok = (res.port_587_starttls || "").includes("SUCCESS");
     smtpDiagText.innerHTML = `
       ${brevoLine}
       <strong>Host:</strong> ${safe(res.host || 'N/A')} (Primary Port: ${res.primary_port})<br/>
       <strong>Username:</strong> ${safe(res.username || 'N/A')} · <strong>From:</strong> ${safe(res.from_email || 'N/A')}<br/>
-      <strong>Port 465 SSL:</strong> <span style="font-weight:700;color:${p465Ok ? '#16a34a' : '#dc2626'}">${safe(res.port_465_ssl || 'Not tested')}</span><br/>
-      <strong>Port 587 STARTTLS:</strong> <span style="font-weight:700;color:${p587Ok ? '#16a34a' : '#d97706'}">${safe(res.port_587_starttls || 'Not tested')}</span>
+      <strong>Port 465 SSL:</strong> <span class="font-bold! ${p465Ok ? 'text-[color:#16a34a]!' : 'text-[color:#dc2626]!'}">${safe(res.port_465_ssl || 'Not tested')}</span><br/>
+      <strong>Port 587 STARTTLS:</strong> <span class="font-bold! ${p587Ok ? 'text-[color:#16a34a]!' : 'text-[color:#d97706]!'}">${safe(res.port_587_starttls || 'Not tested')}</span>
     `;
   } catch (err) {
-    smtpDiagText.innerHTML = `<span style="color:#dc2626;font-weight:700;">Error checking SMTP:</span> ${safe(err.message)}`;
+    smtpDiagText.innerHTML = `<span class="text-[color:#dc2626]! font-bold!">Error checking SMTP:</span> ${safe(err.message)}`;
   }
 }
 
@@ -411,20 +411,20 @@ if (smtpTestBtn) {
   smtpTestBtn.addEventListener("click", async () => {
     if (!smtpDiagStatus) return;
     smtpDiagStatus.textContent = "Sending test verification email via server...";
-    smtpDiagStatus.style.color = "#0284c7";
+    smtpDiagStatus.dataset.result = "pending";
     try {
       const res = await adminRequest("/api/admin/smtp-test", { method: "POST" });
       if (res.test_email_sent) {
         smtpDiagStatus.textContent = `✓ Success! Verification email delivered via ${res.test_email_detail || 'SMTP'}. Check your inbox.`;
-        smtpDiagStatus.style.color = "#16a34a";
+        smtpDiagStatus.dataset.result = "success";
       } else {
         smtpDiagStatus.textContent = `✕ Failed to send test email: ${res.test_email_detail || 'Check server logs'}`;
-        smtpDiagStatus.style.color = "#dc2626";
+        smtpDiagStatus.dataset.result = "error";
       }
       checkSmtpHealth();
     } catch (err) {
       smtpDiagStatus.textContent = `✕ Error: ${err.message}`;
-      smtpDiagStatus.style.color = "#dc2626";
+      smtpDiagStatus.dataset.result = "error";
     }
   });
 }
@@ -491,9 +491,9 @@ async function renderManagedShopTab() {
           <button type="button" id="mgr-queue-pause" class="secondary">${shop.queue_paused ? "Resume Live Queue" : "Pause Live Queue"}</button>
         </div>
       </form>
-      <form id="mgr-photo-form" style="margin-top:16px;padding-top:14px;border-top:1px solid #e5e7eb;">
+      <form class="mt-[16px]! pt-[14px]! [border-top:1px_solid_#e5e7eb]!" id="mgr-photo-form">
         <h3>Shop Photo</h3>
-        ${shop.photo_url ? `<img src="${safe(shop.photo_url)}" class="shop-photo-preview" alt="Shop photo" style="max-height:160px;margin:8px 0;" />` : '<p class="muted">No shop photo uploaded yet.</p>'}
+        ${shop.photo_url ? `<img src="${safe(shop.photo_url)}" class="max-h-[160px]! [margin:8px_0]! shop-photo-preview" alt="Shop photo" />` : '<p class="muted">No shop photo uploaded yet.</p>'}
         <label>Upload or change photo<input id="mgr-photo-input" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
         <div class="actions">
           <button type="submit">${shop.photo_url ? "Change shop photo" : "Upload shop photo"}</button>
@@ -552,7 +552,7 @@ async function renderManagedShopTab() {
     });
   } else if (activeMgrTab === "services") {
     body.innerHTML = `
-      <form id="mgr-add-svc-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2" style="margin-bottom:14px;">
+      <form id="mgr-add-svc-form" class="mb-[14px]! grid grid-cols-1 sm:grid-cols-4 gap-2">
         <input id="mgr-svc-name" placeholder="Service name" required />
         <input id="mgr-svc-dur" type="number" min="5" placeholder="Duration (min)" required />
         <input id="mgr-svc-price" type="number" min="0" placeholder="Price (₹)" required />
@@ -604,7 +604,7 @@ async function renderManagedShopTab() {
   } else if (activeMgrTab === "barbers") {
     const barbers = await adminRequest(`/api/shops/${shop.id}/barbers`);
     body.innerHTML = `
-      <form id="mgr-add-barber-form" class="flex gap-2" style="margin-bottom:14px;">
+      <form id="mgr-add-barber-form" class="mb-[14px]! flex gap-2">
         <input id="mgr-barber-name" placeholder="New barber name" minlength="2" required />
         <button type="submit">Add Barber</button>
       </form>
@@ -655,7 +655,7 @@ async function renderManagedShopTab() {
   } else if (activeMgrTab === "staff") {
     const users = await adminRequest(`/api/shops/${shop.id}/staff`);
     body.innerHTML = `
-      <form id="mgr-add-staff-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2" style="margin-bottom:14px;">
+      <form id="mgr-add-staff-form" class="mb-[14px]! grid grid-cols-1 sm:grid-cols-5 gap-2">
         <input id="mgr-st-name" placeholder="Full name" required />
         <input id="mgr-st-email" type="email" placeholder="Email" required />
         <input id="mgr-st-pw" type="password" minlength="8" placeholder="Temp password" required />
@@ -698,7 +698,7 @@ async function renderManagedShopTab() {
   } else if (activeMgrTab === "offers") {
     const offers = await adminRequest(`/api/staff/shops/${shop.id}/offers`);
     body.innerHTML = `
-      <form id="mgr-add-offer-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2" style="margin-bottom:14px;">
+      <form id="mgr-add-offer-form" class="mb-[14px]! grid grid-cols-1 sm:grid-cols-5 gap-2">
         <input id="mgr-of-title" placeholder="Offer title" required />
         <input id="mgr-of-code" placeholder="PROMO CODE" required />
         <select id="mgr-of-type"><option value="percent">% Off</option><option value="flat">₹ Flat Off</option></select>
@@ -746,7 +746,7 @@ async function renderManagedShopTab() {
     ]);
     body.innerHTML = `
       <h3>Live Queue (${queue.length})</h3>
-      <div class="management-grid" style="margin-bottom:16px;">
+      <div class="mb-[16px]! management-grid">
         ${queue.map((q) => `
           <article class="mini-card">
             <strong>${safe(q.token)} · ${safe(q.customer_name)}</strong>

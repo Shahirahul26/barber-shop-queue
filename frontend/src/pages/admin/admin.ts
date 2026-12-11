@@ -1,10 +1,11 @@
 import { Component, ViewEncapsulation } from '@angular/core';
-import { PageView } from '../../page-view';
+import { dashboardFonts, PageView } from '../../page-view';
 import { applyBranding } from '../../branding';
 
 @Component({
   selector: 'app-admin',
   templateUrl: './admin.html',
+  styleUrl: '../../theme/dashboard.css',
   encapsulation: ViewEncapsulation.None,
 })
 export class AdminPage extends PageView {
@@ -13,7 +14,7 @@ export class AdminPage extends PageView {
       bodyClass: 'admin-page',
       links: [
         { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' },
-        { rel: 'stylesheet', href: '/static/styles.css?v=91' },
+        dashboardFonts,
       ],
       scripts: [
         { src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' },

@@ -1,10 +1,11 @@
 import { Component, ViewEncapsulation } from '@angular/core';
-import { PageView } from '../../page-view';
+import { dashboardFonts, PageView } from '../../page-view';
 import { applyBranding } from '../../branding';
 
 @Component({
   selector: 'app-staff',
   templateUrl: './staff.html',
+  styleUrl: '../../theme/dashboard.css',
   encapsulation: ViewEncapsulation.None,
 })
 export class StaffPage extends PageView {
@@ -13,7 +14,7 @@ export class StaffPage extends PageView {
       bodyClass: 'staff-page',
       links: [
         { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' },
-        { rel: 'stylesheet', href: '/static/styles.css?v=91' },
+        dashboardFonts,
       ],
       scripts: [
         { id: 'google-identity-script', src: 'https://accounts.google.com/gsi/client' },

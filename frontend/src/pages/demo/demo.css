@@ -1,29 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@800;900&display=swap');
+@reference "tailwindcss";
 
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background: #061511;
-      color: #f8fafc;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-    }
+body {
+  @apply [font-family:'Plus_Jakarta_Sans',_sans-serif];
+  @apply [background:#061511];
+  @apply text-[color:#f8fafc];
+  @apply [margin:0];
+  @apply [padding:0];
+  @apply overflow-x-hidden;
+}
 
-    h1, h2, h3, .font-heading {
-      font-family: 'Cabinet Grotesk', 'Plus Jakarta Sans', sans-serif;
-    }
+h1, h2, h3, .font-heading {
+  @apply [font-family:'Cabinet_Grotesk',_'Plus_Jakarta_Sans',_sans-serif];
+}
 
-    .video-shell {
-      background: #081c17;
-      border: 1.5px solid rgba(226, 247, 82, 0.28);
-      border-radius: 22px;
-      box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.8), 0 0 50px rgba(16, 185, 129, 0.14);
-      overflow: hidden;
-    }
+.video-shell {
+  @apply [background:#081c17];
+  @apply [border:1.5px_solid_rgba(226,_247,_82,_0.28)];
+  @apply rounded-[22px];
+  @apply [box-shadow:0_30px_70px_-15px_rgba(0,_0,_0,_0.8),_0_0_50px_rgba(16,_185,_129,_0.14)];
+  @apply overflow-hidden;
+}
 
-    .chapter-btn.active {
-      background: #e2f752;
-      color: #091e19;
-      border-color: #e2f752;
-      font-weight: 800;
-    }
+.chapter-btn.active {
+  @apply [background:#e2f752];
+  @apply text-[color:#091e19];
+  @apply [border-color:#e2f752];
+  @apply font-extrabold;
+}

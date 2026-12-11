@@ -1,5 +1,5 @@
 import { Component, ViewEncapsulation, computed, signal } from '@angular/core';
-import { PageView } from '../../page-view';
+import { mediaPageFonts, PageView } from '../../page-view';
 
 interface DemoChapter {
   id: string;
@@ -17,7 +17,7 @@ export class DemoPage extends PageView {
   constructor() {
     super({
       bodyClass: 'antialiased selection:bg-[#e2f752] selection:text-[#091e19]',
-      links: [],
+      links: [mediaPageFonts],
       scripts: [],
     });
   }

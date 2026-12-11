@@ -19,7 +19,8 @@
             "outputPath": "dist/groomnize",
             "tsConfig": "tsconfig.json",
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              { "input": "src/theme/offline.css", "bundleName": "offline", "inject": false }
             ]
           },
           "configurations": {

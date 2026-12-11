@@ -1,5 +1,5 @@
 <!-- Top Sticky Navigation & Action Controls -->
-  <header class="no-print sticky top-0 z-50 bg-[#091e19]/90 backdrop-blur-md border-b border-emerald-900/40 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 sm:px-6">
+  <header class="no-print md:sticky md:top-0 z-50 bg-[#091e19]/90 backdrop-blur-md border-b border-emerald-900/40 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 sm:px-6">
     <div class="flex items-center gap-3">
       <img src="/static/groomnize-icon.png" alt="GroomNize" class="w-9 h-9 rounded-lg object-cover border border-[#e2f752]/50 bg-[#0f3d32]" />
       <div>
@@ -9,11 +9,11 @@
     </div>
 
     <!-- Slide Indicators -->
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <span id="slide-num" class="text-xs font-mono font-bold text-emerald-300">Slide {{ current() }} / {{ slides.length }}</span>
       <div class="flex gap-1 ml-2" id="dots-container">
         @for (slide of slides; track slide) {
-          <button type="button" class="w-2 h-2 rounded-full transition cursor-pointer"
+          <button type="button" class="relative w-2 h-2 rounded-full transition cursor-pointer after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-['']"
             [class]="current() === slide ? 'bg-[#e2f752] w-5' : 'bg-emerald-900'"
             [attr.aria-label]="'Go to slide ' + slide" (click)="current.set(slide)"></button>
         }
@@ -22,13 +22,13 @@
 
     <!-- Actions: Prev, Next, Download PDF -->
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-      <button (click)="move(-1)" class="px-3 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 text-xs font-bold transition flex items-center gap-1">
+      <button (click)="move(-1)" class="max-md:min-h-11 px-3 py-1.5 rounded-lg bg-emerald-900/60 hover:bg-emerald-800 text-xs font-bold transition flex items-center gap-1">
         <span>←</span> Prev
       </button>
-      <button (click)="move(1)" class="px-3 py-1.5 rounded-lg bg-[#e2f752] hover:bg-[#d4e942] text-[#091e19] text-xs font-bold transition flex items-center gap-1">
+      <button (click)="move(1)" class="max-md:min-h-11 px-3 py-1.5 rounded-lg bg-[#e2f752] hover:bg-[#d4e942] text-[#091e19] text-xs font-bold transition flex items-center gap-1">
         Next <span>→</span>
       </button>
-      <a href="/presentation/pdf" download="GroomNize_Presentation.pdf" title="Download exact PDF file to send on WhatsApp" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+      <a href="/presentation/pdf" download="GroomNize_Presentation.pdf" title="Download exact PDF file to send on WhatsApp" class="max-md:min-h-11 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
         <span>📥</span> Download PDF
       </a>
       <button (click)="print()" title="Print slides" class="hidden sm:flex px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition items-center gap-1 border border-white/20">
@@ -43,12 +43,12 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-1" [class.active]="current() === 1">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="accent-tag">⚡ The Salon Operating System</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Presentation Deck</span>
         </div>
 
-        <div class="my-auto py-12 text-center max-w-4xl mx-auto">
+        <div class="my-auto max-md:py-8 py-12 text-center max-w-4xl mx-auto">
           <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-[#0f3d32] font-bold text-xs uppercase tracking-wider mb-6">
             <span>💈</span> No More Waiting Rooms · Zero Idle Chairs
           </div>
@@ -56,7 +56,7 @@
             Your salon is crowded.<br/>
             <span class="text-[#10b981]">Why are you still losing money?</span>
           </h1>
-          <p class="text-lg md:text-2xl text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed mb-10">
+          <p class="text-base md:text-2xl text-slate-600 font-medium max-w-2xl mx-auto leading-relaxed mb-10">
             Discover how <strong>GroomNize</strong> connects shop owners and customers with live virtual queues, 1-tap MPIN booking, and automated chair gap monetization.
           </p>
 
@@ -97,7 +97,7 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-2" [class.active]="current() === 2">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest font-mono">01 · The Reality</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Pain Point Breakdown</span>
         </div>
@@ -168,7 +168,7 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-3" [class.active]="current() === 3">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest font-mono">02 · The Solution</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Platform Overview</span>
         </div>
@@ -216,7 +216,7 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-4" [class.active]="current() === 4">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest font-mono">03 · Value for Salons</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Shopkeeper Benefits</span>
         </div>
@@ -287,7 +287,7 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-5" [class.active]="current() === 5">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest font-mono">04 · Value for Customers</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Customer Experience</span>
         </div>
@@ -351,7 +351,7 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-6" [class.active]="current() === 6">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest font-mono">05 · Innovation Spotlight</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Smart Gap Monetization</span>
         </div>
@@ -417,7 +417,7 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-7" [class.active]="current() === 7">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest font-mono">06 · Simple Flow</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">3-Step Operation</span>
         </div>
@@ -464,7 +464,7 @@
     <!-- ========================================== -->
     <section class="slide" id="slide-8" [class.active]="current() === 8">
       <div class="deck-container">
-        <div class="flex justify-between items-center border-b border-gray-200 pb-4">
+        <div class="flex flex-wrap gap-x-3 gap-y-2 justify-between items-center border-b border-gray-200 pb-4">
           <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest font-mono">07 · Next Steps</span>
           <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Get Started</span>
         </div>

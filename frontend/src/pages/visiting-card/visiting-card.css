@@ -1,135 +1,139 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@800;900&display=swap');
+@reference "tailwindcss";
 
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background: #061511;
-      color: #f8fafc;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      margin: 0;
-    }
+body {
+  @apply [font-family:'Plus_Jakarta_Sans',_sans-serif];
+  @apply [background:#061511];
+  @apply text-[color:#f8fafc];
+  @apply min-h-[100vh];
+  @apply flex;
+  @apply flex-col;
+  @apply items-center;
+  @apply justify-center;
+  @apply [padding:24px];
+  @apply [margin:0];
+}
 
-    h1, h2, h3, .font-heading {
-      font-family: 'Cabinet Grotesk', 'Plus Jakarta Sans', sans-serif;
-    }
+h1, h2, h3, .font-heading {
+  @apply [font-family:'Cabinet_Grotesk',_'Plus_Jakarta_Sans',_sans-serif];
+}
+/* 3D Flip Card Container */
 
-    /* 3D Flip Card Container */
-    .card-perspective {
-      perspective: 1200px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
-    }
+.card-perspective {
+  @apply [perspective:1200px];
+  @apply flex;
+  @apply justify-center;
+  @apply items-center;
+  @apply w-[100%];
+}
 
-    .card-inner {
-      width: 580px;
-      height: 330px;
-      position: relative;
-      margin: 0 auto;
-      transform-style: preserve-3d;
-      -webkit-transform-style: preserve-3d;
-      transform-origin: center center;
-      transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
-      cursor: pointer;
-      will-change: transform;
-    }
+.card-inner {
+  @apply w-[580px];
+  @apply h-[330px];
+  @apply relative;
+  @apply [margin:0_auto];
+  @apply [transform-style:preserve-3d];
+  @apply [-webkit-transform-style:preserve-3d];
+  @apply [transform-origin:center_center];
+  @apply [transition:transform_0.7s_cubic-bezier(0.4,_0.2,_0.2,_1)];
+  @apply cursor-pointer;
+  @apply [will-change:transform];
+}
 
-    .card-inner.flipped {
-      transform: rotateY(180deg);
-    }
+.card-inner.flipped {
+  @apply [transform:rotateY(180deg)];
+}
 
-    .card-face {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      border-radius: 20px;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-      box-sizing: border-box;
-    }
+.card-face {
+  @apply absolute;
+  @apply [top:0];
+  @apply [left:0];
+  @apply [right:0];
+  @apply [bottom:0];
+  @apply [inset:0];
+  @apply w-[100%];
+  @apply h-[100%];
+  @apply [margin:0];
+  @apply [backface-visibility:hidden];
+  @apply [-webkit-backface-visibility:hidden];
+  @apply rounded-[20px];
+  @apply [box-shadow:0_25px_60px_-15px_rgba(0,_0,_0,_0.6),_0_0_0_1px_rgba(255,_255,_255,_0.1)];
+  @apply overflow-hidden;
+  @apply box-border;
+}
 
-    .card-front {
-      background: linear-gradient(135deg, #0a251e 0%, #0f3d32 50%, #165b4c 100%);
-      color: white;
-      padding: 32px 36px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transform: rotateY(0deg);
-    }
+.card-front {
+  @apply [background:linear-gradient(135deg,_#0a251e_0%,_#0f3d32_50%,_#165b4c_100%)];
+  @apply text-[color:white];
+  @apply [padding:32px_36px];
+  @apply flex;
+  @apply flex-col;
+  @apply justify-between;
+  @apply [transform:rotateY(0deg)];
+}
 
-    .card-back {
-      background: #faf8f5;
-      color: #0f172a;
-      transform: rotateY(180deg);
-      padding: 28px 32px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border: 1px solid #e2e8f0;
-    }
+.card-back {
+  @apply [background:#faf8f5];
+  @apply text-[color:#0f172a];
+  @apply [transform:rotateY(180deg)];
+  @apply [padding:28px_32px];
+  @apply flex;
+  @apply flex-col;
+  @apply justify-between;
+  @apply [border:1px_solid_#e2e8f0];
+}
 
-    .front-glow {
-      position: absolute;
-      top: -60px;
-      right: -60px;
-      width: 220px;
-      height: 220px;
-      background: radial-gradient(circle, rgba(226, 247, 82, 0.18) 0%, transparent 70%);
-      pointer-events: none;
-    }
+.front-glow {
+  @apply absolute;
+  @apply [top:-60px];
+  @apply [right:-60px];
+  @apply w-[220px];
+  @apply h-[220px];
+  @apply [background:radial-gradient(circle,_rgba(226,_247,_82,_0.18)_0%,_transparent_70%)];
+  @apply pointer-events-none;
+}
+/* Print Setup */
 
-    /* Print Setup */
-    @media print {
-      body {
-        background: white;
-        padding: 0;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .card-perspective {
-        perspective: none;
-      }
-      .card-inner {
-        transform: none !important;
-        width: 3.5in !important;
-        height: 2in !important;
-        page-break-after: always;
-        margin: 20px auto;
-      }
-      .card-face {
-        position: static !important;
-        width: 100% !important;
-        height: 100% !important;
-        backface-visibility: visible !important;
-        box-shadow: none !important;
-        border: 1px solid #ccc !important;
-      }
-      .card-back {
-        transform: none !important;
-      }
-    }
+@media print {
+  body {
+    @apply [background:white];
+    @apply [padding:0];
+  }
+  .no-print {
+    @apply hidden!;
+  }
+  .card-perspective {
+    @apply [perspective:none];
+  }
+  .card-inner {
+    @apply [transform:none]!;
+    @apply w-[3.5in]!;
+    @apply h-[2in]!;
+    @apply [page-break-after:always];
+    @apply [margin:20px_auto];
+  }
+  .card-face {
+    @apply static!;
+    @apply w-[100%]!;
+    @apply h-[100%]!;
+    @apply [backface-visibility:visible]!;
+    @apply [box-shadow:none]!;
+    @apply [border:1px_solid_#ccc]!;
+  }
+  .card-back {
+    @apply [transform:none]!;
+  }
+}
 
-    @media (max-width: 640px) {
-      .card-inner {
-        width: 340px;
-        height: 200px;
-      }
-      .card-front, .card-back {
-        padding: 18px 20px;
-      }
-    }
+@media screen and (max-width: 640px) {
+  body {
+    @apply min-h-dvh justify-start px-4 py-6;
+  }
+
+  .card-inner {
+    @apply grid h-auto w-full max-w-[26rem];
+  }
+
+  .card-face {
+    @apply relative inset-auto col-start-1 row-start-1 h-auto min-w-0 gap-4 rounded-2xl p-4;
+  }
+}

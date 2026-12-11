@@ -1,5 +1,8 @@
 // @ts-nocheck
 // Existing dashboard behavior, loaded after its Angular template renders.
+import { getDeviceId } from '../../device-id';
+import { requestDeviceLocation } from '../../device-location';
+
 function getInitialShopId() {
   const urlShop = Number(new URLSearchParams(location.search).get("shop"));
   if (urlShop) {
@@ -16,8 +19,7 @@ let activeTicketShopId = null;
 let currentShop = null, socket = null, connectedSocketShopId = null, allShops = [];
 let currentCustomer = null, pendingIdentifier = "", pendingOtp = "", firstTimeCustomer = true, customerMpinMode = "setup", customerMpinVerification = "", resetCustomerMpin = false;
 let customerToken = sessionStorage.getItem("groomnizeCustomerToken");
-const customerDeviceId = localStorage.getItem("groomnizeCustomerDeviceId") || crypto.randomUUID();
-localStorage.setItem("groomnizeCustomerDeviceId", customerDeviceId);
+const customerDeviceId = getDeviceId("groomnizeCustomerDeviceId");
 let activeToken = localStorage.getItem("groomnizeQueueToken");
 let currentQueueEntry = null, activeQueueEntries = [];
 let activeAppointmentToken = localStorage.getItem("groomnizeAppointmentToken");
@@ -497,8 +499,11 @@ document.querySelector("#otp-request-form")?.addEventListener("submit", async (e
   }
 });
 
+let signupInProgress = false;
+let signupLocationRequest;
 document.querySelector("#customer-signup-form")?.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (signupInProgress) return;
   const authError = document.querySelector("#customer-auth-error");
   const signupError = document.querySelector("#customer-signup-error");
   if (authError) authError.textContent = "";
@@ -532,14 +537,26 @@ document.querySelector("#customer-signup-form")?.addEventListener("submit", asyn
     return;
   }
 
-  pendingSignupProfile = { name, email, age, gender, phone, terms_accepted: true };
-  pendingIdentifier = email;
-
+  const button = document.querySelector("#signup-submit-btn");
+  signupInProgress = true;
+  button.disabled = true;
   try {
+    const locationStatus = document.querySelector("#customer-signup-status");
+    locationStatus.textContent = "Checking optional location access…";
+    signupLocationRequest ??= requestDeviceLocation().then(() => undefined);
+    await signupLocationRequest;
+    locationStatus.textContent = "";
+    if (currentCustomerAuthMode !== "signup") return;
+
+    pendingSignupProfile = { name, email, age, gender, phone, terms_accepted: true };
+    pendingIdentifier = email;
     await requestOtp(email);
   } catch (reason) {
     if (authError) authError.textContent = reason.message;
     if (signupError) signupError.textContent = reason.message;
+  } finally {
+    signupInProgress = false;
+    button.disabled = false;
   }
 });
 
@@ -697,7 +714,14 @@ document.querySelector("#forgot-customer-mpin")?.addEventListener("click", async
     identInput.value = pendingIdentifier;
   }
 });
-fetch("/api/platform/banner").then((response) => response.json()).then((banner) => { document.querySelectorAll(".brand-name").forEach((item) => item.textContent = banner.software_name); if (banner.login_image_url) { document.querySelector("#customer-auth-image").style.backgroundImage = `linear-gradient(135deg,#173c35cc,#245c5277),url("${banner.login_image_url}")`; document.querySelector("#customer-profile-ad").style.backgroundImage = `url("${banner.login_image_url}")`; } }).catch(() => {});
+fetch("/api/platform/banner").then((response) => response.json()).then((banner) => {
+  document.querySelectorAll(".brand-name").forEach((item) => item.textContent = banner.software_name);
+  const profileImage = document.querySelector("#customer-profile-ad");
+  if (banner.login_image_url && profileImage) {
+    profileImage.style.setProperty("--banner-image", `url("${banner.login_image_url}")`);
+    profileImage.dataset.banner = "";
+  }
+}).catch(() => {});
 
 function fillSelect(selector, items, label) {
   const select = document.querySelector(selector); select.replaceChildren();
@@ -716,7 +740,7 @@ function formatServicePriceHtml(s) {
   const hasDisc = s.discount_type && s.discount_type !== "none" && Number(s.discount_value) > 0 && sell > offer;
   if (!hasDisc) return `₹${offer}`;
   const discTag = s.discount_type === "percent" ? `${s.discount_value}% OFF` : `₹${s.discount_value} OFF`;
-  return `<s style="opacity:0.65;">₹${sell}</s> <strong>₹${offer}</strong> <small style="color:#166534;font-weight:700;">(${discTag})</small>`;
+  return `<s class="[opacity:0.65]!">₹${sell}</s> <strong>₹${offer}</strong> <small class="text-[color:#166534]! font-bold!">(${discTag})</small>`;
 }
 
 function formatServicePriceText(s) {
@@ -746,26 +770,26 @@ function renderAppointmentPackageOptions(packages) {
   if (!container) return;
   const list = packages || [];
   if (!list.length) {
-    container.innerHTML = '<p class="muted" style="padding:10px;margin:0;">No packages available at this shop yet.</p>';
+    container.innerHTML = '<p class="[padding:10px]! [margin:0]! muted">No packages available at this shop yet.</p>';
     return;
   }
   container.innerHTML = list.map((pkg) => {
     const hasDisc = pkg.discount_type && pkg.discount_type !== "none" && Number(pkg.discount_value) > 0 && pkg.sell_price_rupees > pkg.offer_price_rupees;
     const discTag = pkg.discount_type === "percent" ? `${pkg.discount_value}% OFF` : `₹${pkg.discount_value} OFF`;
     const priceHtml = hasDisc
-      ? `<s style="opacity:0.65;">₹${pkg.sell_price_rupees}</s> <strong style="color:#0f3d32;">₹${pkg.offer_price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discTag})</small>`
-      : `<strong style="color:#0f3d32;">₹${pkg.offer_price_rupees}</strong>`;
+      ? `<s class="[opacity:0.65]!">₹${pkg.sell_price_rupees}</s> <strong class="text-[color:#0f3d32]!">₹${pkg.offer_price_rupees}</strong> <small class="text-[color:#166534]! font-bold!">(${discTag})</small>`
+      : `<strong class="text-[color:#0f3d32]!">₹${pkg.offer_price_rupees}</strong>`;
     const itemsList = (pkg.items || []).map((i) => `${escapeHtml(i.name)} (${i.duration_minutes}m)`).join(" · ");
     return `
-      <label class="package-choice-card" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;cursor:pointer;">
-        <input type="checkbox" value="${pkg.id}" data-package-name="${escapeHtml(pkg.name)}" data-appointment-package style="width:18px;height:18px;margin-top:3px;accent-color:#245c52;flex-shrink:0;" />
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:0.96rem;color:#173c35;word-break:break-word;">📦 ${escapeHtml(pkg.name)}</strong>
-            ${pkg.day_before_label ? `<small style="background:#eef7ed;color:#0f3d32;padding:2px 8px;border-radius:999px;font-weight:700;white-space:nowrap;">${escapeHtml(pkg.day_before_label)}</small>` : ""}
+      <label class="flex! items-start! gap-[10px]! [padding:12px_14px]! [border:1px_solid_#cbd5e1]! rounded-[12px]! [background:#fff]! cursor-pointer! package-choice-card">
+        <input class="w-[18px]! h-[18px]! mt-[3px]! [accent-color:#245c52]! [flex-shrink:0]!" type="checkbox" value="${pkg.id}" data-package-name="${escapeHtml(pkg.name)}" data-appointment-package />
+        <div class="[flex:1]! min-w-[0]! flex! flex-col! gap-[4px]!">
+          <div class="flex! items-center! justify-between! gap-[8px]! flex-wrap!">
+            <strong class="text-[length:0.96rem]! text-[color:#173c35]! [word-break:break-word]!">📦 ${escapeHtml(pkg.name)}</strong>
+            ${pkg.day_before_label ? `<small class="[background:#eef7ed]! text-[color:#0f3d32]! [padding:2px_8px]! rounded-[999px]! font-bold! whitespace-nowrap!">${escapeHtml(pkg.day_before_label)}</small>` : ""}
           </div>
-          <div style="font-size:0.82rem;color:#475569;line-height:1.35;word-break:break-word;">Includes: ${itemsList || "Custom package"}</div>
-          <div style="font-size:0.82rem;font-weight:700;color:#1b4d42;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:2px;">
+          <div class="text-[length:0.82rem]! text-[color:#475569]! leading-[1.35]! [word-break:break-word]!">Includes: ${itemsList || "Custom package"}</div>
+          <div class="text-[length:0.82rem]! font-bold! text-[color:#1b4d42]! flex! items-center! justify-between! flex-wrap! gap-[6px]! mt-[2px]!">
             <span>⏱️ ${pkg.total_duration_minutes} min (+30 min buffer)</span>
             <span>${priceHtml}</span>
           </div>
@@ -792,11 +816,11 @@ function updateSelectedPackageDetails() {
     const discTag = pkg.discount_type === "percent" ? `${pkg.discount_value}% OFF` : `₹${pkg.discount_value} OFF`;
     const priceHtml = hasDisc ? `<s>₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> (${discTag})` : `<strong>₹${pkg.offer_price_rupees}</strong>`;
     return `
-      <div style="margin-bottom:6px;">
+      <div class="mb-[6px]!">
         <strong>📦 ${escapeHtml(pkg.name)}</strong>
-        ${pkg.day_before_label ? ` · <span style="background:#fff;padding:1px 7px;border-radius:999px;border:1px solid #b7d8cd;font-weight:700;">${escapeHtml(pkg.day_before_label)}</span>` : ""}
-        <div style="margin-top:3px;color:#1b4d42;">Duration: <strong>${pkg.total_duration_minutes} min</strong> (+30 min buffer) · Price: ${priceHtml}</div>
-        <ul style="margin:4px 0 0 18px;padding:0;color:#334155;">${itemsHtml}</ul>
+        ${pkg.day_before_label ? ` · <span class="[background:#fff]! [padding:1px_7px]! rounded-[999px]! [border:1px_solid_#b7d8cd]! font-bold!">${escapeHtml(pkg.day_before_label)}</span>` : ""}
+        <div class="mt-[3px]! text-[color:#1b4d42]!">Duration: <strong>${pkg.total_duration_minutes} min</strong> (+30 min buffer) · Price: ${priceHtml}</div>
+        <ul class="[margin:4px_0_0_18px]! [padding:0]! text-[color:#334155]!">${itemsHtml}</ul>
       </div>`;
   }).join("");
 }
@@ -985,7 +1009,7 @@ function renderShopCards(shops, showAll = false) {
       ? `<button type="button" data-book-shop="${item.id}" class="secondary">Book appointment</button>`
       : "";
     const visitedBadgeHtml = visitedSet.has(item.id)
-      ? '<span class="shop-visited-pill" style="background:#eef7ed;color:#0f3d32;border:1px solid #c8e6d2;padding:2px 8px;border-radius:999px;font-size:0.7rem;font-weight:800;">★ Visited before</span>'
+      ? '<span class="[background:#eef7ed]! text-[color:#0f3d32]! [border:1px_solid_#c8e6d2]! [padding:2px_8px]! rounded-[999px]! text-[length:0.7rem]! font-extrabold! shop-visited-pill">★ Visited before</span>'
       : "";
     return `<article class="shop-market-card clickable-shop-card" data-shop-id="${item.id}" tabindex="0" role="button" aria-label="View ${escapeHtml(item.name)} details">${item.photo_url ? `<img src="${item.photo_url}" alt="${escapeHtml(item.name)}" />` : '<div class="shop-card-placeholder">GROOMNIZE</div>'}<div class="shop-market-content"><div class="shop-card-header"><div class="shop-card-title-wrap"><h3>${escapeHtml(item.name)}</h3>${formatShopGenderBadge(item.gender_type)}${visitedBadgeHtml}</div><span class="view-details-pill">View shop ›</span></div><div class="shop-rating-row"><p class="shop-rating-summary">${ratingSummary(item)}</p><a href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener" class="card-direction-btn" title="Navigate with Google Maps" onclick="event.stopPropagation()">🧭 Directions</a></div><p class="shop-card-address">📍 ${escapeHtml(item.address)}</p><small>${item.opens_at}–${item.closes_at} · ${item.waiting_count} waiting · ${item.estimated_wait_minutes} estimated minutes</small><p class="card-services">${(item.services || []).slice(0, 3).map((service) => `${escapeHtml(service.name)} ₹${service.price_rupees}`).join(" · ")}</p><div class="actions"><button type="button" data-open-shop="${item.id}">Join live queue</button>${bookButtonHtml}</div></div></article>`;
   }).join("");
@@ -1140,7 +1164,7 @@ function renderShopHeroCarousel(shopObj, offersList) {
       const validStr = o.valid_until ? new Date(o.valid_until).toLocaleDateString() : "";
       slides.push({
         url: o.image_url,
-        caption: `<div><strong>${escapeHtml(o.title)} · <span style="color:#f5c451;">${disc}</span></strong></div><div style="font-size:0.76rem;color:#e2e8f0;">Code: <code style="color:#f5c451;">${escapeHtml(o.promo_code)}</code>${validStr ? ` · Valid till ${validStr}` : ""}</div>`,
+        caption: `<div><strong>${escapeHtml(o.title)} · <span class="text-[color:#f5c451]!">${disc}</span></strong></div><div class="text-[length:0.76rem]! text-[color:#e2e8f0]!">Code: <code class="text-[color:#f5c451]!">${escapeHtml(o.promo_code)}</code>${validStr ? ` · Valid till ${validStr}` : ""}</div>`,
         promoCode: o.promo_code,
         validUntil: o.valid_until,
       });
@@ -1194,7 +1218,7 @@ function renderShopHeroCarousel(shopObj, offersList) {
     }
     if (dotsEl) {
       dotsEl.querySelectorAll("button").forEach((d, i) => {
-        d.style.background = i === shopCarouselIdx ? "#f5c451" : "rgba(255,255,255,0.45)";
+        d.setAttribute("aria-current", String(i === shopCarouselIdx));
       });
     }
   };
@@ -1204,7 +1228,7 @@ function renderShopHeroCarousel(shopObj, offersList) {
   nextBtn?.classList.toggle("hidden", !multi);
   dotsEl?.classList.toggle("hidden", !multi);
   if (dotsEl && multi) {
-    dotsEl.innerHTML = slides.map((_, i) => `<button type="button" aria-label="Slide ${i + 1}" style="width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;background:${i === 0 ? "#f5c451" : "rgba(255,255,255,0.45)"};"></button>`).join("");
+    dotsEl.innerHTML = slides.map((_, i) => `<button type="button" aria-label="Slide ${i + 1}" aria-current="${i === 0}" class="w-[8px]! h-[8px]! rounded-[999px]! [border:none]! [padding:0]! cursor-pointer! bg-white/45! aria-[current=true]:bg-[#f5c451]!"></button>`).join("");
     dotsEl.querySelectorAll("button").forEach((d, i) => d.addEventListener("click", () => showSlide(i)));
   }
   if (prevBtn) prevBtn.onclick = () => showSlide(shopCarouselIdx - 1);
@@ -1321,7 +1345,7 @@ function renderJoinServiceCards(services) {
       <div class="choice-check">✓</div>
       <div class="choice-main">
         <strong>${escapeHtml(s.name)}</strong>
-        <small style="display:block;">${s.duration_minutes} min · ${formatServicePriceHtml(s)}</small>
+        <small class="block!">${s.duration_minutes} min · ${formatServicePriceHtml(s)}</small>
       </div>
     </div>
   `).join("");

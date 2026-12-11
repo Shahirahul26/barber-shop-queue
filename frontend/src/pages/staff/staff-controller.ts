@@ -1,5 +1,8 @@
 // @ts-nocheck
 // Existing dashboard behavior, loaded after its Angular template renders.
+import { getDeviceId } from '../../device-id';
+import { requestDeviceLocation } from '../../device-location';
+
 const error = document.querySelector("#staff-error"), success = document.querySelector("#staff-success");
 let errorTimer = null;
 new MutationObserver(() => {
@@ -11,8 +14,7 @@ new MutationObserver(() => {
 }).observe(error, { childList: true, characterData: true, subtree: true });
 let accessToken = sessionStorage.getItem("groomnizeStaffToken");
 if (sessionStorage.getItem("groomnizeIsPlatformAdmin") === "true") { document.querySelector("#staff-admin-link")?.classList.remove("hidden"); }
-const staffDeviceId = localStorage.getItem("groomnizeStaffDeviceId") || crypto.randomUUID();
-localStorage.setItem("groomnizeStaffDeviceId", staffDeviceId);
+const staffDeviceId = getDeviceId("groomnizeStaffDeviceId");
 let shopId = Number(sessionStorage.getItem("groomnizeShopId")) || 1;
 let staffRole = sessionStorage.getItem("groomnizeStaffRole") || "owner";
 let staffBarberId = Number(sessionStorage.getItem("groomnizeBarberId")) || null;
@@ -131,7 +133,11 @@ fetch("/api/platform/banner").then((response) => response.json()).then((banner) 
   document.querySelector("#banner-eyebrow").textContent = banner.eyebrow;
   document.querySelector("#banner-title").textContent = banner.title;
   document.querySelector("#banner-message").textContent = banner.message;
-  if (banner.login_image_url) document.querySelector("#register-promo-image").style.backgroundImage = `url("${banner.login_image_url}")`;
+  if (banner.login_image_url) {
+    const promoImage = document.querySelector("#register-promo-image");
+    promoImage.style.setProperty("--banner-image", `url("${banner.login_image_url}")`);
+    promoImage.dataset.banner = "";
+  }
 }).catch(() => {});
 
 function formatApiError(detail) {
@@ -247,31 +253,22 @@ function setupGeoHelper({
     return null;
   }
 
-  if (detectBtn) {
-    detectBtn.addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        if (statusEl) {
-          statusEl.className = "geo-status-msg error";
-          statusEl.textContent = "Browser geolocation is not supported on this device. Try locating from address.";
-        }
-        return;
-      }
-      if (statusEl) {
-        statusEl.className = "geo-status-msg";
-        statusEl.textContent = "Detecting GPS location…";
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => setCoordinates(pos.coords.latitude, pos.coords.longitude, "Current GPS location captured"),
-        (err) => {
-          if (statusEl) {
-            statusEl.className = "geo-status-msg error";
-            statusEl.textContent = `Location unavailable (${err.message}). Try finding from address or opening Google Maps.`;
-          }
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
-    });
+  async function detectLocation({ preserveCoordinates = false } = {}) {
+    if (statusEl) {
+      statusEl.className = "geo-status-msg";
+      statusEl.textContent = "Detecting GPS location…";
+    }
+    const coords = await requestDeviceLocation(true);
+    if (preserveCoordinates && (latInput.value || lngInput.value)) return;
+    if (coords) {
+      setCoordinates(coords.latitude, coords.longitude, "Current GPS location captured");
+    } else if (statusEl) {
+      statusEl.className = "geo-status-msg";
+      statusEl.textContent = "Device location unavailable. You can enter coordinates or find them from the shop address.";
+    }
   }
+
+  detectBtn?.addEventListener("click", () => void detectLocation());
 
   if (fromAddressBtn && addressInput) {
     fromAddressBtn.addEventListener("click", async () => {
@@ -380,6 +377,7 @@ function setupGeoHelper({
   if (mapCloseBtn && mapContainer) {
     mapCloseBtn.addEventListener("click", () => mapContainer.classList.add("hidden"));
   }
+  return detectLocation;
 }
 
 function acceptSession(session, identifier = "") {
@@ -404,11 +402,8 @@ function acceptSession(session, identifier = "") {
 }
 
 function redirectToStaffRegistration(identifier, msg) {
+  showRegistration();
   error.textContent = msg || "User is not authorized. Please register your shop.";
-  document.querySelector("#login-panel")?.classList.add("hidden");
-  document.querySelector("#registration-panel")?.classList.remove("hidden");
-  document.querySelector("#tab-staff-register")?.classList.add("active");
-  document.querySelector("#tab-staff-signin")?.classList.remove("active");
   if (identifier && identifier.includes("@")) {
     const regEmailEl = document.querySelector("#register-email");
     if (regEmailEl) regEmailEl.value = identifier;
@@ -440,7 +435,7 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
   finally { button.disabled = false; button.textContent = "Sign in"; }
 });
 
-document.querySelector("#show-registration")?.addEventListener("click", () => {
+function showRegistration() {
   document.querySelector("#login-panel")?.classList.add("hidden");
   document.querySelector("#registration-panel")?.classList.remove("hidden");
   document.querySelector("#tab-staff-register")?.classList.add("active");
@@ -448,6 +443,11 @@ document.querySelector("#show-registration")?.addEventListener("click", () => {
   document.querySelector("#tab-staff-register")?.setAttribute("aria-selected", "true");
   document.querySelector("#tab-staff-signin")?.setAttribute("aria-selected", "false");
   error.textContent = "";
+}
+document.querySelector("#tab-staff-register")?.addEventListener("click", showRegistration);
+document.querySelector("#show-registration")?.addEventListener("click", () => {
+  showRegistration();
+  document.querySelector("#registration-panel")?.scrollIntoView({ block: "start" });
 });
 document.querySelector("#back-to-login")?.addEventListener("click", () => {
   document.querySelector("#registration-panel")?.classList.add("hidden");
@@ -527,16 +527,6 @@ document.querySelector("#tab-staff-signin")?.addEventListener("click", () => {
   error.textContent = "";
   checkReturningStaffDevice();
 });
-document.querySelector("#tab-staff-register")?.addEventListener("click", () => {
-  document.querySelector("#login-panel")?.classList.add("hidden");
-  document.querySelector("#registration-panel")?.classList.remove("hidden");
-  document.querySelector("#tab-staff-register")?.classList.add("active");
-  document.querySelector("#tab-staff-signin")?.classList.remove("active");
-  document.querySelector("#tab-staff-register")?.setAttribute("aria-selected", "true");
-  document.querySelector("#tab-staff-signin")?.setAttribute("aria-selected", "false");
-  error.textContent = "";
-});
-if (!accessToken && new URLSearchParams(location.search).get("auth") === "signup") document.querySelector("#show-registration").click();
 document.querySelector("#show-forgot-password").addEventListener("click", () => { document.querySelector("#login-panel").classList.add("hidden"); document.querySelector("#forgot-password-panel").classList.remove("hidden"); });
 document.querySelectorAll(".back-to-login").forEach((button) => button.addEventListener("click", () => {
   document.querySelector("#forgot-password-panel").classList.add("hidden");
@@ -762,7 +752,12 @@ document.querySelector("#registration-form").addEventListener("submit", async (e
     return;
   }
   try {
-    button.disabled = true; button.textContent = "Creating shop…";
+    button.disabled = true;
+    if (!document.querySelector("#register-latitude").value && !document.querySelector("#register-longitude").value) {
+      button.textContent = "Checking optional location access…";
+      await detectRegistrationLocation?.({ preserveCoordinates: true });
+    }
+    button.textContent = "Creating shop…";
     const kycFd = new FormData();
     kycFd.append("document", kycFile);
     const kycResp = await fetch("/api/auth/upload-kyc-doc", { method: "POST", body: kycFd });
@@ -943,7 +938,7 @@ function fillStaffBarberSelect() {
       </label>
     `).join("");
     const pkgHtml = (shop.packages && shop.packages.length)
-      ? `<div style="padding:6px 10px 2px;font-size:0.75rem;font-weight:800;color:#0f3d32;text-transform:uppercase;border-top:1px solid #e5e7eb;margin-top:4px;">Packages</div>` +
+      ? `<div class="[padding:6px_10px_2px]! text-[length:0.75rem]! font-extrabold! text-[color:#0f3d32]! uppercase! [border-top:1px_solid_#e5e7eb]! mt-[4px]!">Packages</div>` +
         shop.packages.map((pkg) => `
           <label class="service-checkbox-item staff-service-option">
             <input type="checkbox" name="staff_service" value="${pkg.id}" data-kind="package" data-name="📦 ${escapeHtml(pkg.name)}" data-duration="${pkg.total_duration_minutes}" data-price="${pkg.offer_price_rupees}" />
@@ -1044,7 +1039,7 @@ function renderQueue(entries) {
     const fitsGapBadge = (entry.status === "waiting" && entry.source !== "appointment" && Number(entry.estimated_wait_minutes) === 0) ? '<span class="gap-fit-badge" title="Service fits in open gap before next appointment">⚡ Fits open chair gap</span>' : "";
     const turnTime = formatEstimatedTurnTime(entry);
     const turnBadge = turnTime
-      ? `<span class="queue-turn-time" style="display:inline-block;margin-top:2px;font-size:0.82rem;font-weight:700;color:#0f3d32;background:#eef7ed;border:1px solid #c8e6d2;padding:3px 9px;border-radius:999px;width:fit-content;">🕒 ${Number(entry.estimated_wait_minutes) > 0 ? `~${entry.estimated_wait_minutes} min · ` : ""}${turnTime}</span>`
+      ? `<span class="inline-block! mt-[2px]! text-[length:0.82rem]! font-bold! text-[color:#0f3d32]! [background:#eef7ed]! [border:1px_solid_#c8e6d2]! [padding:3px_9px]! rounded-[999px]! w-[fit-content]! queue-turn-time">🕒 ${Number(entry.estimated_wait_minutes) > 0 ? `~${entry.estimated_wait_minutes} min · ` : ""}${turnTime}</span>`
       : "";
     const position = entry.status === "serving"
       ? "In chair"
@@ -1080,7 +1075,7 @@ function renderServices() {
     const hasDisc = service.discount_type && service.discount_type !== "none" && Number(service.discount_value) > 0 && sell > service.price_rupees;
     const discLabel = service.discount_type === "percent" ? `${service.discount_value}% OFF` : `₹${service.discount_value} OFF`;
     const priceHtml = hasDisc
-      ? `<s>₹${sell}</s> <strong>₹${service.price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discLabel})</small>`
+      ? `<s>₹${sell}</s> <strong>₹${service.price_rupees}</strong> <small class="text-[color:#166534]! font-bold!">(${discLabel})</small>`
       : `₹${service.price_rupees}`;
     return `<article class="mini-card"><strong>${escapeHtml(service.name)}</strong><span>${service.duration_minutes} min · ${priceHtml}</span><div class="actions"><button data-service="${service.id}" class="secondary">Edit</button><button data-delete-service="${service.id}" class="ghost">Delete</button></div></article>`;
   }).join("");
@@ -1132,14 +1127,14 @@ function renderPackageBuilderItems() {
   const container = document.querySelector("#pkg-items-list");
   if (!container) return;
   if (!pkgBuilderItems.length) {
-    container.innerHTML = '<p class="muted" style="margin:0;font-size:0.85rem;">No services added to package yet. Pick a service or add a custom item above.</p>';
+    container.innerHTML = '<p class="[margin:0]! text-[length:0.85rem]! muted">No services added to package yet. Pick a service or add a custom item above.</p>';
   } else {
     container.innerHTML = pkgBuilderItems.map((it, idx) => `
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px;">
-        <input type="text" data-pkg-item-name="${idx}" value="${escapeHtml(it.name)}" placeholder="Service name" style="flex:2;min-width:130px;padding:6px;" required />
-        <input type="number" data-pkg-item-dur="${idx}" value="${it.duration_minutes}" min="5" placeholder="Min" style="width:76px;padding:6px;" required />
-        <input type="number" data-pkg-item-price="${idx}" value="${it.sell_price_rupees}" min="0" placeholder="₹" style="width:86px;padding:6px;" required />
-        <button type="button" data-pkg-item-rm="${idx}" class="ghost" style="padding:4px 8px;">✕</button>
+      <div class="flex! gap-[6px]! items-center! flex-wrap! [background:#fff]! [padding:6px_8px]! [border:1px_solid_#e5e7eb]! rounded-[8px]!">
+        <input class="[flex:2]! min-w-[130px]! [padding:6px]!" type="text" data-pkg-item-name="${idx}" value="${escapeHtml(it.name)}" placeholder="Service name" required />
+        <input class="w-[76px]! [padding:6px]!" type="number" data-pkg-item-dur="${idx}" value="${it.duration_minutes}" min="5" placeholder="Min" required />
+        <input class="w-[86px]! [padding:6px]!" type="number" data-pkg-item-price="${idx}" value="${it.sell_price_rupees}" min="0" placeholder="₹" required />
+        <button type="button" data-pkg-item-rm="${idx}" class="[padding:4px_8px]! ghost">✕</button>
       </div>`).join("");
     container.querySelectorAll("[data-pkg-item-name]").forEach((el) => el.addEventListener("input", () => { pkgBuilderItems[Number(el.dataset.pkgItemName)].name = el.value; }));
     container.querySelectorAll("[data-pkg-item-dur]").forEach((el) => el.addEventListener("input", () => { pkgBuilderItems[Number(el.dataset.pkgItemDur)].duration_minutes = Number(el.value) || 0; syncPackageTotals(); }));
@@ -1190,11 +1185,11 @@ function renderPackages() {
     const hasDisc = pkg.discount_type && pkg.discount_type !== "none" && Number(pkg.discount_value) > 0 && pkg.sell_price_rupees > pkg.offer_price_rupees;
     const discLabel = pkg.discount_type === "percent" ? `${pkg.discount_value}% OFF` : `₹${pkg.discount_value} OFF`;
     const priceHtml = hasDisc
-      ? `<s>₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> <small style="color:#166534;font-weight:700;">(${discLabel})</small>`
+      ? `<s>₹${pkg.sell_price_rupees}</s> <strong>₹${pkg.offer_price_rupees}</strong> <small class="text-[color:#166534]! font-bold!">(${discLabel})</small>`
       : `₹${pkg.offer_price_rupees}`;
     const itemNames = (pkg.items || []).map((it) => escapeHtml(it.name)).join(" + ");
     return `<article class="mini-card">
-      <strong>📦 ${escapeHtml(pkg.name)}${pkg.day_before_label ? ` <small style="background:#eef7ed;color:#0f3d32;padding:2px 7px;border-radius:999px;">${escapeHtml(pkg.day_before_label)}</small>` : ""}</strong>
+      <strong>📦 ${escapeHtml(pkg.name)}${pkg.day_before_label ? ` <small class="[background:#eef7ed]! text-[color:#0f3d32]! [padding:2px_7px]! rounded-[999px]!">${escapeHtml(pkg.day_before_label)}</small>` : ""}</strong>
       <span>${pkg.total_duration_minutes} min (+30m buffer) · ${priceHtml}</span>
       <small>${itemNames}</small>
       <div class="actions">
@@ -1241,8 +1236,8 @@ function renderStaff(users) {
   const nonBarberStaff = (users || []).filter((user) => !(user.role === "barber" && user.barber_id && barberIdsInList.has(user.barber_id)));
   list.innerHTML = nonBarberStaff.map((user) => {
     const statusPill = user.is_active
-      ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#dcfce7;color:#166534;">Active</span>'
-      : '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#fee2e2;color:#991b1b;">Inactive</span>';
+      ? '<span class="inline-block! [padding:2px_8px]! rounded-[999px]! text-[length:0.72rem]! font-extrabold! [background:#dcfce7]! text-[color:#166534]!">Active</span>'
+      : '<span class="inline-block! [padding:2px_8px]! rounded-[999px]! text-[length:0.72rem]! font-extrabold! [background:#fee2e2]! text-[color:#991b1b]!">Inactive</span>';
     return `<article class="mini-card">
       <strong>${escapeHtml(user.name)}</strong>
       <span>${escapeHtml(user.email)} · ${escapeHtml(user.role)}</span>
@@ -1741,9 +1736,19 @@ function connectRealtime() {
   };
   socket.onclose = () => { if (accessToken) setTimeout(connectRealtime, 2000); };
 }
-if (new URLSearchParams(location.search).get("reset_token")) { document.querySelector("#login-panel").classList.add("hidden"); document.querySelector("#reset-password-panel").classList.remove("hidden"); }
-else if (accessToken) showBoard();
-else checkReturningStaffDevice();
+const staffQuery = new URLSearchParams(location.search);
+if (staffQuery.get("reset_token")) {
+  document.querySelector("#login-panel").classList.add("hidden");
+  document.querySelector("#reset-password-panel").classList.remove("hidden");
+} else if (accessToken) {
+  showBoard();
+} else if (!staffQuery.get("invite_token")) {
+  if (staffQuery.get("auth") === "signup" || staffQuery.get("mode") === "register") {
+    showRegistration();
+  } else {
+    checkReturningStaffDevice();
+  }
+}
 
 // Permanent barber profiles, shop memberships, services and calendar controls.
 function renderBarbers() {
@@ -1754,8 +1759,8 @@ function renderBarbers() {
     const linkedStaff = (allShopStaff || []).find((u) => u.barber_id === barber.id);
     const isActive = linkedStaff ? Boolean(linkedStaff.is_active && barber.is_active) : Boolean(barber.is_active);
     const statusPill = isActive
-      ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#dcfce7;color:#166534;">Active</span>'
-      : '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;background:#fee2e2;color:#991b1b;">Inactive</span>';
+      ? '<span class="inline-block! [padding:2px_8px]! rounded-[999px]! text-[length:0.72rem]! font-extrabold! [background:#dcfce7]! text-[color:#166534]!">Active</span>'
+      : '<span class="inline-block! [padding:2px_8px]! rounded-[999px]! text-[length:0.72rem]! font-extrabold! [background:#fee2e2]! text-[color:#991b1b]!">Inactive</span>';
     const resetBtn = (linkedStaff && isActive) ? `<button type="button" data-barber-reset-pw="${linkedStaff.id}" class="secondary">Reset password</button>` : "";
     const toggleBtn = linkedStaff
       ? `<button type="button" data-barber-toggle-staff="${linkedStaff.id}" data-active="${!isActive}" class="secondary">${isActive ? "Deactivate" : "Activate"}</button>`
@@ -1919,7 +1924,7 @@ async function openBarberProfile(barberId) {
   activeBarberProfileId = barberId;
   activeBarberProfile = await request(`/api/barbers/${barberId}/profile`);
   document.querySelector("#barber-profile-heading").textContent = `${activeBarberProfile.full_name} · ${activeBarberProfile.barber_number || ""}`;
-  document.querySelector("#barber-profile-summary").innerHTML = `<form id="barber-inline-rename-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:14px;"><label style="flex:1;min-width:180px;">Barber name<input id="barber-inline-rename-input" value="${escapeHtml(activeBarberProfile.full_name)}" minlength="2" required /></label><button type="submit" class="secondary">Rename barber</button></form><div class="profile-stat-grid"><span><b>★ ${activeBarberProfile.career_rating}</b>Career · ${activeBarberProfile.career_rating_count}</span><span><b>★ ${activeBarberProfile.shop_rating}</b>This shop · ${activeBarberProfile.shop_rating_count}</span><span><b>${activeBarberProfile.experience_years} years</b>Experience</span></div><p>${escapeHtml(activeBarberProfile.biography || "No biography added yet.")}</p><p>${(activeBarberProfile.specialities || []).map(escapeHtml).join(" · ")}</p>`;
+  document.querySelector("#barber-profile-summary").innerHTML = `<form class="flex! flex-wrap! gap-[8px]! [align-items:end]! mb-[14px]!" id="barber-inline-rename-form"><label class="[flex:1]! min-w-[180px]!">Barber name<input id="barber-inline-rename-input" value="${escapeHtml(activeBarberProfile.full_name)}" minlength="2" required /></label><button type="submit" class="secondary">Rename barber</button></form><div class="profile-stat-grid"><span><b>★ ${activeBarberProfile.career_rating}</b>Career · ${activeBarberProfile.career_rating_count}</span><span><b>★ ${activeBarberProfile.shop_rating}</b>This shop · ${activeBarberProfile.shop_rating_count}</span><span><b>${activeBarberProfile.experience_years} years</b>Experience</span></div><p>${escapeHtml(activeBarberProfile.biography || "No biography added yet.")}</p><p>${(activeBarberProfile.specialities || []).map(escapeHtml).join(" · ")}</p>`;
   document.querySelector("#barber-inline-rename-form")?.addEventListener("submit", async (e) => {
     e.preventDefault(); error.textContent = "";
     const newName = document.querySelector("#barber-inline-rename-input")?.value.trim();
@@ -1980,7 +1985,7 @@ document.querySelector("#barber-leave-form").onsubmit = async (event) => { event
 document.querySelector("#preview-barber").onclick = async () => { try { const profile = await request(`/api/barber-profiles/search?barber_number=${encodeURIComponent(document.querySelector("#invite-barber-number").value.trim())}`); document.querySelector("#invite-barber-preview").textContent = `${profile.full_name} · ★ ${profile.career_rating} (${profile.career_rating_count}) · ${profile.experience_years} years`; } catch (reason) { error.textContent = reason.message; } };
 document.querySelector("#invite-barber-form").onsubmit = async (event) => { event.preventDefault(); try { const body = await request(`/api/shops/${shopId}/barber-invitations`, {method:"POST",body:JSON.stringify({barber_number:document.querySelector("#invite-barber-number").value.trim()})}); message(`Invitation sent (${body.status})`); } catch (reason) { error.textContent = reason.message; } };
 
-setupGeoHelper({
+const detectRegistrationLocation = setupGeoHelper({
   latInputId: "#register-latitude",
   lngInputId: "#register-longitude",
   addressInputId: "#register-address",
@@ -2041,12 +2046,12 @@ function renderOfferThemeGallery() {
   const activeUrl = hiddenInput?.value || "";
   const thumbs = offerThemes.map((t) => {
     const selected = t.url === activeUrl;
-    return `<button type="button" data-theme-url="${escapeHtml(t.url)}" style="padding:3px;border-radius:10px;border:${selected ? "2px solid #0f766e" : "1px solid #cbd5e1"};background:${selected ? "#ecfdf5" : "#fff"};display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;">
-      <img src="${escapeHtml(t.url)}" alt="${escapeHtml(t.label)}" style="width:58px;height:72px;object-fit:cover;border-radius:7px;" />
-      <small style="font-size:0.68rem;font-weight:700;color:#1e293b;">${escapeHtml(t.label)}</small>
+    return `<button type="button" data-theme-url="${escapeHtml(t.url)}" aria-pressed="${selected}" class="[padding:3px]! rounded-[10px]! flex! flex-col! items-center! gap-[3px]! cursor-pointer! [border:1px_solid_#cbd5e1]! bg-white! aria-pressed:[border:2px_solid_#0f766e]! aria-pressed:bg-[#ecfdf5]!">
+      <img class="w-[58px]! h-[72px]! object-cover! rounded-[7px]!" src="${escapeHtml(t.url)}" alt="${escapeHtml(t.label)}" />
+      <small class="text-[length:0.68rem]! font-bold! text-[color:#1e293b]!">${escapeHtml(t.label)}</small>
     </button>`;
   }).join("");
-  const plusBtn = `<button type="button" id="offer-gallery-plus-btn" title="Upload custom flyer photo" style="width:66px;min-height:96px;border-radius:10px;border:2px dashed #94a3b8;background:#f8fafc;color:#0f3d32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-weight:800;"><span style="font-size:1.5rem;line-height:1;">+</span><small style="font-size:0.65rem;">Upload</small></button>`;
+  const plusBtn = `<button class="w-[66px]! min-h-[96px]! rounded-[10px]! [border:2px_dashed_#94a3b8]! [background:#f8fafc]! text-[color:#0f3d32]! flex! flex-col! items-center! justify-center! gap-[4px]! cursor-pointer! font-extrabold!" type="button" id="offer-gallery-plus-btn" title="Upload custom flyer photo"><span class="text-[length:1.5rem]! leading-[1]!">+</span><small class="text-[length:0.65rem]!">Upload</small></button>`;
   gallery.innerHTML = `${thumbs}${plusBtn}`;
   gallery.querySelectorAll("[data-theme-url]").forEach((btn) => btn.addEventListener("click", () => {
     if (hiddenInput) hiddenInput.value = btn.dataset.themeUrl;
@@ -2147,7 +2152,7 @@ function updateCampaignPreview() {
   if (flyerImg && chosenImg) flyerImg.src = chosenImg;
   const occWord = (offer?.occasion || "FESTIVAL").toUpperCase();
   if (flyerHeadline) flyerHeadline.textContent = offer ? `${offer.title} Valid Till ${validStr} ✨` : (replaceVars(subjInput) || "Festival Special Offer ✨");
-  if (flyerOcc) flyerOcc.innerHTML = `<span style="color:#c084fc;">${escapeHtml(occWord)}</span> <span style="color:#f5c451;">SPECIAL</span>`;
+  if (flyerOcc) flyerOcc.innerHTML = `<span class="text-[color:#c084fc]!">${escapeHtml(occWord)}</span> <span class="text-[color:#f5c451]!">SPECIAL</span>`;
   if (flyerSvcs) {
     const svcIds = offer?.service_ids || [];
     const matchingSvcs = (shop?.services || []).filter((s) => !svcIds.length || svcIds.includes(s.id)).slice(0, 6);
@@ -2176,7 +2181,7 @@ function renderStaffOffers() {
     const disc = o.discount_type === "percent" ? `${o.discount_value}% OFF` : `₹${o.discount_value} OFF`;
     const maxTxt = o.max_redemptions ? `${o.redemption_count} / ${o.max_redemptions} redeemed` : `${o.redemption_count} redeemed`;
     const statusLabel = o.is_active ? "Active" : "Paused";
-    const imgTag = o.image_url ? `<img src="${escapeHtml(o.image_url)}" alt="${escapeHtml(o.title)}" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:6px;" />` : "";
+    const imgTag = o.image_url ? `<img class="w-[100%]! h-[110px]! object-cover! rounded-[8px]! mb-[6px]!" src="${escapeHtml(o.image_url)}" alt="${escapeHtml(o.title)}" />` : "";
     return `<article class="mini-card">
       ${imgTag}
       <strong>${escapeHtml(o.title)}</strong>
@@ -2439,7 +2444,7 @@ function renderTeamInvitations(items) {
   }));
 }
 
-const _inviteToken = new URLSearchParams(location.search).get("invite_token");
+const _inviteToken = staffQuery.get("invite_token");
 if (_inviteToken) {
   document.querySelector("#login-panel")?.classList.add("hidden");
   document.querySelector("#registration-panel")?.classList.add("hidden");
@@ -2495,8 +2500,4 @@ if (_inviteToken) {
       message(body.message || "Invitation declined.");
     } catch (err) { error.textContent = err.message; }
   });
-}
-
-if (!accessToken && !_inviteToken && new URLSearchParams(location.search).get("mode") === "register") {
-  document.querySelector("#tab-staff-register")?.click();
 }

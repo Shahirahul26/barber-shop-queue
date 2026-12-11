@@ -1,4 +1,4 @@
-<header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!"><a class="brand" href="/"><img src="/static/groomnize-icon.png" alt="GroomNize" class="brand-logo-img" /><span>GROOM<span>NIZE</span></span></a><div style="display:flex;align-items:center;gap:14px;"><a id="staff-admin-link" href="/admin" class="hidden" style="font-weight:700;color:#0f766e;">Platform Admin (Approve Shops) &rarr;</a><a href="/contact">Contact Us</a><a href="/customer">Customer view</a></div></header>
+<header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!"><a class="brand" href="/"><img src="/static/groomnize-icon.png" alt="GroomNize" class="brand-logo-img" /><span>GROOM<span>NIZE</span></span></a><div class="flex! items-center! gap-[14px]!"><a id="staff-admin-link" href="/admin" class="font-bold! text-[color:#0f766e]! hidden">Platform Admin (Approve Shops) &rarr;</a><a href="/contact">Contact Us</a><a href="/customer">Customer view</a></div></header>
   <main class="staff-main mx-auto w-[calc(100%-2rem)]! max-w-6xl sm:w-[calc(100%-3rem)]!">
     <section id="staff-banner" class="staff-banner"><p id="banner-eyebrow" class="eyebrow">GROOMNIZE FOR SHOPS</p><h1 id="banner-title">Less waiting. More great cuts.</h1><p id="banner-message">Keep every chair productive while customers follow their queue from anywhere.</p></section>
     <div class="staff-auth-tabs-wrap w-full!" id="staff-auth-tabs-wrap">
@@ -7,7 +7,7 @@
         <button type="button" id="tab-staff-register" class="staff-tab-btn" role="tab" aria-selected="false">Register New Barber Shop</button>
       </div>
     </div>
-    <section id="staff-error" class="error" role="alert" aria-live="assertive" style="margin:0 0 12px;"></section><p id="staff-success" class="success" role="status" aria-live="polite" style="margin:0 0 12px;"></p>
+    <section id="staff-error" class="[margin:0_0_12px]! error" role="alert" aria-live="assertive"></section><p id="staff-success" class="[margin:0_0_12px]! success" role="status" aria-live="polite"></p>
     <section id="login-panel" class="auth-layout grid-cols-1! gap-4! lg:grid-cols-2! lg:gap-6! [&>div]:min-w-0 [&>.panel]:p-5! sm:[&>.panel]:p-8!">
       <div class="panel signin-card">
         <!-- Fast MPIN Step for returning staff on trusted device -->
@@ -29,7 +29,7 @@
             <button type="button" class="forgot-link back-to-password-login">Sign in with password instead</button>
             <button type="button" id="staff-fast-forgot-password" class="forgot-link">Forgot password?</button>
           </div>
-          <div class="auth-link-row" style="margin-top:4px;">
+          <div class="mt-[4px]! auth-link-row">
             <button type="button" id="staff-signin-email-otp-btn" class="forgot-link">Sign in with Email OTP instead</button>
             <button type="button" id="staff-fast-forgot-mpin" class="forgot-link">Forgot MPIN?</button>
           </div>
@@ -47,7 +47,7 @@
             <button type="button" id="show-mpin-login" class="forgot-link">Use MPIN</button>
             <button type="button" id="show-forgot-password" class="forgot-link">Forgot password?</button>
           </div>
-          <div class="auth-link-row" style="margin-top:4px;">
+          <div class="mt-[4px]! auth-link-row">
             <button type="button" id="staff-pw-email-otp-btn" class="forgot-link">Sign in with Email OTP instead</button>
           </div>
         </div>
@@ -60,14 +60,14 @@
             <label>Registered email or phone<input id="staff-otp-identifier" type="text" autocomplete="username" required /></label>
             <button id="staff-send-otp-btn" type="submit">Send OTP <span>→</span></button>
           </form>
-          <form id="staff-otp-verify-form" class="single-column-form hidden" style="margin-top:10px;">
+          <form id="staff-otp-verify-form" class="mt-[10px]! single-column-form hidden">
             <p id="staff-otp-status" class="muted"></p>
-            <p id="staff-otp-dev-helper" class="muted hidden" style="font-weight:700;color:#0f3d32;"></p>
+            <p id="staff-otp-dev-helper" class="font-bold! text-[color:#0f3d32]! muted hidden"></p>
             <label>6-digit OTP<input id="staff-otp-code" class="mpin-input" type="text" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" placeholder="••••••" required /></label>
             <button id="staff-verify-otp-btn" type="submit">Verify &amp; Sign in <span>→</span></button>
             <button id="staff-resend-otp-btn" type="button" class="forgot-link">Resend OTP</button>
           </form>
-          <div class="auth-link-row" style="margin-top:8px;">
+          <div class="mt-[8px]! auth-link-row">
             <button type="button" class="forgot-link back-to-password-login">← Sign in with password instead</button>
           </div>
         </div>
@@ -79,7 +79,7 @@
           <p class="muted">Create your shop, team, services, QR code and live queue.</p>
           <button type="button" id="show-registration" class="secondary">Register my barber shop</button>
         </div>
-        <div id="register-promo-image" class="register-promo-image" role="img" aria-label="Barber shop registration"></div>
+        <div id="register-promo-image" class="data-[banner]:[background-image:var(--banner-image)]! register-promo-image" role="img" aria-label="Barber shop registration"></div>
       </aside>
     </section>
     <section id="staff-mpin-login-panel" class="panel auth-narrow hidden"><p class="eyebrow">TRUSTED DEVICE</p><h2>Sign in with MPIN</h2><form id="staff-mpin-login-form"><label>Email or phone number<input id="staff-mpin-identifier" autocomplete="username" required /></label><label>6-digit MPIN<input id="staff-login-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><button>Sign in</button></form><div class="auth-link-row"><button type="button" class="forgot-link back-to-login">Use password</button><button type="button" id="staff-forgot-mpin" class="forgot-link">Forgot MPIN?</button></div></section>
@@ -87,7 +87,7 @@
     <section id="forgot-password-panel" class="panel hidden"><h2>Forgot password</h2><p class="muted">Enter your registered email or phone number. We will send the reset link to your registered email.</p><form id="forgot-password-form"><label>Email or phone number<input id="forgot-identifier" required autocomplete="username" /></label><button type="submit">Send reset link</button></form><p id="forgot-result" class="success"></p><button type="button" class="ghost back-to-login">Back to sign in</button></section>
     <section id="reset-password-panel" class="panel hidden"><h2>Choose a new password</h2><form id="reset-password-form"><label>New password<input id="reset-new-password" type="password" minlength="8" autocomplete="new-password" required /></label><label>Confirm new password<input id="reset-confirm-password" type="password" minlength="8" autocomplete="new-password" required /></label><button type="submit">Reset password</button></form></section>
     <section id="team-invite-panel" class="panel auth-narrow hidden"><p class="eyebrow">TEAM INVITATION</p><h2 id="team-invite-heading">Join Shop</h2><p id="team-invite-desc" class="muted"></p><form id="team-invite-form"><label>Create your login password (min 8 characters)<input id="team-invite-password" type="password" minlength="8" autocomplete="new-password" required /></label><div class="actions"><button type="submit">Approve &amp; Join Shop</button><button type="button" id="team-invite-decline" class="ghost">Decline</button></div></form></section>
-    <section id="registration-panel" class="panel hidden"><h2>Register your shop</h2><p class="muted">Create your shop page, owner login and unique customer QR.</p><form id="registration-form"><label>Shop name<input id="register-shop-name" minlength="2" autocomplete="organization" required /></label><label>Shop category<select id="register-gender-type" required><option value="unisex" selected>✨ Unisex Salon</option><option value="men">🧔 Men's Salon</option><option value="women">💇‍♀️ Ladies Parlour</option></select></label><label>Phone<input id="register-phone" type="tel" inputmode="tel" pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;" title="Enter a valid 10-digit mobile number (starting with 6-9) or +country code" /></label><label>GST number (optional)<input id="register-gst" minlength="15" maxlength="15" pattern="[0-9A-Za-z]&#123;15&#125;" /></label><label>Aadhaar card number <span class="mandatory-star">*</span><input id="register-aadhaar" inputmode="numeric" minlength="12" maxlength="12" pattern="[0-9]&#123;12&#125;" title="Enter 12-digit Aadhaar number" placeholder="12-digit Aadhaar number" required /></label><label>PAN card number <span class="mandatory-star">*</span><input id="register-pan" minlength="10" maxlength="10" pattern="[A-Za-z]&#123;5&#125;[0-9]&#123;4&#125;[A-Za-z]" title="Enter 10-character PAN (e.g. ABCDE1234F)" placeholder="e.g. ABCDE1234F" style="text-transform:uppercase;" required /></label><label>Aadhaar / PAN card photo <span class="mandatory-star">*</span><input id="register-kyc-doc" type="file" accept="image/jpeg,image/png,image/webp" required /></label><label>Address<input id="register-address" minlength="5" autocomplete="street-address" required /></label><div class="geo-helper-card"><div class="geo-helper-header"><div class="geo-helper-title"><span class="geo-icon">📍</span><strong>Shop Location & Navigation (Free Google Maps)</strong></div><p class="small-note muted">Coordinates allow customers to find your shop and navigate with turn-by-turn Google Maps directions. Don't know them? Use one of the free helpers below:</p></div><div class="geo-action-buttons"><button type="button" id="register-geo-detect" class="geo-btn primary-geo"><span>📍</span> Detect my current location</button><button type="button" id="register-geo-from-address" class="geo-btn secondary-geo"><span>🔍</span> Find from address</button><button type="button" id="register-open-gmaps" class="geo-btn outline-geo"><span>🗺️</span> Open Google Maps</button></div><div class="geo-paste-row"><input id="register-geo-paste" type="text" placeholder="Or paste Google Maps link or coordinates (e.g. 19.0760, 72.8777)" /><button type="button" id="register-geo-apply-paste" class="secondary">Apply</button></div><p id="register-geo-status" class="geo-status-msg" aria-live="polite"></p><div id="register-map-container" class="map-picker-wrap hidden"><div class="map-picker-header"><span>Click anywhere on the map or drag the pin to set coordinates:</span><button type="button" id="register-map-close" class="ghost small-btn">Close map</button></div><div id="register-map-view" class="map-picker-canvas"></div></div><button type="button" id="register-toggle-map" class="toggle-map-btn"><span>🗺️</span> Pick / adjust on interactive map</button></div><label>Latitude<input id="register-latitude" type="number" step="any" min="-90" max="90" /></label><label>Longitude<input id="register-longitude" type="number" step="any" min="-180" max="180" /></label><label>Your name<input id="register-owner-name" minlength="2" required /></label><label>Email<input id="register-email" type="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;" title="Enter a valid email address (e.g. owner@example.com)" required /></label><label>Password<input id="register-password" type="password" minlength="8" autocomplete="new-password" required /></label><label class="terms-check"><input id="register-terms" type="checkbox" required /><span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span></label><button type="submit">Create shop and sign in</button></form><button type="button" id="back-to-login" class="ghost">Back to sign in</button></section>
+    <section id="registration-panel" class="panel hidden"><h2>Register your shop</h2><p class="muted">Create your shop page, owner login and unique customer QR.</p><form id="registration-form"><label>Shop name<input id="register-shop-name" minlength="2" autocomplete="organization" required /></label><label>Shop category<select id="register-gender-type" required><option value="unisex" selected>✨ Unisex Salon</option><option value="men">🧔 Men's Salon</option><option value="women">💇‍♀️ Ladies Parlour</option></select></label><label>Phone<input id="register-phone" type="tel" inputmode="tel" pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;" title="Enter a valid 10-digit mobile number (starting with 6-9) or +country code" /></label><label>GST number (optional)<input id="register-gst" minlength="15" maxlength="15" pattern="[0-9A-Za-z]&#123;15&#125;" /></label><label><span>Aadhaar card number&nbsp;<span class="mandatory-star">*</span></span><input id="register-aadhaar" inputmode="numeric" minlength="12" maxlength="12" pattern="[0-9]&#123;12&#125;" title="Enter 12-digit Aadhaar number" placeholder="12-digit Aadhaar number" required /></label><label><span>PAN card number&nbsp;<span class="mandatory-star">*</span></span><input class="uppercase!" id="register-pan" minlength="10" maxlength="10" pattern="[A-Za-z]&#123;5&#125;[0-9]&#123;4&#125;[A-Za-z]" title="Enter 10-character PAN (e.g. ABCDE1234F)" placeholder="e.g. ABCDE1234F" required /></label><label><span>Aadhaar / PAN card photo&nbsp;<span class="mandatory-star">*</span></span><input id="register-kyc-doc" type="file" accept="image/jpeg,image/png,image/webp" required /></label><label>Address<input id="register-address" minlength="5" autocomplete="street-address" required /></label><div class="geo-helper-card"><div class="geo-helper-header"><div class="geo-helper-title"><span class="geo-icon">📍</span><strong>Shop Location & Navigation (Free Google Maps)</strong></div><p class="small-note muted">Coordinates allow customers to find your shop and navigate with turn-by-turn Google Maps directions. Don't know them? Use one of the free helpers below: During registration, your browser may ask for device location if you leave the coordinates blank. Only allow this if you are at your shop.</p></div><div class="geo-action-buttons"><button type="button" id="register-geo-detect" class="geo-btn primary-geo"><span>📍</span> Detect my current location</button><button type="button" id="register-geo-from-address" class="geo-btn secondary-geo"><span>🔍</span> Find from address</button><button type="button" id="register-open-gmaps" class="geo-btn outline-geo"><span>🗺️</span> Open Google Maps</button></div><div class="geo-paste-row"><input id="register-geo-paste" type="text" placeholder="Or paste Google Maps link or coordinates (e.g. 19.0760, 72.8777)" /><button type="button" id="register-geo-apply-paste" class="secondary">Apply</button></div><p id="register-geo-status" class="geo-status-msg" aria-live="polite"></p><div id="register-map-container" class="map-picker-wrap hidden"><div class="map-picker-header"><span>Click anywhere on the map or drag the pin to set coordinates:</span><button type="button" id="register-map-close" class="ghost small-btn">Close map</button></div><div id="register-map-view" class="map-picker-canvas"></div></div><button type="button" id="register-toggle-map" class="toggle-map-btn"><span>🗺️</span> Pick / adjust on interactive map</button></div><label>Latitude<input id="register-latitude" type="number" step="any" min="-90" max="90" /></label><label>Longitude<input id="register-longitude" type="number" step="any" min="-180" max="180" /></label><label>Your name<input id="register-owner-name" minlength="2" required /></label><label>Email<input id="register-email" type="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;" title="Enter a valid email address (e.g. owner@example.com)" required /></label><label>Password<input id="register-password" type="password" minlength="8" autocomplete="new-password" required /></label><label class="terms-check"><input id="register-terms" type="checkbox" required /><span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span></label><button type="submit">Create shop and sign in</button></form><button type="button" id="back-to-login" class="ghost">Back to sign in</button></section>
     <div id="dashboard" class="hidden">
       <div class="dashboard-nav-wrap"><nav class="dashboard-nav" aria-label="Staff dashboard sections"><button type="button" data-tab="queue" class="active dashboard-nav-btn"><span id="queue-nav-count" aria-label="Current queue count">0</span>Live queue</button><button type="button" data-tab="appointments" class="dashboard-nav-btn"><span id="appointment-nav-count" aria-label="Appointment count">0</span>Appointments</button><button type="button" data-tab="walkin" class="dashboard-nav-btn"><span class="nav-spacer" aria-hidden="true"></span>Generate token</button><button type="button" data-tab="account" class="dashboard-nav-btn"><span class="nav-spacer" aria-hidden="true"></span>My account</button></nav>
       <nav id="account-management-nav" class="account-menu hidden" aria-label="My account management"><button type="button" data-tab="services" class="manager-only account-menu-btn">Services</button><button type="button" data-tab="team" class="manager-only account-menu-btn">Team & staff</button><button type="button" data-tab="offers" class="manager-only account-menu-btn">Offers &amp; Broadcast</button><button type="button" data-tab="analytics" class="account-menu-btn">Analytics</button><button type="button" data-tab="settings" class="account-menu-btn">Settings</button><button type="button" data-tab="shop" class="manager-only account-menu-btn">Shop details & QR</button><button type="button" id="logout" class="account-logout account-menu-btn">Log out</button></nav></div>
@@ -108,7 +108,7 @@
           </div>
           <form id="staff-queue-form" class="walkin-form">
             <div class="form-row-2">
-              <label>Customer name <span class="mandatory-star">*</span>
+              <label><span>Customer name&nbsp;<span class="mandatory-star">*</span></span>
                 <input id="staff-queue-name" minlength="2" required placeholder="Full name" />
               </label>
               <label>Phone number (optional)
@@ -119,7 +119,7 @@
               <input id="staff-queue-email" type="email" placeholder="customer&#64;example.com" />
             </label>
             <div class="staff-field-group">
-              <span class="control-caption" style="display:block; margin-bottom:6px; font-weight:600; color:var(--ink);">Select services or packages (multiple allowed) <span class="mandatory-star">*</span></span>
+              <span class="block! mb-[6px]! font-semibold! text-[color:var(--ink)]! control-caption"><span>Select services or packages (multiple allowed)&nbsp;<span class="mandatory-star">*</span></span></span>
               <div id="staff-service-picker" class="service-checkbox-dropdown">
                 <button id="staff-service-toggle" type="button" aria-expanded="false">
                   <span>Choose services / packages</span><b>⌄</b>
@@ -150,7 +150,7 @@
       <section id="tab-services" class="tab-section hidden">
         <div class="panel">
           <h2>Add Service / Package</h2>
-          <div class="segmented-toggle" role="tablist" aria-label="Choose Service or Package" style="margin:10px 0 16px;">
+          <div class="[margin:10px_0_16px]! segmented-toggle" role="tablist" aria-label="Choose Service or Package">
             <button type="button" id="toggle-mode-service" class="customer-tab-btn active" role="tab" aria-selected="true">Service</button>
             <button type="button" id="toggle-mode-package" class="customer-tab-btn" role="tab" aria-selected="false">Package</button>
           </div>
@@ -163,7 +163,7 @@
               <label>Discount type<select id="service-discount-type"><option value="none">No discount</option><option value="percent">Percentage (%)</option><option value="flat">Flat (₹)</option></select></label>
               <label>Discount value<input id="service-discount-value" type="number" min="0" value="0" /></label>
             </div>
-            <label>Offer Price (₹, auto-calculated)<input id="service-offer-price" type="number" readonly style="background:#f3f4f6;font-weight:700;" value="0" /></label>
+            <label>Offer Price (₹, auto-calculated)<input class="[background:#f3f4f6]! font-bold!" id="service-offer-price" type="number" readonly value="0" /></label>
             <button id="service-submit-btn" type="submit">Add service</button>
           </form>
           <form id="package-form" class="hidden">
@@ -172,14 +172,14 @@
               <label>Package name<input id="package-name" minlength="2" required placeholder="e.g. Groom Complete Combo" /></label>
               <label>Day Before (e.g. 2 Days Before / 1D)<input id="package-day-before" maxlength="80" placeholder="e.g. 2 Days Before" /></label>
             </div>
-            <div style="margin:8px 0;padding:12px;border:1px solid #d9dfda;border-radius:12px;background:#fafbf9;">
-              <strong style="display:block;margin-bottom:8px;">Services inside package</strong>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                <select id="pkg-add-existing-service" style="flex:1;min-width:180px;"><option value="">-- Pick existing service --</option></select>
+            <div class="[margin:8px_0]! [padding:12px]! [border:1px_solid_#d9dfda]! rounded-[12px]! [background:#fafbf9]!">
+              <strong class="block! mb-[8px]!">Services inside package</strong>
+              <div class="flex! gap-[8px]! flex-wrap! mb-[10px]!">
+                <select class="[flex:1]! min-w-[180px]!" id="pkg-add-existing-service"><option value="">-- Pick existing service --</option></select>
                 <button type="button" id="pkg-add-existing-btn" class="secondary">+ Add Service</button>
                 <button type="button" id="pkg-add-custom-btn" class="ghost">+ Custom Item</button>
               </div>
-              <div id="pkg-items-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div class="flex! flex-col! gap-[8px]!" id="pkg-items-list"></div>
             </div>
             <div class="form-row-2">
               <label>Total Duration (minutes)<input id="package-duration" type="number" min="5" required /></label>
@@ -189,7 +189,7 @@
               <label>Discount type<select id="package-discount-type"><option value="none">No discount</option><option value="percent">Percentage (%)</option><option value="flat">Flat (₹)</option></select></label>
               <label>Discount value<input id="package-discount-value" type="number" min="0" value="0" /></label>
             </div>
-            <label>Offer Price (₹, auto-calculated)<input id="package-offer-price" type="number" readonly style="background:#f3f4f6;font-weight:700;" value="0" /></label>
+            <label>Offer Price (₹, auto-calculated)<input class="[background:#f3f4f6]! font-bold!" id="package-offer-price" type="number" readonly value="0" /></label>
             <div class="actions">
               <button id="package-submit-btn" type="submit">Add package</button>
               <button id="package-cancel-edit" type="button" class="ghost hidden">Cancel edit</button>
@@ -197,17 +197,17 @@
           </form>
         </div>
         <div id="staff-services-section">
-          <h3 style="margin:14px 0 8px;">Services</h3>
+          <h3 class="[margin:14px_0_8px]!">Services</h3>
           <div id="service-list" class="management-grid"></div>
         </div>
         <div id="staff-packages-section" class="hidden">
-          <h3 style="margin:18px 0 8px;">Packages</h3>
+          <h3 class="[margin:18px_0_8px]!">Packages</h3>
           <div id="package-list" class="management-grid"></div>
         </div>
       </section>
       <section id="tab-team" class="tab-section hidden">
         <div id="barber-list" class="management-grid"></div>
-        <form id="staff-form" class="panel"><h2>Invite staff &amp; barber (via email approval)</h2><label>Name<input id="staff-name" required /></label><label>Email <span class="mandatory-star">*</span><input id="staff-email" type="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;" title="Enter a valid email address" required /></label><label>Phone number<input id="staff-phone" type="tel" inputmode="tel" pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;" title="Enter a valid 10-digit mobile number" /></label><label>Role<select id="staff-role"><option value="barber">Barber</option><option value="receptionist">Receptionist</option><option value="manager">Manager</option><option value="staff">Staff</option></select></label><div id="staff-barber-fields"><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn" title="Choose date from calendar" aria-label="Choose date from calendar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></button><input id="barber-career-picker" type="date" class="sr-only-picker" tabindex="-1" aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities" placeholder="Fades, beard styling" /></label></div><button type="submit">Send invite link</button></form>
+        <form id="staff-form" class="panel"><h2>Invite staff &amp; barber (via email approval)</h2><label>Name<input id="staff-name" required /></label><label><span>Email&nbsp;<span class="mandatory-star">*</span></span><input id="staff-email" type="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;" title="Enter a valid email address" required /></label><label>Phone number<input id="staff-phone" type="tel" inputmode="tel" pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;" title="Enter a valid 10-digit mobile number" /></label><label>Role<select id="staff-role"><option value="barber">Barber</option><option value="receptionist">Receptionist</option><option value="manager">Manager</option><option value="staff">Staff</option></select></label><div id="staff-barber-fields"><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn" title="Choose date from calendar" aria-label="Choose date from calendar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></button><input id="barber-career-picker" type="date" class="sr-only-picker" tabindex="-1" aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities" placeholder="Fades, beard styling" /></label></div><button type="submit">Send invite link</button></form>
         <div id="team-invitations-list" class="management-grid"></div>
         <div id="staff-list" class="management-grid"></div>
       </section>
@@ -219,7 +219,7 @@
           <label>Offer title<input id="offer-title" placeholder="e.g. Diwali Festive Grooming" required minlength="2" /></label>
           <label>Occasion<select id="offer-occasion"><option value="diwali">Diwali</option><option value="holi">Holi</option><option value="eid">Eid</option><option value="wedding">Wedding Season</option><option value="weekend">Weekend Special</option><option value="custom">Custom Occasion</option></select></label>
           <label>Target gender<select id="offer-gender"><option value="unisex">Unisex (Men &amp; Women)</option><option value="women">Women &amp; Ladies</option><option value="men">Men &amp; Gents</option></select></label>
-          <div><span class="muted">Offer flyer image (auto-selected by target gender &amp; occasion, or upload via +):</span><input type="hidden" id="offer-image-url" /><div id="offer-theme-gallery" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;"></div><input id="offer-custom-image" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" /></div>
+          <div><span class="muted">Offer flyer image (auto-selected by target gender &amp; occasion, or upload via +):</span><input type="hidden" id="offer-image-url" /><div class="flex! flex-wrap! gap-[8px]! mt-[6px]!" id="offer-theme-gallery"></div><input id="offer-custom-image" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" /></div>
           <label>Discount type<select id="offer-discount-type"><option value="percent">Percentage (% OFF)</option><option value="flat">Flat Amount (₹ OFF)</option></select></label>
           <label>Discount value<input id="offer-discount-value" type="number" min="1" placeholder="e.g. 20" required /></label>
           <label>Promo code<input id="offer-promo-code" placeholder="e.g. DIWALI20" minlength="3" maxlength="30" required /></label>
@@ -241,29 +241,29 @@
           <label>Subject<input id="campaign-subject" placeholder="e.g. Happy Diwali from our salon!" required /></label>
           <label>Message template<textarea id="campaign-body" rows="4" placeholder="Write your message using placeholders below..." required></textarea></label>
           <div class="placeholder-chips"><span class="muted">Insert placeholder:</span> <button type="button" class="ghost small-btn" data-placeholder="customer_name">+ Customer Name</button> <button type="button" class="ghost small-btn" data-placeholder="shop_name">+ Shop Name</button> <button type="button" class="ghost small-btn" data-placeholder="offer_title">+ Offer Title</button> <button type="button" class="ghost small-btn" data-placeholder="discount">+ Discount</button> <button type="button" class="ghost small-btn" data-placeholder="promo_code">+ Promo Code</button> <button type="button" class="ghost small-btn" data-placeholder="valid_until">+ Valid Until</button> <button type="button" class="ghost small-btn" data-placeholder="booking_link">+ Booking Link</button></div>
-          <div class="mini-card" style="padding:0;overflow:hidden;border:1px solid #d4a234;background:#08090d;color:#fff;border-radius:14px;">
-            <div style="background:#000;padding:12px 16px;text-align:center;border-bottom:1px solid rgba(245,196,81,0.25);">
-              <small style="color:#f5c451;letter-spacing:1.2px;font-weight:700;text-transform:uppercase;">Visual Flyer Preview</small>
-              <div id="flyer-preview-headline" style="font-size:1.1rem;font-weight:900;font-style:italic;margin-top:4px;color:#fff;">Festival Special Offer ✨</div>
+          <div class="[padding:0]! overflow-hidden! [border:1px_solid_#d4a234]! [background:#08090d]! text-[color:#fff]! rounded-[14px]! mini-card">
+            <div class="[background:#000]! [padding:12px_16px]! text-center! [border-bottom:1px_solid_rgba(245,196,81,0.25)]!">
+              <small class="text-[color:#f5c451]! tracking-[1.2px]! font-bold! uppercase!">Visual Flyer Preview</small>
+              <div class="text-[length:1.1rem]! font-black! italic! mt-[4px]! text-[color:#fff]!" id="flyer-preview-headline">Festival Special Offer ✨</div>
             </div>
-            <div style="display:grid;grid-template-columns:44% 56%;align-items:stretch;min-height:220px;">
-              <img id="flyer-preview-img" src="/static/offer-themes/holi-women.jpg" alt="Offer flyer" style="width:100%;height:100%;min-height:220px;object-fit:cover;display:block;" />
-              <div style="padding:14px 12px;text-align:center;display:flex;flex-direction:column;justify-content:center;">
-                <div id="flyer-preview-occasion" style="font-size:1.25rem;font-weight:900;letter-spacing:0.5px;"><span style="color:#c084fc;">FESTIVAL</span> <span style="color:#f5c451;">SPECIAL</span></div>
-                <div style="font-size:1rem;margin:4px 0 8px;">🥳😘🤩🥳</div>
-                <div id="flyer-preview-services" style="font-size:0.85rem;font-weight:700;line-height:1.45;color:#fff;"></div>
-                <div style="border-top:2px dotted rgba(245,196,81,0.6);margin:8px auto 6px;width:82%;"></div>
-                <div id="flyer-preview-discount" style="font-size:1.15rem;font-weight:900;color:#f5c451;"></div>
-                <div id="flyer-preview-code" style="font-size:0.78rem;color:#cbd5e1;margin-top:2px;"></div>
+            <div class="grid! grid-cols-[44%_56%]! max-sm:grid-cols-1! items-stretch! min-h-[220px]!">
+              <img class="w-[100%]! h-[100%]! min-h-[220px]! max-sm:min-h-0! max-sm:h-36! object-cover! block!" id="flyer-preview-img" src="/static/offer-themes/holi-women.jpg" alt="Offer flyer" />
+              <div class="[padding:14px_12px]! text-center! flex! flex-col! justify-center!">
+                <div class="text-[length:1.25rem]! font-black! tracking-[0.5px]!" id="flyer-preview-occasion"><span class="text-[color:#c084fc]!">FESTIVAL</span> <span class="text-[color:#f5c451]!">SPECIAL</span></div>
+                <div class="text-[length:1rem]! [margin:4px_0_8px]!">🥳😘🤩🥳</div>
+                <div class="text-[length:0.85rem]! font-bold! leading-[1.45]! text-[color:#fff]!" id="flyer-preview-services"></div>
+                <div class="[border-top:2px_dotted_rgba(245,196,81,0.6)]! [margin:8px_auto_6px]! w-[82%]!"></div>
+                <div class="text-[length:1.15rem]! font-black! text-[color:#f5c451]!" id="flyer-preview-discount"></div>
+                <div class="text-[length:0.78rem]! text-[color:#cbd5e1]! mt-[2px]!" id="flyer-preview-code"></div>
               </div>
             </div>
-            <div style="padding:10px 14px;background:#10131f;border-top:1px solid rgba(255,255,255,0.08);">
-              <div id="campaign-preview-subject" style="font-weight:700;font-size:0.85rem;color:#f5c451;"></div>
-              <pre id="campaign-preview-body" style="white-space:pre-wrap;font-family:inherit;margin:4px 0 0;font-size:0.8rem;color:#cbd5e1;"></pre>
+            <div class="[padding:10px_14px]! [background:#10131f]! [border-top:1px_solid_rgba(255,255,255,0.08)]!">
+              <div class="font-bold! text-[length:0.85rem]! text-[color:#f5c451]!" id="campaign-preview-subject"></div>
+              <pre class="whitespace-pre-wrap! [font-family:inherit]! [margin:4px_0_0]! text-[length:0.8rem]! text-[color:#cbd5e1]!" id="campaign-preview-body"></pre>
             </div>
-            <div style="background:#000;padding:12px 14px;text-align:center;">
-              <div style="font-weight:900;font-style:italic;font-size:1rem;color:#fff;">Book your appointment</div>
-              <div style="font-size:0.82rem;color:#e2e8f0;margin-top:3px;">Hurry Up ☺️💕 Don't miss this opportunity 😍</div>
+            <div class="[background:#000]! [padding:12px_14px]! text-center!">
+              <div class="font-black! italic! text-[length:1rem]! text-[color:#fff]!">Book your appointment</div>
+              <div class="text-[length:0.82rem]! text-[color:#e2e8f0]! mt-[3px]!">Hurry Up ☺️💕 Don't miss this opportunity 😍</div>
             </div>
           </div>
           <div class="actions"><button type="button" id="download-flyer-btn" class="secondary">Download Flyer PNG</button><button type="button" id="save-template-btn" class="secondary">Save as custom template</button><button type="submit">Send broadcast now</button></div>

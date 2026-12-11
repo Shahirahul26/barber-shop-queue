@@ -37,24 +37,24 @@ export class PageView {
       elements.push(link);
     }
 
+    let revealTimer: ReturnType<typeof setTimeout> | undefined;
     if (stylesheetPromises.length > 0) {
       const body = this.document.body;
-      body.style.opacity = '0';
+      body.classList.add('opacity-0!');
       const reveal = () => {
-        body.style.transition = 'opacity 0.1s ease-out';
-        body.style.opacity = '1';
+        body.classList.replace('opacity-0!', 'opacity-100!');
       };
-      const timer = setTimeout(reveal, 200);
+      body.classList.add('transition-opacity!', 'duration-100!', 'ease-out!');
+      revealTimer = setTimeout(reveal, 200);
       Promise.all(stylesheetPromises).then(() => {
-        clearTimeout(timer);
-        reveal();
+        clearTimeout(revealTimer);
+        if (!this.destroy.destroyed) reveal();
       });
     }
 
     this.destroy.onDestroy(() => {
       this.document.body.className = originalClass;
-      this.document.body.style.opacity = '';
-      this.document.body.style.transition = '';
+      clearTimeout(revealTimer);
       for (const element of elements) element.remove();
     });
     afterNextRender(() => {
@@ -70,3 +70,13 @@ export class PageView {
 
   protected start(): void | Promise<void> {}
 }
+
+export const dashboardFonts = {
+  rel: 'stylesheet',
+  href: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Playfair+Display:wght@700&display=swap',
+};
+
+export const mediaPageFonts = {
+  rel: 'stylesheet',
+  href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@800;900&display=swap',
+};

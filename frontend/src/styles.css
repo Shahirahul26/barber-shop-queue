@@ -3,50 +3,47 @@
 @import "tailwindcss/utilities.css" layer(utilities) source("./");
 
 /* Scope the reset to pages originally built with Tailwind. */
+
 @layer base {
   :where(app-demo, app-presentation, app-visiting-card) *,
   :where(app-demo, app-presentation, app-visiting-card) *::before,
   :where(app-demo, app-presentation, app-visiting-card) *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    border: 0 solid;
+    @apply box-border;
+    @apply [margin:0];
+    @apply [padding:0];
+    @apply [border:0_solid];
   }
-
   :where(app-demo, app-presentation, app-visiting-card) :where(h1, h2, h3, h4, h5, h6, button) {
-    font: inherit;
+    @apply [font:inherit];
   }
-
   :where(app-demo, app-presentation, app-visiting-card) :where(a, button) {
-    color: inherit;
-    text-decoration: none;
+    @apply [color:inherit];
+    @apply no-underline;
   }
-
   :where(app-demo, app-presentation, app-visiting-card) button {
-    background: transparent;
+    @apply [background:transparent];
   }
-
   :where(app-demo, app-presentation, app-visiting-card) :where(img, svg, video) {
-    display: block;
-    vertical-align: middle;
+    @apply block;
+    @apply align-middle;
   }
-
   :where(app-demo, app-presentation, app-visiting-card) :where(img, video) {
-    max-width: 100%;
-    height: auto;
+    @apply max-w-[100%];
+    @apply h-[auto];
   }
 }
-
 /* Preserve page layout and direct-child selectors used by the existing styles. */
+
 app-root,
 app-landing,
 app-customer,
 app-staff,
 app-admin,
 app-shop,
+app-contact,
 app-terms,
 app-presentation,
 app-visiting-card,
 app-demo {
-  display: contents;
+  @apply contents;
 }

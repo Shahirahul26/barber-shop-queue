@@ -1,17 +1,17 @@
-<header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!"><a class="brand" href="/"><img src="/static/groomnize-icon.png" alt="GroomNize" class="brand-logo-img" /><span>GROOM<span>NIZE</span></span></a><div style="display:flex;align-items:center;gap:12px;"><a href="/contact">Contact Us</a><a href="/staff">Shop dashboard</a></div></header>
+<header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!"><a class="brand" href="/"><img src="/static/groomnize-icon.png" alt="GroomNize" class="brand-logo-img" /><span>GROOM<span>NIZE</span></span></a><div class="flex! items-center! gap-[12px]! max-md:text-xs/snug"><a href="/contact">Contact Us</a><a href="/staff">Shop dashboard</a></div></header>
   <main class="staff-main mx-auto w-[calc(100%-2rem)]! max-w-6xl sm:w-[calc(100%-3rem)]!">
     <section class="hero compact"><p class="eyebrow">PLATFORM ADMIN</p><h1>Grow the shop network.</h1><p class="muted">Create shops, owners and unique QR codes.</p></section>
     <section id="admin-login" class="panel"><h2>Administrator sign in</h2><form id="admin-login-form"><label>Email<input id="admin-email" type="email" required /></label><label>Password<input id="admin-password" type="password" required /></label><button>Sign in</button></form></section>
     <div id="admin-dashboard" class="hidden grid-cols-1! lg:grid-cols-2! [&>*]:min-w-0">
-      <nav class="dashboard-nav lg:col-span-2" aria-label="Admin dashboard sections" style="margin-bottom:8px;">
+      <nav class="mb-[8px]! dashboard-nav lg:col-span-2" aria-label="Admin dashboard sections">
         <button type="button" data-admin-tab="shops" class="active dashboard-nav-btn">🏪 Shops &amp; Full Control</button>
         <button type="button" data-admin-tab="customers" class="dashboard-nav-btn">👥 Customers (<span id="admin-customers-count">0</span>)</button>
         <button type="button" data-admin-tab="settings" class="dashboard-nav-btn">⚙️ Platform Settings</button>
       </nav>
 
       <div id="admin-tab-shops" class="lg:col-span-2 grid grid-cols-1! lg:grid-cols-2! gap-6">
-        <section id="admin-pending-section" class="panel lg:col-span-2" style="border:2px solid #f59e0b;background:rgba(254,243,199,0.22);"><h2>⏳ Pending Shop Approvals (<span id="pending-shops-count">0</span>)</h2><p class="muted">Newly registered barber shops waiting for your approval appear here first.</p><div id="admin-pending-list" class="management-grid"></div></section>
-        <section id="admin-shop-manager" class="panel lg:col-span-2 hidden" style="border:2px solid #0f3d32;">
+        <section id="admin-pending-section" class="[border:2px_solid_#f59e0b]! [background:rgba(254,243,199,0.22)]! panel lg:col-span-2"><h2>⏳ Pending Shop Approvals (<span id="pending-shops-count">0</span>)</h2><p class="muted">Newly registered barber shops waiting for your approval appear here first.</p><div id="admin-pending-list" class="management-grid"></div></section>
+        <section id="admin-shop-manager" class="[border:2px_solid_#0f3d32]! panel lg:col-span-2 hidden">
           <div class="section-heading">
             <div><p class="eyebrow">FULL SHOP CONTROL</p><h2 id="admin-mgr-shop-title">Manage Shop</h2></div>
             <button type="button" id="admin-mgr-close" class="ghost">Close ✕</button>
@@ -24,7 +24,7 @@
             <button type="button" data-mgr-tab="offers">Offers &amp; Promos</button>
             <button type="button" data-mgr-tab="activity">Queue &amp; Bookings</button>
           </nav>
-          <div id="admin-mgr-body" style="margin-top:16px;"></div>
+          <div class="mt-[16px]!" id="admin-mgr-body"></div>
         </section>
         <form id="new-shop-form" class="panel lg:col-span-2"><h2>Add a new shop</h2><label>Shop name<input id="new-shop-name" required minlength="2" /></label><label>Phone<input id="new-shop-phone" /></label><label>GST number (optional, exactly 15 characters)<input id="new-shop-gst" minlength="15" maxlength="15" pattern="[0-9A-Za-z]&#123;15&#125;" title="Enter exactly 15 letters and numbers, for example 27ABCDE1234F1Z5" /></label><label>Address<input id="new-shop-address" required minlength="5" /></label><div class="geo-helper-card"><div class="geo-helper-header"><div class="geo-helper-title"><span class="geo-icon">📍</span><strong>Shop Location & Navigation (Free Google Maps)</strong></div><p class="small-note muted">Quickly locate the shop and set coordinates for customer navigation:</p></div><div class="geo-action-buttons"><button type="button" id="admin-geo-detect" class="geo-btn primary-geo"><span>📍</span> Detect current location</button><button type="button" id="admin-geo-from-address" class="geo-btn secondary-geo"><span>🔍</span> Find from address</button><button type="button" id="admin-open-gmaps" class="geo-btn outline-geo"><span>🗺️</span> Open Google Maps</button></div><div class="geo-paste-row"><input id="admin-geo-paste" type="text" placeholder="Or paste Google Maps link or coordinates (e.g. 19.0760, 72.8777)" /><button type="button" id="admin-geo-apply-paste" class="secondary">Apply</button></div><p id="admin-geo-status" class="geo-status-msg" aria-live="polite"></p><div id="admin-map-container" class="map-picker-wrap hidden"><div class="map-picker-header"><span>Click anywhere on the map or drag the pin to set coordinates:</span><button type="button" id="admin-map-close" class="ghost small-btn">Close map</button></div><div id="admin-map-view" class="map-picker-canvas"></div></div><button type="button" id="admin-toggle-map" class="toggle-map-btn"><span>🗺️</span> Pick / adjust on interactive map</button></div><label>Latitude<input id="new-shop-latitude" type="number" step="any" min="-90" max="90" /></label><label>Longitude<input id="new-shop-longitude" type="number" step="any" min="-180" max="180" /></label><label>Owner name<input id="new-owner-name" required minlength="2" /></label><label>Owner email<input id="new-owner-email" type="email" required /></label><label>Owner temporary password (minimum 8 characters)<input id="new-owner-password" type="password" minlength="8" required /></label><button>Create shop and unique QR</button></form>
         <section class="lg:col-span-2"><h2>All shops</h2><div id="admin-shop-list" class="management-grid"></div></section>
@@ -33,15 +33,15 @@
       <div id="admin-tab-customers" class="hidden lg:col-span-2 panel">
         <div class="section-heading">
           <div><p class="eyebrow">CUSTOMER ACCOUNTS</p><h2>Manage all customers</h2></div>
-          <input id="admin-customer-search" type="search" placeholder="Search by name, email, or phone…" style="max-width:300px;" />
+          <input class="max-w-[300px]!" id="admin-customer-search" type="search" placeholder="Search by name, email, or phone…" />
         </div>
-        <div id="admin-customer-list" class="management-grid" style="margin-top:14px;"></div>
+        <div id="admin-customer-list" class="mt-[14px]! management-grid"></div>
       </div>
 
       <div id="admin-tab-settings" class="hidden lg:col-span-2 grid grid-cols-1! lg:grid-cols-2! gap-6">
         <form id="banner-form" class="panel"><h2>Software branding and advertisement</h2><p class="muted">The software name appears on customer, staff, admin and legal pages.</p><label>Software name<input id="software-name" maxlength="40" required /></label><label>Small heading<input id="banner-admin-eyebrow" maxlength="40" required /></label><label>Main heading<input id="banner-admin-title" maxlength="100" required /></label><label>Message<textarea id="banner-admin-message" maxlength="240" required></textarea></label><button>Save branding and advertisement</button></form>
         <form id="login-image-form" class="panel"><h2>Staff sign-in image</h2><p class="muted">Set the image shown below “Register my barber shop”. JPG, PNG or WebP, maximum 5 MB.</p><img id="admin-login-image-preview" class="shop-photo-preview hidden" alt="Current staff sign-in image" /><label>Select image<input id="admin-login-image" type="file" accept="image/jpeg,image/png,image/webp" required /></label><button>Upload sign-in image</button></form>
-        <div id="smtp-diagnostic-panel" class="panel lg:col-span-2"><h2>Email service & SMTP diagnostics</h2><p class="muted">Verify server email delivery, test port 465 SSL & 587 STARTTLS, and dispatch test OTPs.</p><div id="smtp-diag-display" style="background:rgba(0,0,0,0.04);border-radius:10px;padding:12px;margin:10px 0;font-size:0.85rem;line-height:1.6;"><p id="smtp-diag-text" class="muted">Click "Check SMTP health" to run a live test on the server.</p></div><div class="geo-action-buttons"><button type="button" id="admin-smtp-check-btn" class="secondary">🔍 Check SMTP health</button><button type="button" id="admin-smtp-test-btn" class="geo-btn primary-geo">✉️ Send test verification email</button></div><p id="smtp-diag-status" class="geo-status-msg" aria-live="polite"></p></div>
+        <div id="smtp-diagnostic-panel" class="panel lg:col-span-2"><h2>Email service & SMTP diagnostics</h2><p class="muted">Verify server email delivery, test port 465 SSL & 587 STARTTLS, and dispatch test OTPs.</p><div class="[background:rgba(0,0,0,0.04)]! rounded-[10px]! [padding:12px]! [margin:10px_0]! text-[length:0.85rem]! leading-[1.6]!" id="smtp-diag-display"><p id="smtp-diag-text" class="muted">Click "Check SMTP health" to run a live test on the server.</p></div><div class="geo-action-buttons"><button type="button" id="admin-smtp-check-btn" class="secondary">🔍 Check SMTP health</button><button type="button" id="admin-smtp-test-btn" class="geo-btn primary-geo">✉️ Send test verification email</button></div><p id="smtp-diag-status" class="geo-status-msg data-[result=pending]:text-[#0284c7]! data-[result=success]:text-[#16a34a]! data-[result=error]:text-[#dc2626]!" aria-live="polite"></p></div>
       </div>
     </div>
     <p id="admin-error" class="error"></p><p id="admin-success" class="success"></p>

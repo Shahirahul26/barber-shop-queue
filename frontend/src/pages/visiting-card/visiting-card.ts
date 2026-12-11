@@ -1,5 +1,5 @@
 import { Component, ViewEncapsulation, signal } from '@angular/core';
-import { PageView } from '../../page-view';
+import { mediaPageFonts, PageView } from '../../page-view';
 
 @Component({
   selector: 'app-visiting-card',
@@ -11,7 +11,7 @@ export class VisitingCardPage extends PageView {
   constructor() {
     super({
       bodyClass: '',
-      links: [],
+      links: [mediaPageFonts],
       scripts: [],
     });
   }

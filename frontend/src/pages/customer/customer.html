@@ -1,7 +1,7 @@
 <header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!">
       <a class="brand" href="/"><img src="/static/groomnize-icon.png" alt="GroomNize" class="brand-logo-img" /><span>GROOM<span>NIZE</span></span></a>
-      <nav class="topbar-actions" style="display:flex;align-items:center;gap:12px;">
-        <a href="/contact" style="font-size:0.88rem;font-weight:700;color:var(--green);text-decoration:none;">Contact Us</a>
+      <nav class="flex! items-center! gap-[12px]! topbar-actions">
+        <a class="text-[length:0.88rem]! font-bold! text-[color:var(--green)]! no-underline!" href="/contact">Contact Us</a>
         <button id="show-customer-profile" type="button" class="secondary hidden">Profile</button>
       </nav>
     </header>
@@ -85,7 +85,7 @@
           <div id="customer-profile-step" class="hidden">
             <p class="eyebrow">WELCOME TO GROOMNIZE</p>
             <h2>Complete your profile</h2>
-            <div id="customer-profile-ad" class="profile-ad-image"></div>
+            <div id="customer-profile-ad" class="data-[banner]:[background-image:var(--banner-image)]! profile-ad-image"></div>
             <form id="customer-profile-form" class="single-column-form" action="javascript:void(0);">
               <label>Your full name
                 <input id="verified-customer-name" minlength="2" autocomplete="name" placeholder="Full name" required />
@@ -135,18 +135,18 @@
         </div>
         <form id="customer-signup-form" class="customer-registration-form" action="javascript:void(0);">
           <div class="form-row-2">
-            <label>Your full name <span class="mandatory-star">*</span>
+            <label><span>Your full name&nbsp;<span class="mandatory-star">*</span></span>
               <input id="signup-name" minlength="2" maxlength="100" autocomplete="name" placeholder="Full name" required />
             </label>
-            <label>Email address <span class="mandatory-star">*</span>
+            <label><span>Email address&nbsp;<span class="mandatory-star">*</span></span>
               <input id="signup-email" type="email" autocomplete="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;" title="Enter a valid email address (e.g. name@example.com)" placeholder="you&#64;example.com" required />
             </label>
           </div>
           <div class="form-row-2">
-            <label>Age <span class="mandatory-star">*</span>
+            <label><span>Age&nbsp;<span class="mandatory-star">*</span></span>
               <input id="signup-age" type="number" min="5" max="110" placeholder="e.g. 26" required />
             </label>
-            <label>Gender <span class="mandatory-star">*</span>
+            <label><span>Gender&nbsp;<span class="mandatory-star">*</span></span>
               <select id="signup-gender" required>
                 <option value="">Select gender</option>
                 <option value="male">Male</option>
@@ -165,13 +165,14 @@
             <input id="signup-terms" type="checkbox" required />
             <span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span>
           </label>
+          <p class="muted">Your browser may ask for location access so you can find nearby shops. You can decline and still create an account.</p>
           <div class="signup-actions-row">
             <button type="submit" id="signup-submit-btn" class="signup-submit-btn">Create account & continue <span>→</span></button>
           </div>
           <p id="customer-signup-error" class="error" role="alert"></p>
           <p id="customer-signup-status" class="success" role="status"></p>
         </form>
-        <div class="auth-link-row" style="margin-top: 20px;">
+        <div class="mt-[20px]! auth-link-row">
           <button type="button" id="signup-back-to-signin" class="ghost">← Back to sign in</button>
         </div>
       </section>
@@ -189,15 +190,15 @@
           <button id="back-to-all-shops" type="button" class="back-to-shops-btn hidden">← All barber shops</button>
           <span id="scanned-shop-badge" class="scanned-shop-badge hidden">📷 Scanned QR shop</span>
         </div>
-        <div id="customer-shop-carousel" class="shop-hero-carousel hidden" style="position:relative;border-radius:18px;overflow:hidden;margin-bottom:14px;background:#0b0c15;">
-          <img id="customer-shop-photo" class="customer-shop-photo" alt="Selected barber shop" style="margin:0;width:100%;display:block;object-fit:cover;" />
-          <div id="carousel-overlay-bar" class="hidden" style="position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(8,9,17,0.92));color:#fff;padding:16px 14px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <div id="carousel-caption" style="font-size:0.86rem;font-weight:700;line-height:1.35;"></div>
-            <button type="button" id="carousel-apply-btn" class="hidden" style="background:#f5c451;color:#080911;font-weight:800;border:none;border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap;">Apply &amp; Book</button>
+        <div id="customer-shop-carousel" class="relative! rounded-[18px]! overflow-hidden! mb-[14px]! [background:#0b0c15]! shop-hero-carousel hidden">
+          <img id="customer-shop-photo" class="[margin:0]! w-[100%]! block! object-cover! customer-shop-photo" alt="Selected barber shop" />
+          <div id="carousel-overlay-bar" class="absolute! [left:0]! [right:0]! [bottom:0]! [background:linear-gradient(transparent,rgba(8,9,17,0.92))]! text-[color:#fff]! [padding:16px_14px_12px]! flex items-end! justify-between! gap-[10px]! flex-wrap! hidden">
+            <div class="text-[length:0.86rem]! font-bold! leading-[1.35]!" id="carousel-caption"></div>
+            <button type="button" id="carousel-apply-btn" class="[background:#f5c451]! text-[color:#080911]! font-extrabold! [border:none]! rounded-[10px]! [padding:8px_14px]! cursor-pointer! whitespace-nowrap! hidden">Apply &amp; Book</button>
           </div>
-          <button type="button" id="carousel-prev" class="hidden" aria-label="Previous image" style="position:absolute;left:10px;top:45%;transform:translateY(-50%);background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:1.1rem;">‹</button>
-          <button type="button" id="carousel-next" class="hidden" aria-label="Next image" style="position:absolute;right:10px;top:45%;transform:translateY(-50%);background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:1.1rem;">›</button>
-          <div id="carousel-dots" class="hidden" style="position:absolute;top:10px;right:12px;display:flex;gap:6px;"></div>
+          <button type="button" id="carousel-prev" class="absolute! [left:10px]! [top:45%]! [transform:translateY(-50%)]! [background:rgba(0,0,0,0.55)]! text-[color:#fff]! [border:none]! rounded-[999px]! w-[34px]! h-[34px]! cursor-pointer! text-[length:1.1rem]! hidden" aria-label="Previous image">‹</button>
+          <button type="button" id="carousel-next" class="absolute! [right:10px]! [top:45%]! [transform:translateY(-50%)]! [background:rgba(0,0,0,0.55)]! text-[color:#fff]! [border:none]! rounded-[999px]! w-[34px]! h-[34px]! cursor-pointer! text-[length:1.1rem]! hidden" aria-label="Next image">›</button>
+          <div id="carousel-dots" class="absolute! [top:10px]! [right:12px]! flex gap-[6px]! hidden"></div>
         </div>
         <p class="eyebrow">LIVE QUEUE · REAL-TIME ESTIMATE</p>
         <div class="shop-title-wrap">
@@ -216,7 +217,7 @@
           <button id="show-join-options" type="button">Join live queue</button>
           <button id="show-appointment-options" type="button" class="secondary">Book appointment</button>
         </div>
-        <div id="shop-offers-banner" class="hidden" style="margin-top:14px;"></div>
+        <div id="shop-offers-banner" class="mt-[14px]! hidden"></div>
       </section>
 
       <section id="customer-profile-panel" class="panel hidden">
@@ -251,7 +252,7 @@
         <form id="join-form">
           <select id="shop" class="hidden"></select>
           <div class="form-row-2 hidden">
-            <label>Your name <span class="mandatory-star">*</span>
+            <label><span>Your name&nbsp;<span class="mandatory-star">*</span></span>
               <input id="customer-name" minlength="2" autocomplete="name" placeholder="Full name" />
             </label>
             <label>Mobile number (optional)
@@ -259,7 +260,7 @@
             </label>
           </div>
 
-          <label>Select services (choose one or more) <span class="mandatory-star">*</span>
+          <label><span>Select services (choose one or more)&nbsp;<span class="mandatory-star">*</span></span>
             <select id="service" class="hidden">
               <option value="">-- Select services --</option>
             </select>
@@ -280,10 +281,10 @@
           <label class="hidden">Choose a preferred barber (optional)
             <select id="barber"></select>
           </label>
-          <div class="promo-code-row" style="margin:10px 0;">
+          <div class="[margin:10px_0]! promo-code-row">
             <label>Promo / Festival Code (optional)
-              <div style="display:flex;gap:8px;align-items:center;">
-                <input id="join-promo-code" placeholder="e.g. DIWALI20" maxlength="30" style="text-transform:uppercase;" />
+              <div class="flex! gap-[8px]! items-center!">
+                <input class="uppercase!" id="join-promo-code" placeholder="e.g. DIWALI20" maxlength="30" />
                 <button type="button" id="join-apply-promo-btn" class="secondary small">Apply</button>
               </div>
             </label>
@@ -336,9 +337,9 @@
         </div>
 
         <form id="appointment-form">
-          <div class="segmented-toggle" role="tablist" aria-label="Book Service or Package" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:#0d1e18;border-radius:999px;width:fit-content;min-width:240px;margin:0 0 12px;">
-            <button type="button" id="appt-mode-services" class="customer-tab-btn active" role="tab" aria-selected="true" style="width:auto;padding:10px 20px;margin:0;white-space:nowrap;">Services</button>
-            <button type="button" id="appt-mode-packages" class="customer-tab-btn" role="tab" aria-selected="false" style="width:auto;padding:10px 20px;margin:0;white-space:nowrap;">Packages</button>
+          <div class="grid! grid-cols-[1fr_1fr]! gap-[6px]! [padding:6px]! [background:#0d1e18]! rounded-[999px]! w-[fit-content]! min-w-[240px]! max-sm:min-w-0! max-sm:w-full! [margin:0_0_12px]! segmented-toggle" role="tablist" aria-label="Book Service or Package">
+            <button type="button" id="appt-mode-services" class="w-[auto]! [padding:10px_20px]! [margin:0]! whitespace-nowrap! customer-tab-btn active" role="tab" aria-selected="true">Services</button>
+            <button type="button" id="appt-mode-packages" class="w-[auto]! [padding:10px_20px]! [margin:0]! whitespace-nowrap! customer-tab-btn" role="tab" aria-selected="false">Packages</button>
           </div>
           <div class="appointment-form-row">
             <div id="appt-services-group" class="appointment-field-group">
@@ -359,8 +360,8 @@
                 <span class="field-label-text">1. Choose packages</span>
                 <span class="mandatory-pill">Includes 30 min buffer</span>
               </div>
-              <div id="appointment-package-options" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding:4px 0;"></div>
-              <div id="appointment-selected-package-details" class="hidden" style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#f0f7f4;border:1px solid #b7d8cd;font-size:0.86rem;"></div>
+              <div class="flex! flex-col! gap-[8px]! max-h-[260px]! overflow-y-auto! [padding:4px_0]!" id="appointment-package-options"></div>
+              <div id="appointment-selected-package-details" class="mt-[8px]! [padding:10px_12px]! rounded-[12px]! [background:#f0f7f4]! [border:1px_solid_#b7d8cd]! text-[length:0.86rem]! hidden"></div>
               <small class="field-help">Package bookings automatically include a 30-minute buffer in slot timing.</small>
             </div>
 
@@ -386,7 +387,7 @@
 
           <div class="appointment-slot-container">
             <div class="slot-container-header">
-              <label class="slot-container-label" for="appointment-slot">4. Choose available time slot <span class="mandatory-star">*</span></label>
+              <label class="slot-container-label" for="appointment-slot"><span>4. Choose available time slot&nbsp;<span class="mandatory-star">*</span></span></label>
               <span id="slot-count-badge" class="slot-count-badge hidden"></span>
             </div>
             <input type="hidden" id="appointment-slot" required />
@@ -411,10 +412,10 @@
             </div>
           </div>
 
-          <div class="promo-code-row" style="margin:10px 0;">
+          <div class="[margin:10px_0]! promo-code-row">
             <label>Promo / Festival Code (optional)
-              <div style="display:flex;gap:8px;align-items:center;">
-                <input id="appt-promo-code" placeholder="e.g. DIWALI20" maxlength="30" style="text-transform:uppercase;" />
+              <div class="flex! gap-[8px]! items-center!">
+                <input class="uppercase!" id="appt-promo-code" placeholder="e.g. DIWALI20" maxlength="30" />
                 <button type="button" id="appt-apply-promo-btn" class="secondary small">Apply</button>
               </div>
             </label>

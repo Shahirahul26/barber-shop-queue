@@ -1,5 +1,5 @@
 <header class="site-header h-auto! flex-wrap gap-x-4 gap-y-2 py-3!">
-    <a class="landing-brand" href="/" aria-label="GroomNize home"><span class="brand-mark" style="width:36px;height:36px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="/static/groomnize-icon.png" alt="GroomNize logo" width="36" height="36" style="width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;display:block;border-radius:10px;" /></span><span class="brand-name">{{ brand() }}</span></a>
+    <a class="landing-brand" href="/" aria-label="GroomNize home"><span class="w-[36px]! h-[36px]! overflow-hidden! inline-flex! items-center! justify-center! [flex-shrink:0]! brand-mark"><img class="w-[36px]! h-[36px]! max-w-[36px]! max-h-[36px]! object-cover! block! rounded-[10px]!" src="/static/groomnize-icon.png" alt="GroomNize logo" width="36" height="36" /></span><span class="brand-name">{{ brand() }}</span></a>
     <nav aria-label="Customer navigation">
       <a href="#how-it-works">How it works</a>
       <a href="#features">Features</a>
@@ -10,7 +10,7 @@
 
   <main>
     <section class="landing-hero max-[900px]:grid-cols-1!">
-      <div class="hero-copy min-w-0 wrap-anywhere">
+      <div class="hero-copy min-w-0 wrap-break-word">
         <p class="landing-kicker"><span></span> A CALMER WAY TO GET A HAIRCUT</p>
         <h1>Great cuts.<br /><em>Zero waiting.</em></h1>
         <p class="hero-lede">Join your barber's live queue from your phone, track wait times minute-by-minute, and arrive right when your chair is ready. No crowded waiting bench. No guessing.</p>
@@ -31,21 +31,21 @@
               <a id="access-signin" class="primary-cta" href="/customer?auth=signin">Customer Sign In <span>→</span></a>
               <a id="access-signup" class="access-secondary" href="/customer?auth=signup">New customer? Sign up</a>
             </div>
-            <div class="customer-direct-action" style="display:flex;flex-wrap:wrap;justify-content:center;gap:14px;">
+            <div class="flex! flex-wrap! justify-center! gap-[14px]! customer-direct-action">
               <a href="/demo?mode=customer" class="explore-shops-link"><span>▶</span> Watch Customer Demo Video →</a>
               <a href="/presentation/pdf" download="GroomNize_Presentation.pdf" class="explore-shops-link"><span>📄</span> Download Guide (PDF)</a>
             </div>
           } @else {
             <div class="customer-card-header">
-              <span class="customer-pill" style="background:#0f3d32;color:#d8ed63;">PARTNER / STAFF ACCESS</span>
+              <span class="[background:#0f3d32]! text-[color:#d8ed63]! customer-pill">PARTNER / STAFF ACCESS</span>
               <h3>Manage your salon queue &amp; bookings</h3>
             </div>
             <p class="customer-card-desc">Run your live chair queue, manage barbers and appointments, launch festival offers, and track daily revenue.</p>
             <div class="access-actions">
               <a id="partner-signin" class="primary-cta" href="/staff">Partner / Staff Sign In <span>→</span></a>
-              <a id="partner-register" class="access-secondary" href="/staff?mode=register">Register New Barber Shop</a>
+              <a id="partner-register" class="access-secondary" href="/staff?auth=signup">Register New Barber Shop</a>
             </div>
-            <div class="customer-direct-action" style="display:flex;flex-wrap:wrap;justify-content:center;gap:14px;">
+            <div class="flex! flex-wrap! justify-center! gap-[14px]! customer-direct-action">
               <a href="/demo?mode=staff" class="explore-shops-link"><span>▶</span> Watch Partner &amp; Staff Demo Video →</a>
               <a href="/presentation/pdf" download="GroomNize_Presentation.pdf" class="explore-shops-link"><span>📄</span> Download Guide (PDF)</a>
             </div>
@@ -59,12 +59,12 @@
         <div class="phone-shell">
           <div class="phone-top"><span>9:41</span><i></i><span>●●●</span></div>
           <div class="phone-screen">
-            <div class="mini-brand"><span class="brand-mark" style="width:28px;height:28px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="/static/groomnize-icon.png" alt="GroomNize" width="28" height="28" style="width:28px;height:28px;max-width:28px;max-height:28px;object-fit:cover;display:block;border-radius:8px;" /></span><strong>GroomNize</strong></div>
+            <div class="mini-brand"><span class="w-[28px]! h-[28px]! overflow-hidden! inline-flex! items-center! justify-center! [flex-shrink:0]! brand-mark"><img class="w-[28px]! h-[28px]! max-w-[28px]! max-h-[28px]! object-cover! block! rounded-[8px]!" src="/static/groomnize-icon.png" alt="GroomNize" width="28" height="28" /></span><strong>GroomNize</strong></div>
             <p class="preview-label">YOUR LIVE TICKET</p>
             <div class="preview-token"><div><small>Token</small><strong>A24</strong></div><span>Waiting</span></div>
             <div class="preview-shop"><div class="shop-avatar">BB</div><div><strong>Blade & Bloom Barber</strong><small>Classic haircut · Vikram</small></div></div>
             <div class="preview-stats"><div><strong>2</strong><span>people ahead</span></div><div><strong>14</strong><span>minutes</span></div></div>
-            <div class="progress-track"><span style="width: 78%;"></span></div>
+            <div class="progress-track"><span class="w-[78%]!"></span></div>
             <p class="next-message"><i></i> You’re almost next. Time to head over.</p>
           </div>
         </div>
@@ -207,7 +207,7 @@
 
   <footer class="landing-footer">
     <div class="footer-col-main">
-      <a class="landing-brand" href="/"><span class="brand-mark" style="width:36px;height:36px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="/static/groomnize-icon.png" alt="GroomNize logo" width="36" height="36" style="width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;display:block;border-radius:10px;" /></span><span class="brand-name" style="font-weight:900;">Groom<span style="color:#d4a234;">Nize</span></span></a>
+      <a class="landing-brand" href="/"><span class="w-[36px]! h-[36px]! overflow-hidden! inline-flex! items-center! justify-center! [flex-shrink:0]! brand-mark"><img class="w-[36px]! h-[36px]! max-w-[36px]! max-h-[36px]! object-cover! block! rounded-[10px]!" src="/static/groomnize-icon.png" alt="GroomNize logo" width="36" height="36" /></span><span class="font-black! brand-name">Groom<span class="text-[color:#d4a234]!">Nize</span></span></a>
       <p>Skip the waiting room. Track your barber chair in real time.</p>
     </div>
     <div class="footer-links">
