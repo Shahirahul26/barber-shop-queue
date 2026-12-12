@@ -418,6 +418,10 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+class StaffSelfUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+
+
 class StaffPasswordReset(BaseModel):
     temporary_password: str = Field(min_length=8, max_length=128)
 

@@ -449,7 +449,7 @@ document.querySelector("#show-registration")?.addEventListener("click", () => {
   showRegistration();
   document.querySelector("#registration-panel")?.scrollIntoView({ block: "start" });
 });
-document.querySelector("#back-to-login")?.addEventListener("click", () => {
+function showSignInAfterRegistration() {
   document.querySelector("#registration-panel")?.classList.add("hidden");
   document.querySelector("#login-panel")?.classList.remove("hidden");
   document.querySelector("#tab-staff-signin")?.classList.add("active");
@@ -457,7 +457,8 @@ document.querySelector("#back-to-login")?.addEventListener("click", () => {
   document.querySelector("#tab-staff-signin")?.setAttribute("aria-selected", "true");
   document.querySelector("#tab-staff-register")?.setAttribute("aria-selected", "false");
   error.textContent = "";
-});
+}
+document.querySelector("#back-to-login")?.addEventListener("click", showSignInAfterRegistration);
 function showStaffMpinLogin(identifier, name = null) {
   const mpinStep = document.querySelector("#staff-mpin-step");
   const passwordStep = document.querySelector("#staff-password-step");
@@ -769,11 +770,8 @@ document.querySelector("#registration-form").addEventListener("submit", async (e
     const body = await response.json().catch(() => ({})); if (!response.ok) throw new Error(formatApiError(body.detail));
     document.querySelector("#registration-panel").classList.add("hidden");
     if (body.requires_approval || body.approval_status === "pending") {
-      message("Shop registration submitted successfully! Your account is pending administrator verification. Once approved by the admin, you can sign in with your email & password.");
-      document.querySelector("#login-panel").classList.remove("hidden");
-      document.querySelector("#tab-staff-signin")?.classList.add("active");
-      document.querySelector("#tab-staff-register")?.classList.remove("active");
-      success.scrollIntoView({ behavior: "smooth", block: "center" });
+      showSignInAfterRegistration();
+      document.querySelector("#shop-registration-confirmation").showModal();
       return;
     }
     message("Shop created successfully"); acceptSession(body, document.querySelector("#register-email").value.trim().toLowerCase());

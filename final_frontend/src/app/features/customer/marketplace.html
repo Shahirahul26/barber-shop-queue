@@ -1,0 +1,68 @@
+<app-customer-header />
+<main>
+  <section id="live-tickets" class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
+    <div class="wrap grid gap-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg">Your live tickets</h1><p class="text-body-md text-on-surface-variant">Track your queue positions and upcoming appointments.</p></div>
+        @if (session()) { <button type="button" class="button-outline" [disabled]="tickets.pending()" (click)="refreshTickets()">Refresh</button> }
+      </div>
+      <app-request-feedback [pending]="tickets.pending()" [error]="tickets.error()" />
+      @if (session()) {
+        @if (queues().length || appointments().length) {
+          <app-customer-tickets [queues]="queues()" [appointments]="appointments()" [shopNames]="shopNames()" [busy]="tickets.pending()" (cancel)="cancel($event)" />
+        } @else if (!tickets.pending() && !tickets.error()) { <p class="text-body-md">No active tickets yet.</p> }
+      } @else { <a routerLink="/customer/auth" class="button justify-self-start">Sign in to see your tickets</a> }
+    </div>
+  </section>
+  <section id="explore-shops" class="wrap grid gap-5 py-gutter-lg sm:py-section-lg">
+    <div class="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
+      <div><h2 class="font-display text-display-md-mobile sm:text-display-md">Choose a salon, parlour, or barber</h2><p class="mt-2 text-body-md text-on-surface-variant">Check live wait times or reserve a time slot.</p></div>
+      <div class="flex flex-wrap items-end gap-2">
+        <label class="min-w-0 flex-1 lg:w-60">Search shops<input type="search" [formControl]="search" placeholder="Search by shop or area"></label>
+        <button type="button" class="button-outline gap-2" [disabled]="request.pending()" (click)="nearby()"><span class="material-symbols-outlined" aria-hidden="true">my_location</span>Use my location</button>
+        @if (nearbyOnly()) { <button type="button" class="button-outline" [disabled]="request.pending()" (click)="showAll()">Show all shops</button> }
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2" aria-label="Shop categories">
+      @for (item of categories; track item.value) {
+        <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline px-3 py-1.5 text-label-lg"
+          [class]="category() === item.value ? 'bg-primary text-white' : 'bg-white text-primary'" [attr.aria-pressed]="category() === item.value" (click)="category.set(item.value)">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+        </button>
+      }
+    </div>
+    <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      @for (shop of visible(); track shop.id) {
+        <article class="flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-outline bg-white shadow-sm">
+          <div class="relative aspect-video">
+            <img [src]="image(shop)" alt="" loading="lazy" class="h-full w-full object-cover">
+            <div class="absolute inset-x-3 top-3 flex flex-wrap justify-between gap-2">
+              <span class="rounded-full bg-white px-3 py-1 text-label-sm">{{ categoryLabel(shop) }}</span>
+              @if (shop.rating_count) { <span class="rounded-full bg-white px-3 py-1 text-label-sm">★ {{ shop.average_rating }} ({{ shop.rating_count }})</span> }
+            </div>
+          </div>
+          <div class="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+            <div><h3 class="font-title text-title-lg">{{ shop.name }}</h3><p class="text-body-sm text-on-surface-variant">{{ shop.address }} · {{ shop.opens_at }}–{{ shop.closes_at }}</p></div>
+            <p class="flex flex-wrap gap-2 text-label-sm"><span class="rounded-full bg-surface-container px-2.5 py-1">{{ shop.waiting_count }} waiting</span><span class="rounded-full bg-surface-container-low px-2.5 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.estimated_wait_minutes + ' min estimated' }}</span></p>
+            <ul class="grid gap-1 text-body-sm">
+              @for (service of shop.services.slice(0, 3); track service.id) { <li class="flex justify-between gap-2"><span>{{ service.name }}</span><span>₹{{ service.price_rupees }}</span></li> }
+            </ul>
+            <div class="mt-auto flex flex-wrap gap-2 pt-2">
+              <a class="button !bg-accent !text-on-accent" [routerLink]="['/customer/shops', shop.id]">Join queue</a>
+              @if (shop.appointments_enabled) { <a class="button-outline" [routerLink]="['/customer/shops', shop.id]" [queryParams]="{ mode: 'appointment' }">Book slot</a> }
+            </div>
+            <div class="flex flex-wrap justify-between gap-3 text-body-sm">
+              <a class="link" [href]="directions(shop)" target="_blank" rel="noopener noreferrer">Directions</a>
+              @if (session()) {
+                <button type="button" class="link" [attr.aria-pressed]="saved.ids().includes(shop.id)" (click)="saved.toggle(shop.id)">{{ saved.ids().includes(shop.id) ? 'Saved' : 'Save shop' }}</button>
+              }
+            </div>
+          </div>
+        </article>
+      } @empty {
+        @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No matching shops in this category.</p> }
+      }
+    </div>
+  </section>
+</main>

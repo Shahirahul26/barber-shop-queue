@@ -469,7 +469,7 @@ button:disabled {
 form button {
   @apply [grid-column:1/-1];
   @apply flex;
-  @apply justify-between;
+  @apply justify-center;
 }
 
 button:hover {
@@ -750,7 +750,7 @@ button:hover {
   @apply [grid-column:1/-1];
   @apply flex;
   @apply flex-row;
-  @apply items-start;
+  @apply items-center;
   @apply gap-[12px];
   @apply [padding:16px];
   @apply [background:#edf4f1];

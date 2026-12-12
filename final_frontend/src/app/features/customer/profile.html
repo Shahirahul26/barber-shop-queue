@@ -1,0 +1,51 @@
+<app-customer-header />
+<main>
+  <section class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
+    <div class="wrap flex flex-wrap items-center gap-4">
+      <div class="grid size-16 shrink-0 place-items-center rounded-[24px] bg-primary text-title-lg text-white">{{ initials() }}</div>
+      <div>
+        <h1 class="font-display text-display-md-mobile sm:text-display-md">{{ profile()?.name || 'Customer profile' }}</h1>
+        <p class="text-body-md text-on-surface-variant">{{ profile()?.email }}</p>
+      </div>
+    </div>
+  </section>
+  <section class="wrap grid gap-4 py-gutter-lg sm:py-section-lg lg:grid-cols-[7fr_5fr]">
+    <article class="grid content-start gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
+      <h2 class="font-headline text-headline-md">Personal details</h2>
+      @if (profile(); as details) {
+        <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
+          <label class="sm:col-span-2">Full name<input formControlName="name" autocomplete="name" required></label>
+          <label>Email address<input type="email" [value]="details.email ?? ''" readonly></label>
+          <label>Phone<input type="tel" [value]="details.phone ?? ''" readonly></label>
+          <label>Age<input type="number" min="5" max="110" formControlName="age" required></label>
+          <label>Gender<select formControlName="gender" required>
+            <option value="">Select…</option><option value="female">Female</option><option value="male">Male</option>
+            <option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option>
+          </select></label>
+          <button class="button !bg-accent !text-on-accent sm:col-span-2 sm:justify-self-start" [disabled]="request.pending()">Save changes</button>
+        </form>
+      }
+      <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+      @if (status()) { <p role="status" class="text-body-md text-primary">{{ status() }}</p> }
+    </article>
+    <div class="grid content-start gap-4">
+      <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 sm:p-6">
+        <h2 class="font-headline text-headline-md">Saved salons &amp; parlours</h2>
+        <app-request-feedback [pending]="savedRequest.pending()" [error]="savedRequest.error()" />
+        @for (shop of savedShops(); track shop.id) {
+          <div class="flex items-center justify-between gap-2 border-b border-outline pb-2 text-body-md">
+            <a class="link" [routerLink]="['/customer/shops', shop.id]">{{ shop.name }}</a>
+            <button type="button" class="button-outline" (click)="saved.toggle(shop.id)">Remove</button>
+          </div>
+        } @empty {
+          @if (!savedRequest.pending() && !savedRequest.error()) { <p class="text-body-sm text-on-surface-variant">No shops saved on this device.</p> }
+        }
+        <a class="link text-body-sm" routerLink="/customer">Explore shops</a>
+      </article>
+      <article class="grid gap-3 rounded-[24px] border border-outline bg-surface-container-low p-4 sm:p-6">
+        <h2 class="font-headline text-headline-md">Security &amp; session</h2>
+        <button type="button" class="button-outline justify-self-start" (click)="signOut()">Sign out</button>
+      </article>
+    </div>
+  </section>
+</main>

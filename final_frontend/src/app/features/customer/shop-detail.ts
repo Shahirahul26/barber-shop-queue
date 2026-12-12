@@ -1,0 +1,121 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Shop, Slot, VisitSelection } from '../../core/api/shop.models';
+import { ShopsService } from '../../core/api/shops.service';
+import { SessionService } from '../../core/auth/session.service';
+import { CustomerHeader } from '../../shared/customer-header';
+import { CustomerTickets } from '../../shared/customer-tickets';
+import { Appointment, QueueEntry } from '../../core/api/shop.models';
+import { RequestState } from '../../shared/request-state';
+import { RequestFeedback } from '../../shared/request-feedback';
+
+@Component({ imports: [ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html' })
+export class ShopDetail {
+  private readonly api = inject(ShopsService);
+  private readonly sessions = inject(SessionService);
+  protected readonly customer = computed(() => {
+    const session = this.sessions.customer();
+    return session?.kind === 'customer' ? session.profile : null;
+  });
+  private readonly route = inject(ActivatedRoute);
+  protected readonly shopId = Number(this.route.snapshot.paramMap.get('id'));
+  protected readonly load = new RequestState();
+  protected readonly action = new RequestState();
+  protected readonly shop = signal<Shop | null>(null);
+  protected readonly shopNames = computed(() => { const shop = this.shop(); return shop ? { [shop.id]: shop.name } : {}; });
+  protected readonly slots = signal<Slot[] | null>(null);
+  protected readonly notice = signal('');
+  protected readonly mode = signal<'queue' | 'appointment'>(this.route.snapshot.queryParamMap.get('mode') === 'appointment' ? 'appointment' : 'queue');
+  protected readonly forOther = signal(false);
+  protected readonly queue = signal<QueueEntry[]>([]);
+  protected readonly appointments = signal<Appointment[]>([]);
+  protected readonly ticketRequest = new RequestState();
+  protected readonly selectionKeys = signal<string[]>([]);
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    name: [this.customer()?.name ?? '', [Validators.required, Validators.minLength(2)]],
+    phone: [this.customer()?.phone ?? ''],
+    age: [0], barber: [0], date: [''], slot: [''], promo: [''],
+  });
+
+  constructor() {
+    void this.load.run(async () => this.shop.set(await this.api.shop(this.shopId)));
+    if (this.customer()) this.refreshTickets();
+  }
+
+  protected choose(mode: 'queue' | 'appointment'): void {
+    this.mode.set(mode);
+    this.chooseGuest(false);
+    this.clearSlots();
+  }
+
+  protected chooseGuest(other: boolean): void {
+    if (this.forOther() === other) return;
+    this.forOther.set(other);
+    this.form.patchValue({ name: other ? '' : this.customer()?.name ?? '', phone: other ? '' : this.customer()?.phone ?? '', age: 0 });
+  }
+
+  protected toggleService(key: string): void {
+    this.selectionKeys.update(values => values.includes(key) ? values.filter(value => value !== key) : [...values, key]);
+    this.clearSlots();
+  }
+
+  protected refreshTickets(): void { void this.ticketRequest.run(() => this.loadTickets()); }
+
+  protected cancelTicket({token, kind}: {token: string; kind: 'queue' | 'appointment'}): void {
+    void this.ticketRequest.run(async () => { await this.api.cancelVisit(token, kind); await this.loadTickets(); });
+  }
+
+  private async loadTickets(): Promise<void> {
+    const [queue, appointments] = await Promise.all([this.api.customerQueues(), this.api.customerAppointments()]);
+    this.queue.set(queue.filter(ticket => ticket.shop_id === this.shopId));
+    this.appointments.set(appointments.filter(ticket => ticket.shop_id === this.shopId));
+  }
+  protected clearSlots(): void { this.slots.set(null); this.form.controls.slot.reset(); }
+
+  protected findSlots(): void {
+    const { date } = this.form.getRawValue();
+    const selection = this.selectionKeys();
+    if (!selection.length || !date) { this.action.error.set('Choose a service and a date first.'); return; }
+    this.clearSlots();
+    void this.action.run(async () => {
+      const options = this.selection();
+      const results = await this.api.slots(this.shopId, date, options);
+      const current = this.form.getRawValue();
+      if (this.selectionKeys() === selection && current.date === date && current.barber === (options.barber_id ?? 0)) this.slots.set(results);
+    });
+  }
+
+  protected submit(): void {
+    if (this.form.invalid || !this.customer() || !this.selectionKeys().length || this.form.controls.name.value.trim().length < 2) {
+      this.action.error.set('Enter your name and choose a service or package.');
+      return;
+    }
+    const { name, phone, slot, age, promo } = this.form.getRawValue();
+    const booking = this.mode() === 'appointment';
+    if (booking && !this.slots()?.some(option => option.value === slot)) {
+      this.action.error.set('Choose an available time slot.');
+      return;
+    }
+    if (booking && this.forOther() && (!Number.isInteger(age) || age < 1 || age > 120)) {
+      this.action.error.set('Enter an age between 1 and 120 for your guest.');
+      return;
+    }
+    this.notice.set('');
+    void this.action.run(async () => {
+      const visit = { ...this.selection(), customer_name: name.trim(), phone: phone.trim() || null, email: this.customer()?.email, promo_code: promo.trim() || null };
+      const saved = booking ? await this.api.book(this.shopId, visit, slot, { book_for_other: this.forOther(), age: this.forOther() ? age : null }) : await this.api.join(this.shopId, visit);
+      this.notice.set((booking ? 'Appointment booked. ' : 'You joined the queue. ') + 'Your token is ' + saved.token + '.');
+      this.clearSlots();
+      this.refreshTickets();
+    });
+  }
+
+  private selection(): VisitSelection {
+    return {
+      service_ids: this.selectionKeys().filter(key => key.startsWith('service:')).map(key => Number(key.split(':')[1])),
+      package_ids: this.selectionKeys().filter(key => key.startsWith('package:')).map(key => Number(key.split(':')[1])),
+      barber_id: this.form.controls.barber.value || null,
+    };
+  }
+}

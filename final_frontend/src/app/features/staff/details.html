@@ -1,0 +1,45 @@
+<app-shop-page title="Shop Details &amp; QR">
+  <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
+  <div class="grid items-start gap-4 lg:grid-cols-[7fr_5fr]">
+    <form class="panel order-2 grid gap-4 lg:order-1" [formGroup]="form" (ngSubmit)="save()">
+      <h2 class="font-headline text-headline-md">Shop profile</h2>
+      <label>Shop name<input formControlName="name" required></label>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label>Shop category<select formControlName="gender_type"><option value="unisex">Unisex</option><option value="women">Women</option><option value="men">Men</option></select></label>
+        <label>Phone<input type="tel" formControlName="phone"></label>
+        <label>GST number<input formControlName="gst" maxlength="15"></label>
+      </div>
+      <label>Address<textarea formControlName="address" autocomplete="street-address" required></textarea></label>
+      <div class="grid gap-3 rounded-xl bg-surface-container p-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="locate()">Detect my current location</button>
+          <a class="button-outline" [href]="maps()" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
+        </div>
+        <label>Maps link or coordinates<input [formControl]="paste" placeholder="Latitude, longitude"></label>
+        <button type="button" class="button-outline justify-self-start" (click)="applyCoordinates()">Apply coordinates</button>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label>Latitude<input formControlName="latitude" type="number" step="any"></label>
+          <label>Longitude<input formControlName="longitude" type="number" step="any"></label>
+        </div>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label>Opening time<input formControlName="opens_at" type="time" required></label>
+        <label>Closing time<input formControlName="closes_at" type="time" required></label>
+      </div>
+      <label>Timezone<input formControlName="timezone" required></label>
+      <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">Save shop details</button>
+    </form>
+    <article class="panel order-1 grid justify-items-center gap-4 text-center lg:order-2">
+      <h2 class="font-headline text-headline-md">Shop QR code</h2>
+      <img [src]="qr" width="176" height="176" alt="QR code for the customer shop page">
+      <p class="text-body-sm">Print &amp; place at your front desk.</p>
+      <label class="w-full text-left">Shop link<input #shopLink readonly [value]="link"></label>
+      <div class="flex flex-wrap justify-center gap-2">
+        <button type="button" class="button-outline" [disabled]="request.pending()" (click)="copy(shopLink)">Copy shop link</button>
+        <a class="button-outline" [href]="qr" target="_blank" rel="noopener noreferrer">Open QR for printing</a>
+        @if (canShare) { <button class="button-outline" (click)="share()">Share shop link</button> }
+      </div>
+    </article>
+  </div>
+</app-shop-page>

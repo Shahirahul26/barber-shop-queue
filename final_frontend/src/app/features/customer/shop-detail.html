@@ -1,0 +1,105 @@
+<app-customer-header />
+<main>
+  <app-request-feedback [pending]="load.pending()" [error]="load.error()" />
+  @if (shop(); as shop) {
+    <section class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
+      <div class="wrap grid items-center gap-4 lg:grid-cols-[7fr_5fr]">
+        <div class="grid gap-3">
+          <a routerLink="/customer" class="link w-fit text-label-lg">← All shops</a>
+          <h1 class="font-display text-display-md-mobile sm:text-display-md">{{ shop.name }}</h1>
+          <p class="text-body-md text-on-surface-variant">{{ shop.address }}</p>
+          <div class="flex flex-wrap gap-2 text-label-sm">
+            @if (shop.rating_count) { <span class="rounded-full bg-white px-3 py-1">★ {{ shop.average_rating }} ({{ shop.rating_count }})</span> }
+            <span class="rounded-full bg-white px-3 py-1">{{ shop.opens_at }}–{{ shop.closes_at }}</span>
+            <span class="rounded-full bg-white px-3 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.waiting_count + ' waiting' }}</span>
+          </div>
+        </div>
+        <img class="h-36 w-full rounded-[24px] object-cover sm:h-52" [src]="shop.photo_url || '/stitch/home/hero_salon_editorial.jpg'" alt="">
+      </div>
+    </section>
+
+    <div class="wrap grid gap-4 py-gutter-lg sm:py-gutter-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-outline bg-white px-4 py-3">
+        <p class="text-body-md">{{ shop.estimated_wait_minutes }} min estimated wait</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" [disabled]="action.pending()" [class]="mode() === 'queue' ? 'button' : 'button-outline'" (click)="choose('queue')">Join live queue</button>
+          @if (shop.appointments_enabled) { <button type="button" [disabled]="action.pending()" [class]="mode() === 'appointment' ? 'button' : 'button-outline'" (click)="choose('appointment')">Book an appointment</button> }
+        </div>
+      </div>
+      <article class="grid gap-gutter-md rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
+        <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg">{{ mode() === 'queue' ? 'Select service & join live queue' : 'Book an appointment' }}</h2>
+        @if (!customer()) {
+          <a class="button justify-self-start !bg-accent !text-on-accent" routerLink="/customer/auth" [queryParams]="{ shop: shop.id, mode: mode() }">Sign in to continue</a>
+        } @else {
+          <form class="grid gap-gutter-md" [formGroup]="form" (ngSubmit)="submit()">
+            @if (mode() === 'appointment') {
+              <p class="text-body-sm text-on-surface-variant">Opening hours: {{ shop.opens_at }} to {{ shop.closes_at }} ({{ shop.timezone }}). Choosing a stylist is optional.</p>
+              <div class="flex w-fit flex-wrap gap-2 rounded-xl bg-surface-container-low p-1" aria-label="Booking for">
+                <button type="button" [disabled]="action.pending()" [class]="!forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(false)">For myself</button>
+                <button type="button" [disabled]="action.pending()" [class]="forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(true)">Someone else</button>
+              </div>
+            }
+            @if (forOther() || !customer()?.name) {
+              <div class="grid gap-3 rounded-[16px] bg-surface-container-low p-4 sm:grid-cols-3">
+                <label>{{ forOther() ? 'Guest name' : 'Your name' }}<input formControlName="name" required></label>
+                @if (forOther()) { <label>Guest age<input type="number" min="1" max="120" formControlName="age"></label> }
+                <label>Phone (optional)<input type="tel" formControlName="phone"></label>
+              </div>
+            }
+            <div class="grid items-start gap-4 lg:grid-cols-[7fr_5fr]">
+              <fieldset class="grid min-w-0 gap-2">
+                <legend class="mb-2 text-title-md">Choose services or packages</legend>
+                @for (service of shop.services; track service.id) { @if (service.is_active) {
+                  <label class="flex items-center gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="selectionKeys().includes('service:' + service.id)">
+                    <input type="checkbox" [checked]="selectionKeys().includes('service:' + service.id)" (change)="toggleService('service:' + service.id)">
+                    <span class="flex-1">{{ service.name }}<small class="block text-on-surface-variant">{{ service.duration_minutes }} min</small></span><span>₹{{ service.price_rupees }}</span>
+                  </label>
+                } }
+                @for (item of shop.packages; track item.id) { @if (item.is_active) {
+                  <label class="flex items-center gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="selectionKeys().includes('package:' + item.id)">
+                    <input type="checkbox" [checked]="selectionKeys().includes('package:' + item.id)" (change)="toggleService('package:' + item.id)">
+                    <span class="flex-1">{{ item.name }}<small class="block text-on-surface-variant">{{ item.total_duration_minutes }} min</small></span><span>₹{{ item.offer_price_rupees }}</span>
+                  </label>
+                } }
+              </fieldset>
+              <div class="grid gap-3">
+                <label>Barber or stylist<select formControlName="barber" (change)="clearSlots()"><option [ngValue]="0">First available</option>
+                  @for (barber of shop.barbers; track barber.id) { @if (barber.is_active) { <option [ngValue]="barber.id">{{ barber.name }}</option> } }
+                </select></label>
+                <label>Promo code (optional)<input formControlName="promo" maxlength="30" placeholder="Enter code"></label>
+              </div>
+            </div>
+            @if (mode() === 'appointment') {
+              <div class="grid items-end gap-3 rounded-[16px] bg-surface-container-low p-4 sm:grid-cols-[1fr_auto]">
+                <label>Appointment date<input type="date" formControlName="date" (change)="clearSlots()"></label>
+                <button type="button" class="button-outline" [disabled]="action.pending()" (click)="findSlots()">Find available times</button>
+                @if (slots(); as times) {
+                  <fieldset class="sm:col-span-2">
+                    <legend class="mb-2 text-title-md">Available times</legend>
+                    <div class="flex flex-wrap gap-2">
+                      @for (time of times; track time.value) {
+                        <button type="button" [class]="form.controls.slot.value === time.value ? 'button' : 'button-outline'" [attr.aria-pressed]="form.controls.slot.value === time.value" (click)="form.controls.slot.setValue(time.value)">{{ time.label }}</button>
+                      } @empty { <p class="text-body-sm text-on-surface-variant">No times available. Try another date.</p> }
+                    </div>
+                  </fieldset>
+                }
+              </div>
+            }
+            <app-request-feedback [pending]="action.pending()" [error]="action.error()" />
+            @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
+            <button class="button !bg-accent !text-on-accent sm:justify-self-end" [disabled]="action.pending() || (mode() === 'queue' && shop.queue_paused)">{{ mode() === 'queue' ? 'Join queue' : 'Confirm booking' }}</button>
+          </form>
+        }
+      </article>
+      @if (customer()) {
+        <section class="grid gap-3 pt-2">
+          <h2 class="font-headline text-headline-md">Your live tickets</h2>
+          <app-request-feedback [pending]="ticketRequest.pending()" [error]="ticketRequest.error()" />
+          @if (queue().length || appointments().length) {
+            <app-customer-tickets [queues]="queue()" [appointments]="appointments()" [shopNames]="shopNames()" [busy]="ticketRequest.pending()" (cancel)="cancelTicket($event)" />
+          } @else if (!ticketRequest.pending() && !ticketRequest.error()) { <p class="text-body-md text-on-surface-variant">No active tickets at this shop.</p> }
+        </section>
+      }
+    </div>
+  }
+</main>

@@ -1,0 +1,1028 @@
+<a class="sr-only focus:not-sr-only focus:p-3" href="#top">Skip to content</a>
+<dialog #installHelp aria-labelledby="install-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-6 shadow-xl backdrop:bg-brand-deep/70">
+  <h2 id="install-title" class="page-title">Get GroomNize on your device</h2>
+  <p class="muted mt-3">Open your browser menu and choose Install app or Add to Home Screen when available.</p>
+  <button type="button" class="button mt-5" (click)="installHelp.close()" autofocus>Done</button>
+</dialog>
+@if (mobile()) {
+<!-- Mobile Top Header -->
+  <header class="sticky top-0 z-40 bg-surface border-b border-outline">
+    <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+      <a href="#top" class="flex items-center gap-gutter-sm">
+        <span class="w-8 h-8 rounded-[8px] bg-primary flex items-center justify-center text-accent" aria-hidden="true">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]">content_cut</span>
+        </span>
+        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+      </a>
+
+      <div class="flex items-center gap-gutter-xs">
+        <a href="#portal" class="inline-flex items-center px-3 py-1.5 rounded-[12px] bg-primary text-on-primary">
+          <span class="font-label text-label-lg">Sign In</span>
+        </a>
+        <button id="menu-toggle" type="button" aria-label="Open menu" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-drawer" (click)="menuOpen.update(toggleMenu)" class="inline-flex items-center justify-center w-9 h-9 rounded-[12px] border border-outline bg-surface-card text-on-surface">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Mobile Menu -->
+    <nav id="mobile-drawer" [hidden]="!menuOpen()" (click)="menuOpen.set(false)" aria-label="Mobile navigation" class="px-gutter-md py-gutter-md bg-surface-card border-t border-outline flex flex-col gap-3">
+      <a href="#how-it-works" class="font-label text-label-lg text-on-surface py-1">How it works</a>
+      <a href="#features" class="font-label text-label-lg text-on-surface py-1">Features</a>
+      <a href="#reviews" class="font-label text-label-lg text-on-surface py-1">Reviews</a>
+      <a href="#find-shops" class="font-label text-label-lg text-primary py-1">Find Salons &amp; Barbers</a>
+    </nav>
+  </header>
+
+  <main id="top" class="flex-1">
+
+    <!-- Mobile Hero -->
+    <section class="bg-surface px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm uppercase text-primary">
+          Salons, Ladies&#39; Parlours &amp; Barbers
+        </span>
+        <h1 class="font-display text-display-lg-mobile text-on-surface text-balance">
+          Look your best. Skip the wait.
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty">
+          Join your salon, parlour, or barber’s live queue from your phone and arrive right when your chair is ready.
+        </p>
+      </div>
+
+      <!-- Role Switcher + Access Panel -->
+      <div id="portal" class="flex flex-col gap-gutter-md">
+        <!-- COMPONENT: tabs-horizontal -->
+        <div>
+          <div role="tablist" aria-label="Portal role" class="grid grid-cols-2 p-1 rounded-[12px] bg-surface-container border border-outline">
+            <button role="tab" id="m-tab-customer" aria-controls="m-panel-customer" class="px-3 py-2 rounded-[8px] transition-colors duration-150" type="button" [attr.aria-selected]="role() === 'customer'" [attr.tabindex]="role() === 'customer' ? 0 : -1" [class]="tabColor('customer')" (click)="role.set('customer')" (keydown)="moveRole($event)">
+              <span class="font-label text-label-lg">Customer</span>
+            </button>
+            <button role="tab" id="m-tab-partner" aria-controls="m-panel-partner" class="px-3 py-2 rounded-[8px] transition-colors duration-150" type="button" [attr.aria-selected]="role() === 'partner'" [attr.tabindex]="role() === 'partner' ? 0 : -1" [class]="tabColor('partner')" (click)="role.set('partner')" (keydown)="moveRole($event)">
+              <span class="font-label text-label-lg">Partner / Staff</span>
+            </button>
+          </div>
+
+          <div role="tabpanel" id="m-panel-customer" aria-labelledby="m-tab-customer" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-md flex flex-col gap-gutter-md bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'customer'">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-container font-label text-label-sm uppercase">Customer Access</span>
+              <span class="font-body text-body-sm text-on-surface-variant">No app needed</span>
+            </div>
+            <h2 class="font-headline text-headline-md text-on-surface">Join a queue or book your next visit</h2>
+            <div class="flex flex-col gap-gutter-sm">
+              <!-- COMPONENT: button-primary -->
+              <a routerLink="/customer/auth" class="w-full inline-flex items-center justify-between px-gutter-md py-3 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
+                <span class="font-label text-label-lg">Customer Sign In</span>
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+              </a>
+              <!-- COMPONENT: button-secondary -->
+              <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" class="w-full inline-flex items-center justify-center px-gutter-md py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong">
+                <span class="font-label text-label-lg">New Guest? Sign Up</span>
+              </a>
+            </div>
+            <div class="pt-gutter-sm border-t border-outline flex items-center justify-between gap-2">
+              <a href="#how-it-works" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">play_circle</span>
+                <span>Watch Demo</span>
+              </a>
+              <a href="#find-shops" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">qr_code_scanner</span>
+                <span>Scan QR</span>
+              </a>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="m-panel-partner" aria-labelledby="m-tab-partner" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-md flex flex-col gap-gutter-md transition-colors duration-150 bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'partner'">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-deep text-on-primary-deep font-label text-label-sm uppercase">Partner / Staff Access</span>
+              <span class="font-body text-body-sm text-on-surface-variant">Salons &amp; Barbers</span>
+            </div>
+            <h2 class="font-headline text-headline-md text-on-surface">Manage chairs &amp; walk-in queues</h2>
+            <div class="flex flex-col gap-gutter-sm">
+              <a routerLink="/staff" class="w-full inline-flex items-center justify-between px-gutter-md py-3 rounded-[12px] bg-primary text-on-primary hover:bg-primary-container transition-colors duration-150">
+                <span class="font-label text-label-lg">Partner / Staff Sign In</span>
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a routerLink="/staff/register" class="w-full inline-flex items-center justify-center px-gutter-md py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong">
+                <span class="font-label text-label-lg">Register Your Shop</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Live Ticket Preview Card with Editorial Backdrop -->
+      <div class="relative rounded-[24px] overflow-hidden bg-primary-deep p-gutter-md flex flex-col gap-gutter-md">
+        <img src="/stitch/home/hero_salon_editorial.jpg" alt="Serene modern salon and ladies&#39; parlour interior" class="absolute inset-0 w-full h-full object-cover opacity-55">
+        <div class="absolute inset-0 bg-primary-deep opacity-55" aria-hidden="true"></div>
+        <div class="relative z-10 flex items-center justify-between gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-deep text-accent font-label text-label-sm uppercase">Live Ticket Preview</span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning text-on-warning font-label text-label-sm">Waiting</span>
+        </div>
+
+        <div class="relative z-10 bg-surface-card rounded-[16px] p-gutter-md border border-outline flex flex-col gap-3 shadow-[0_14px_30px_-10px_rgba(11,36,29,0.35)]">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-[8px] bg-primary text-on-primary font-label text-label-lg flex items-center justify-center">GG</span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface">Glow &amp; Grace Parlour</span>
+                <span class="font-body text-body-sm text-on-surface-variant">Haircut &amp; Facial · Priya</span>
+              </div>
+            </div>
+            <span class="font-mono text-mono-lg text-on-surface tabular-nums">A24</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-primary-deep text-on-primary-deep rounded-[12px] p-2.5 flex items-baseline gap-1.5">
+              <span class="font-mono text-mono-lg tabular-nums">2</span>
+              <span class="font-body text-body-sm opacity-80">ahead</span>
+            </div>
+            <div class="bg-primary-deep text-on-primary-deep rounded-[12px] p-2.5 flex items-baseline gap-1.5">
+              <span class="font-mono text-mono-lg tabular-nums">14</span>
+              <span class="font-body text-body-sm opacity-80">min wait</span>
+            </div>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+            <div class="w-3/4 h-full bg-accent rounded-full"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Venue Categories Visual Cards -->
+    <section class="bg-primary-deep text-on-primary-deep px-gutter-md py-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-1">
+        <span class="font-label text-label-sm uppercase text-accent">Built For Every Studio</span>
+        <h2 class="font-headline text-headline-md text-on-primary-deep">
+          Ladies&#39; parlours, salons &amp; barbershops.
+        </h2>
+      </div>
+      <div class="flex flex-col gap-3">
+        <article class="bg-primary-container rounded-[16px] overflow-hidden flex items-center gap-3 p-2.5">
+          <img src="/stitch/home/parlour_styling.jpg" alt="Ladies&#39; parlour hair styling" class="w-16 h-16 rounded-[8px] object-cover shrink-0">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-title text-title-md text-on-primary-container">Ladies&#39; Parlours</span>
+            <span class="font-body text-body-sm text-on-primary-container opacity-80">Facials, hair styling &amp; bridal care</span>
+          </div>
+        </article>
+        <article class="bg-primary-container rounded-[16px] overflow-hidden flex items-center gap-3 p-2.5">
+          <img src="/stitch/home/hero_salon_editorial.jpg" alt="Unisex salon interior" class="w-16 h-16 rounded-[8px] object-cover shrink-0">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-title text-title-md text-on-primary-container">Unisex Salons</span>
+            <span class="font-body text-body-sm text-on-primary-container opacity-80">Cuts, color, keratin &amp; spa</span>
+          </div>
+        </article>
+        <article class="bg-primary-container rounded-[16px] overflow-hidden flex items-center gap-3 p-2.5">
+          <img src="/stitch/home/barber_grooming.jpg" alt="Modern barbershop chair" class="w-16 h-16 rounded-[8px] object-cover shrink-0">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-title text-title-md text-on-primary-container">Barbershops</span>
+            <span class="font-body text-body-sm text-on-primary-container opacity-80">Fades, shaves &amp; beard grooming</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="px-gutter-md py-section-sm flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm uppercase text-primary">How It Works</span>
+        <h2 class="font-display text-display-md-mobile text-on-surface">
+          From shop QR to your stylist&#39;s chair.
+        </h2>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-md flex items-start gap-3">
+          <span class="w-10 h-10 rounded-full bg-surface-container text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">qr_code_scanner</span>
+          </span>
+          <div class="flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">Scan QR or search</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Scan the desk QR at your parlour, salon, or barber—no app install needed.</p>
+          </div>
+        </article>
+
+        <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-md flex items-start gap-3">
+          <span class="w-10 h-10 rounded-full bg-surface-container text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">auto_awesome</span>
+          </span>
+          <div class="flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">Pick service &amp; stylist</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Select haircuts, facials, bridal care, or beard trims with clear duration and pricing.</p>
+          </div>
+        </article>
+
+        <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-md flex items-start gap-3">
+          <span class="w-10 h-10 rounded-full bg-surface-container text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">event_available</span>
+          </span>
+          <div class="flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">Join queue or book slot</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Enter the live walk-in queue now or reserve an appointment for today or tomorrow.</p>
+          </div>
+        </article>
+
+        <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-md flex items-start gap-3">
+          <span class="w-10 h-10 rounded-full bg-surface-container text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">notifications_active</span>
+          </span>
+          <div class="flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">Arrive right on time</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Track your countdown live and head over when only 2 guests are ahead.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Built For Your Day (Dark Showcase) -->
+    <section class="px-gutter-md py-gutter-md">
+      <div class="bg-primary text-on-primary rounded-[24px] p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-accent">Built For Your Day</span>
+          <h2 class="font-display text-display-md-mobile text-on-primary">
+            Your time belongs to you, not the waiting room.
+          </h2>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="bg-primary-container rounded-[16px] p-gutter-md flex items-start gap-3">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px] text-accent shrink-0 mt-0.5" aria-hidden="true">timer</span>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-title text-title-md text-on-primary">Minute-by-minute countdown</span>
+              <span class="font-body text-body-sm text-on-primary opacity-80">Dynamic wait times as stylists start and finish sessions.</span>
+            </div>
+          </div>
+
+          <div class="bg-primary-container rounded-[16px] p-gutter-md flex items-start gap-3">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px] text-accent shrink-0 mt-0.5" aria-hidden="true">group</span>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-title text-title-md text-on-primary">Book for family &amp; friends</span>
+              <span class="font-body text-body-sm text-on-primary opacity-80">Reserve slots for kids, parents, or partners easily.</span>
+            </div>
+          </div>
+
+          <div class="bg-primary-container rounded-[16px] p-gutter-md flex items-start gap-3">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px] text-accent shrink-0 mt-0.5" aria-hidden="true">bolt</span>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-title text-title-md text-on-primary">6-digit MPIN fast sign-in</span>
+              <span class="font-body text-body-sm text-on-primary opacity-80">Verify once with OTP, then sign in in 2 seconds.</span>
+            </div>
+          </div>
+        </div>
+
+        <a id="find-shops" routerLink="/customer" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded-[12px] bg-accent text-on-accent">
+          <span class="font-label text-label-lg">Find a Salon or Barber</span>
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Customer Convenience -->
+    <section id="features" class="px-gutter-md py-section-sm flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm uppercase text-primary">Customer Convenience</span>
+        <h2 class="font-display text-display-md-mobile text-on-surface">
+          Everything for a stress-free visit.
+        </h2>
+      </div>
+
+      <div class="bg-primary text-on-primary rounded-[24px] p-gutter-lg flex flex-col gap-3">
+        <span class="font-title text-title-lg text-on-primary">Live queue board</span>
+        <div class="bg-primary-deep rounded-[16px] p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between py-1 border-b border-primary-container">
+            <span class="font-mono text-mono-sm text-on-primary tabular-nums">A21</span>
+            <span class="font-label text-label-sm text-accent">In Chair · Ananya</span>
+          </div>
+          <div class="flex items-center justify-between py-1 border-b border-primary-container">
+            <span class="font-mono text-mono-sm text-on-primary tabular-nums">A22</span>
+            <span class="font-label text-label-sm text-accent">Next in Line</span>
+          </div>
+          <div class="flex items-center justify-between py-1">
+            <span class="font-mono text-mono-sm text-on-primary tabular-nums">A24</span>
+            <span class="font-label text-label-sm text-accent">You · Arrive soon</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3">
+        <article class="bg-surface-container-low border border-outline rounded-[16px] p-gutter-md flex flex-col gap-1">
+          <h3 class="font-title text-title-md text-on-surface">Service-length slots</h3>
+          <p class="font-body text-body-sm text-on-surface-variant">Calculates exact time for haircut + blowout, facial, or beard combos.</p>
+        </article>
+        <article class="bg-surface-container-low border border-outline rounded-[16px] p-gutter-md flex flex-col gap-1">
+          <h3 class="font-title text-title-md text-on-surface">Instant shop navigation</h3>
+          <p class="font-body text-body-sm text-on-surface-variant">One-tap Google Maps directions straight to the shop entrance.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Reviews -->
+    <section id="reviews" class="px-gutter-md py-section-sm flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-sm uppercase text-primary">What Guests Say</span>
+          <h2 class="font-headline text-headline-lg-mobile text-on-surface">
+            Real salon &amp; barber visits.
+          </h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="m-review-prev" [disabled]="reviews().length < 2" (click)="moveReview(-1)" type="button" aria-label="Previous review" class="w-9 h-9 rounded-full bg-surface-card border border-outline flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_back</span>
+          </button>
+          <button id="m-review-next" [disabled]="reviews().length < 2" (click)="moveReview(1)" type="button" aria-label="Next review" class="w-9 h-9 rounded-full bg-surface-card border border-outline flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <article class="bg-surface-container-low border border-outline rounded-[24px] p-gutter-lg flex flex-col gap-3">
+        @if (review(); as item) {
+            <div class="flex items-center gap-1 text-on-warning" [attr.aria-label]="item.stars + ' out of 5 stars'">
+              @for (star of stars; track star) {
+                <span aria-hidden="true" class="material-symbols-outlined text-xl" [class.opacity-30]="star > item.stars" [class]="star <= item.stars ? '[font-variation-settings:_\'FILL\'_1]' : ''">star</span>
+              }
+            </div>
+          }
+        <blockquote id="m-review-quote" class="font-title text-title-lg text-on-surface text-pretty">{{ review()?.comment || 'No customer reviews yet.' }}</blockquote>
+        <p id="m-review-meta" class="font-body text-body-sm text-on-surface-variant">{{ review()?.shop_name || '' }}</p>
+      </article>
+    </section>
+
+    <!-- Final CTA Banner -->
+    <section class="bg-primary text-on-primary px-gutter-md py-section-sm flex flex-col items-center text-center gap-gutter-md">
+      <span class="font-label text-label-sm uppercase text-accent">Skip The Wait Today</span>
+      <h2 class="font-display text-display-md-mobile text-on-primary text-balance">
+        Ready for a calmer salon &amp; barber visit?
+      </h2>
+      <div class="w-full flex flex-col gap-2.5">
+        <a routerLink="/customer" class="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3 rounded-[12px] bg-accent text-on-accent">
+          <span class="font-label text-label-lg">Join Live Queue / Find Shop</span>
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a routerLink="/customer/auth" class="w-full inline-flex items-center justify-center px-gutter-md py-3 rounded-[12px] border border-primary-container text-on-primary">
+          <span class="font-label text-label-lg">Customer Sign In</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Footer -->
+  <footer class="bg-surface border-t border-outline px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-[8px] bg-primary text-accent flex items-center justify-center" aria-hidden="true">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]">content_cut</span>
+        </span>
+        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+      </div>
+      <p class="font-body text-body-sm text-on-surface-variant">
+        Track your salon, ladies&#39; parlour, or barber chair in real time.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-gutter-md">
+      <div class="flex flex-col gap-2">
+        <a routerLink="/customer" class="font-body text-body-sm text-on-surface">Customer Portal</a>
+        <a href="/static/demo.mp4" class="font-body text-body-sm text-on-surface">Demo Video</a>
+        <a href="#features" class="font-body text-body-sm text-on-surface">Why GroomNize</a>
+      </div>
+      <div class="flex flex-col gap-2">
+        <a href="/visiting-card/pdf" class="font-body text-body-sm text-on-surface">3D Visiting Card</a>
+        <a routerLink="/contact" class="font-body text-body-sm text-on-surface">Contact Us</a>
+        <a routerLink="/terms" class="font-body text-body-sm text-on-surface">Terms &amp; Privacy</a>
+      </div>
+    </div>
+
+    <div class="bg-surface-container border border-outline rounded-[16px] p-gutter-md flex flex-col gap-1">
+      <span class="font-title text-title-md text-on-surface-container">Own a salon, parlour, or barbershop?</span>
+      <a routerLink="/staff" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
+        <span>Visit Shop Partner Portal</span>
+        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+      </a>
+    </div>
+  </footer>
+} @else {
+<!-- Top Navigation -->
+  <header class="sticky top-0 z-40 bg-surface border-b border-outline">
+    <div class="max-w-[1200px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-lg">
+      <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[8px]">
+        <span class="w-9 h-9 rounded-[8px] bg-primary flex items-center justify-center text-accent" aria-hidden="true">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]">content_cut</span>
+        </span>
+        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="flex items-center gap-gutter-xl">
+        <a href="#how-it-works" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">How it works</a>
+        <a href="#features" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Features</a>
+        <a href="#reviews" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Reviews</a>
+        <a href="#find-shops" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Find Salons &amp; Barbers</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm">
+        <button type="button" (click)="installHelp.showModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-[12px] border border-outline bg-surface-card text-on-surface hover:bg-surface-container-low transition-colors duration-150">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">install_mobile</span>
+          <span class="font-label text-label-lg">Get App</span>
+        </button>
+        <a href="#portal" class="inline-flex items-center px-gutter-md py-2 rounded-[12px] bg-primary text-on-primary hover:bg-primary-container transition-colors duration-150">
+          <span class="font-label text-label-lg">Sign In</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="flex-1">
+
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden bg-surface">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg py-gutter-xl lg:py-section-lg grid grid-cols-12 gap-gutter-xl items-center">
+
+        <!-- Left Column: Copy & Interactive Role Access Card -->
+        <div class="col-span-7 flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <span class="inline-flex items-center gap-gutter-sm font-label text-label-sm uppercase text-primary">
+              <span class="w-5 h-0.5 bg-primary inline-block" aria-hidden="true"></span>
+              For Salons, Ladies&#39; Parlours &amp; Barbershops
+            </span>
+            <h1 class="font-display text-display-lg text-on-surface text-balance">
+              Look your best.<br>Skip the wait.
+            </h1>
+            <p class="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty">
+              Join your salon, parlour, or barber’s live queue from your phone, track wait times minute-by-minute, and arrive right when your chair is ready.
+            </p>
+          </div>
+
+          <!-- Role Switcher + Access Panel -->
+          <div id="portal" class="flex flex-col gap-gutter-md max-w-xl">
+            <!-- COMPONENT: tabs-horizontal -->
+            <div>
+              <div role="tablist" aria-label="Portal role" class="grid grid-cols-2 p-1 rounded-[12px] bg-surface-container border border-outline">
+                <button role="tab" id="tab-customer" aria-controls="panel-customer" class="px-gutter-md py-2.5 rounded-[8px] transition-colors duration-150" type="button" [attr.aria-selected]="role() === 'customer'" [attr.tabindex]="role() === 'customer' ? 0 : -1" [class]="tabColor('customer')" (click)="role.set('customer')" (keydown)="moveRole($event)">
+                  <span class="font-label text-label-lg">Customer</span>
+                </button>
+                <button role="tab" id="tab-partner" aria-controls="panel-partner" class="px-gutter-md py-2.5 rounded-[8px] transition-colors duration-150" type="button" [attr.aria-selected]="role() === 'partner'" [attr.tabindex]="role() === 'partner' ? 0 : -1" [class]="tabColor('partner')" (click)="role.set('partner')" (keydown)="moveRole($event)">
+                  <span class="font-label text-label-lg">Partner / Staff</span>
+                </button>
+              </div>
+
+              <!-- Customer Panel -->
+              <div role="tabpanel" id="panel-customer" aria-labelledby="tab-customer" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-lg flex flex-col gap-gutter-md bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'customer'">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container text-on-surface-container font-label text-label-sm uppercase">Customer Access</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">No app install required</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 class="font-headline text-headline-md text-on-surface">Join a live queue or book your next visit</h2>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Check live wait times for haircuts, facials, styling, or beard care and get alerted when your turn is two spots away.
+                  </p>
+                </div>
+                <div class="grid grid-cols-2 gap-gutter-md">
+                  <!-- COMPONENT: button-primary -->
+                  <a routerLink="/customer/auth" class="inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="font-label text-label-lg">Customer Sign In</span>
+                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                  </a>
+                  <!-- COMPONENT: button-secondary -->
+                  <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong hover:bg-surface-container-low transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="font-label text-label-lg">New Guest? Sign Up</span>
+                  </a>
+                </div>
+                <div class="pt-gutter-sm border-t border-outline flex items-center gap-gutter-lg">
+                  <a href="#how-it-works" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
+                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">play_circle</span>
+                    <span>Watch Guest Demo</span>
+                  </a>
+                  <a href="#find-shops" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
+                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">qr_code_scanner</span>
+                    <span>Scan Shop QR</span>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Partner / Staff Card -->
+              <div role="tabpanel" id="panel-partner" aria-labelledby="tab-partner" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-150 bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'partner'">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center px-3 py-1 rounded-full bg-primary-deep text-on-primary-deep font-label text-label-sm uppercase">Partner / Staff Access</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">For salon, parlour &amp; barber teams</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 class="font-headline text-headline-md text-on-surface">Manage chairs, stylists, and walk-in queues</h2>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Balance walk-in guests and booked appointments, track chair occupancy live, and eliminate lobby crowding.
+                  </p>
+                </div>
+                <div class="grid grid-cols-2 gap-gutter-md">
+                  <a routerLink="/staff" class="inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-primary text-on-primary hover:bg-primary-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="font-label text-label-lg">Partner / Staff Sign In</span>
+                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                  </a>
+                  <a routerLink="/staff/register" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="font-label text-label-lg">Register Your Shop</span>
+                  </a>
+                </div>
+                <div class="pt-gutter-sm border-t border-outline flex items-center gap-gutter-lg">
+                  <a href="#features" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
+                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">storefront</span>
+                    <span>Partner Features</span>
+                  </a>
+                  <a href="#reviews" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
+                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">description</span>
+                    <span>Setup Guide (PDF)</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trust Signals -->
+            <div class="flex flex-wrap items-center gap-gutter-lg pt-gutter-xs">
+              <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">check</span>
+                QR-first scan &amp; track
+              </span>
+              <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">check</span>
+                Live minute-by-minute wait
+              </span>
+              <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">check</span>
+                Works for parlours, salons &amp; barbers
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Editorial Salon Backdrop + Live Ticket Phone Showcase -->
+        <div class="col-span-5 relative flex flex-col items-center justify-center rounded-[24px] overflow-hidden border border-outline bg-primary-deep p-gutter-lg">
+          <img src="/stitch/home/hero_salon_editorial.jpg" alt="Serene modern salon and ladies&#39; parlour interior with forest green chairs" class="absolute inset-0 w-full h-full object-cover opacity-55">
+          <div class="absolute inset-0 bg-primary-deep opacity-55" aria-hidden="true"></div>
+
+          <!-- Preview Venue Switcher -->
+          <div class="relative z-10 inline-flex p-1 rounded-full bg-surface-card border border-outline mb-gutter-lg shadow-[0_10px_24px_-8px_rgba(11,36,29,0.28)]" role="group" aria-label="Preview venue type">
+            <button type="button" data-preview-venue="parlour" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors duration-150" [class]="previewColor('parlour')" [attr.aria-pressed]="venue() === 'parlour'" (click)="venue.set('parlour')">
+              <span>Ladies&#39; Parlour</span>
+            </button>
+            <button type="button" data-preview-venue="barber" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors duration-150" [class]="previewColor('barber')" [attr.aria-pressed]="venue() === 'barber'" (click)="venue.set('barber')">
+              <span>Barbershop</span>
+            </button>
+          </div>
+
+          <div class="relative z-10 w-full max-w-[300px] my-gutter-sm">
+            <!-- Floating Top-Right Confirmation Toast -->
+            <div class="hidden sm:flex items-center gap-gutter-sm bg-surface-card border border-outline rounded-[16px] px-3.5 py-2.5 shadow-[0_18px_40px_-12px_rgba(15,38,31,0.24)] absolute -top-6 -right-4 z-20">
+              <span class="w-8 h-8 rounded-[8px] bg-accent text-on-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">check</span>
+              </span>
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg text-on-surface">Booking confirmed</span>
+                <span id="toast-service" class="font-body text-body-sm text-on-surface-variant">{{ ticket().service }}</span>
+              </div>
+            </div>
+
+            <!-- Phone Frame -->
+            <div class="bg-primary-deep rounded-[24px] p-2.5 shadow-[0_24px_48px_-12px_rgba(11,36,29,0.45)] border border-primary-container">
+              <div class="bg-surface-card rounded-[16px] p-gutter-md flex flex-col gap-gutter-md">
+                <!-- Phone Status & Brand -->
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-6 h-6 rounded-[8px] bg-primary text-accent flex items-center justify-center">
+                      <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[14px]" aria-hidden="true">content_cut</span>
+                    </span>
+                    <span class="font-title text-title-md text-on-surface">GroomNize</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-primary tabular-nums">LIVE</span>
+                </div>
+
+                <!-- Ticket Header -->
+                <div class="flex items-end justify-between">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm uppercase text-on-surface-variant">Your Live Ticket</span>
+                    <span id="ticket-code" class="font-mono text-mono-lg text-on-surface tabular-nums">{{ ticket().code }}</span>
+                  </div>
+                  <!-- COMPONENT: badge-warning -->
+                  <span role="status" class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-warning text-on-warning">
+                    <span class="font-label text-label-sm">Waiting</span>
+                  </span>
+                </div>
+
+                <!-- Venue Card -->
+                <div class="bg-surface-container-low rounded-[12px] p-3 flex items-center gap-3">
+                  <span id="ticket-initials" class="w-10 h-10 rounded-[8px] bg-primary text-on-primary font-label text-label-lg flex items-center justify-center shrink-0">{{ ticket().initials }}</span>
+                  <div class="flex flex-col min-w-0">
+                    <span id="ticket-venue" class="font-title text-title-md text-on-surface">{{ ticket().venue }}</span>
+                    <span id="ticket-detail" class="font-body text-body-sm text-on-surface-variant">{{ ticket().detail }}</span>
+                  </div>
+                </div>
+
+                <!-- Wait Metrics -->
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="bg-primary-deep text-on-primary-deep rounded-[12px] p-3 flex flex-col">
+                    <span id="ticket-ahead" class="font-mono text-mono-lg tabular-nums">{{ ticket().ahead }}</span>
+                    <span class="font-body text-body-sm opacity-80">guests ahead</span>
+                  </div>
+                  <div class="bg-primary-deep text-on-primary-deep rounded-[12px] p-3 flex flex-col">
+                    <span id="ticket-minutes" class="font-mono text-mono-lg tabular-nums">{{ ticket().minutes }}</span>
+                    <span class="font-body text-body-sm opacity-80">minutes wait</span>
+                  </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="flex flex-col gap-1.5">
+                  <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                    <div class="w-3/4 h-full bg-accent rounded-full"></div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span role="status" aria-label="Live queue active" class="inline-block w-2 h-2 rounded-full bg-primary"></span>
+                    <span class="font-body text-body-sm text-on-surface-variant">You&#39;re almost next. Time to head over.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Bottom-Left Queue Alert Toast -->
+            <div class="hidden sm:flex items-center gap-gutter-sm bg-surface-card border border-outline rounded-[16px] px-3.5 py-2.5 shadow-[0_18px_40px_-12px_rgba(15,38,31,0.24)] absolute -bottom-6 -left-6 z-20">
+              <span class="w-8 h-8 rounded-[8px] bg-accent text-on-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">north_east</span>
+              </span>
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg text-on-surface">Queue moving</span>
+                <span id="toast-queue" class="font-body text-body-sm text-on-surface-variant">{{ ticket().queue }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Venue Categories Editorial Showcase -->
+    <section class="bg-primary-deep text-on-primary-deep py-section-sm">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-accent">Built For Every Studio</span>
+            <h2 class="font-headline text-headline-lg text-on-primary-deep">
+              Tailored for ladies&#39; parlours, salons &amp; barbershops.
+            </h2>
+          </div>
+          <p class="font-body text-body-md text-on-primary-deep opacity-80 max-w-md">
+            One calm queue experience—whether guests are booking a bridal facial, a blowout, or a classic fade.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="bg-primary-container rounded-[24px] overflow-hidden border border-primary flex flex-col h-full">
+            <img src="/stitch/home/parlour_styling.jpg" alt="Hairstylist finishing a blowout in a bright ladies&#39; parlour" loading="lazy" decoding="async" class="w-full h-44 object-cover">
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-2 text-accent">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">spa</span>
+                <span class="font-label text-label-sm uppercase">Ladies&#39; Parlours</span>
+              </div>
+              <h3 class="font-title text-title-lg text-on-primary-container">Beauty, facials &amp; bridal care</h3>
+              <p class="font-body text-body-sm text-on-primary-container opacity-85">
+                Reserve your preferred beautician for facials, threading, waxing, manicure, or hair styling without lobby waits.
+              </p>
+            </div>
+          </article>
+
+          <article class="bg-primary-container rounded-[24px] overflow-hidden border border-primary flex flex-col h-full">
+            <img src="/stitch/home/hero_salon_editorial.jpg" alt="Modern unisex hair salon with warm sunlit mirrors and styling chairs" loading="lazy" decoding="async" class="w-full h-44 object-cover">
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-2 text-accent">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">face_3</span>
+                <span class="font-label text-label-sm uppercase">Unisex Salons</span>
+              </div>
+              <h3 class="font-title text-title-lg text-on-primary-container">Cuts, color &amp; spa treatments</h3>
+              <p class="font-body text-body-sm text-on-primary-container opacity-85">
+                Smart service-duration slots keep multi-step hair color, keratin, and spa sessions running right on time.
+              </p>
+            </div>
+          </article>
+
+          <article class="bg-primary-container rounded-[24px] overflow-hidden border border-primary flex flex-col h-full">
+            <img src="/stitch/home/barber_grooming.jpg" alt="Modern barbershop station with dark green leather chair and grooming tools" loading="lazy" decoding="async" class="w-full h-44 object-cover">
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-2 text-accent">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">content_cut</span>
+                <span class="font-label text-label-sm uppercase">Barbershops</span>
+              </div>
+              <h3 class="font-title text-title-lg text-on-primary-container">Haircuts, fades &amp; beard styling</h3>
+              <p class="font-body text-body-sm text-on-primary-container opacity-85">
+                Join the live walk-in chair queue from your phone and step in right when your barber calls your token.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="py-section-lg bg-surface">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg flex flex-col gap-gutter-xl">
+        <div class="grid grid-cols-12 gap-gutter-lg items-end">
+          <div class="col-span-7 flex flex-col gap-gutter-sm">
+            <span class="font-label text-label-sm uppercase text-primary">How It Works</span>
+            <h2 class="font-display text-display-md text-on-surface text-balance">
+              From shop QR to your stylist&#39;s chair.
+            </h2>
+          </div>
+          <p class="col-span-5 font-body text-body-md text-on-surface-variant text-pretty">
+            No uncertain waiting room. No repeated &#34;how much longer?&#34; calls. GroomNize keeps your live countdown on your phone.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-4 gap-gutter-lg items-stretch">
+          <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+            <span class="w-11 h-11 rounded-full bg-surface-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[22px]" aria-hidden="true">qr_code_scanner</span>
+            </span>
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-lg text-on-surface">Scan QR or search</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Scan the counter QR at your parlour, salon, or barbershop—or search nearby venues online.
+              </p>
+            </div>
+          </article>
+
+          <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+            <span class="w-11 h-11 rounded-full bg-surface-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[22px]" aria-hidden="true">auto_awesome</span>
+            </span>
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-lg text-on-surface">Pick service &amp; stylist</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Choose haircuts, facials, bridal care, beard trims, or combos with transparent pricing and duration.
+              </p>
+            </div>
+          </article>
+
+          <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+            <span class="w-11 h-11 rounded-full bg-surface-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[22px]" aria-hidden="true">event_available</span>
+            </span>
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-lg text-on-surface">Join queue or book slot</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Enter the live walk-in queue immediately or reserve a dedicated appointment for today or tomorrow.
+              </p>
+            </div>
+          </article>
+
+          <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+            <span class="w-11 h-11 rounded-full bg-surface-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[22px]" aria-hidden="true">notifications_active</span>
+            </span>
+            <div class="flex flex-col gap-gutter-xs">
+              <h3 class="font-title text-title-lg text-on-surface">Arrive right on time</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Watch your wait time tick down live and head over when only 2 guests remain ahead of you.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Built For Your Day (Dark Forest Showcase) -->
+    <section class="py-gutter-lg bg-surface">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg">
+        <div class="bg-primary text-on-primary rounded-[24px] p-gutter-xl lg:p-12 flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm max-w-2xl">
+            <span class="font-label text-label-sm uppercase text-accent">Built For Your Day</span>
+            <h2 class="font-display text-display-md text-on-primary text-balance">
+              Your time belongs to you, not the waiting room.
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-4 gap-gutter-md items-stretch">
+            <article class="bg-primary-container text-on-primary-container rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+              <span class="w-10 h-10 rounded-full bg-primary-deep text-accent flex items-center justify-center">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">timer</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-primary">Minute-by-minute countdown</h3>
+                <p class="font-body text-body-sm text-on-primary opacity-80">
+                  Calculates live chair times dynamically as stylists and barbers start and finish sessions.
+                </p>
+              </div>
+            </article>
+
+            <article class="bg-primary-container text-on-primary-container rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+              <span class="w-10 h-10 rounded-full bg-primary-deep text-accent flex items-center justify-center">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">group</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-primary">Book for family &amp; friends</h3>
+                <p class="font-body text-body-sm text-on-primary opacity-80">
+                  Easily reserve slots for kids, parents, or partners with custom guest name capture.
+                </p>
+              </div>
+            </article>
+
+            <article class="bg-primary-container text-on-primary-container rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+              <span class="w-10 h-10 rounded-full bg-primary-deep text-accent flex items-center justify-center">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">bolt</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-primary">6-digit MPIN fast sign-in</h3>
+                <p class="font-body text-body-sm text-on-primary opacity-80">
+                  Verify once with email OTP; on your next visit, sign in in 2 seconds with your secure MPIN.
+                </p>
+              </div>
+            </article>
+
+            <article class="bg-primary-container text-on-primary-container rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
+              <span class="w-10 h-10 rounded-full bg-primary-deep text-accent flex items-center justify-center">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">star</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-primary">Verified ratings &amp; history</h3>
+                <p class="font-body text-body-sm text-on-primary opacity-80">
+                  Keep a record of your favorite stylists, past treatments, and rate each visit after completion.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <div id="find-shops">
+            <a routerLink="/customer" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
+              <span class="font-label text-label-lg">Find a Salon, Parlour, or Barber</span>
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Feature Grid -->
+    <section id="features" class="py-section-lg bg-surface">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg flex flex-col gap-gutter-xl">
+        <div class="flex flex-col gap-gutter-sm max-w-2xl">
+          <span class="font-label text-label-sm uppercase text-primary">Customer Convenience</span>
+          <h2 class="font-display text-display-md text-on-surface text-balance">
+            Everything you need for a stress-free visit.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Tall Dark Card: Live Queue Intelligence -->
+          <article class="col-span-6 bg-primary text-on-primary rounded-[24px] p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-sm uppercase text-accent">Live Queue Intelligence</span>
+              <h3 class="font-headline text-headline-lg text-on-primary">See your exact turn before leaving home.</h3>
+              <p class="font-body text-body-md text-on-primary opacity-85 text-pretty">
+                Real-time queue position, stylist assignment, and arrival alerts keep you completely in control of your schedule.
+              </p>
+            </div>
+
+            <div class="bg-primary-deep rounded-[16px] p-gutter-md flex flex-col gap-3">
+              <div class="flex items-center justify-between py-2 border-b border-primary-container">
+                <span class="font-mono text-mono-sm text-on-primary tabular-nums">A21</span>
+                <span class="font-label text-label-lg text-accent">In Chair · Ananya</span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-b border-primary-container">
+                <span class="font-mono text-mono-sm text-on-primary tabular-nums">A22</span>
+                <span class="font-label text-label-lg text-accent">Next in Line · Facial</span>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <span class="font-mono text-mono-sm text-on-primary tabular-nums">A24</span>
+                <span class="font-label text-label-lg text-accent">You · Arrive in 10 min</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right Column: 4 Warm Stone Feature Cards -->
+          <div class="col-span-6 grid grid-cols-2 gap-gutter-lg">
+            <article class="bg-surface-container-low border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-sm">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[24px] text-primary" aria-hidden="true">schedule</span>
+              <h3 class="font-title text-title-lg text-on-surface">Service-length slots</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Slots calculate exact time needed for haircut + blowout, facial + threading, or beard combos.
+              </p>
+            </article>
+
+            <article class="bg-surface-container-low border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-sm">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[24px] text-primary" aria-hidden="true">directions</span>
+              <h3 class="font-title text-title-lg text-on-surface">Instant shop navigation</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Open turn-by-turn Google Maps directions straight to the salon or parlour entrance in one tap.
+              </p>
+            </article>
+
+            <article class="bg-surface-container-low border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-sm">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[24px] text-primary" aria-hidden="true">family_restroom</span>
+              <h3 class="font-title text-title-lg text-on-surface">Book for loved ones</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Use &#34;Book for someone else&#34; to reserve a visit for your child, parent, or friend effortlessly.
+              </p>
+            </article>
+
+            <article class="bg-surface-container-low border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-sm">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[24px] text-primary" aria-hidden="true">verified_user</span>
+              <h3 class="font-title text-title-lg text-on-surface">Passwordless OTP &amp; MPIN</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Fast verification without forgotten passwords. Your trusted device keeps your account ready.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reviews Carousel -->
+    <section id="reviews" class="py-section-lg bg-surface">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg flex flex-col gap-gutter-xl">
+        <div class="flex items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-label text-label-sm uppercase text-primary">What Guests Say</span>
+            <h2 class="font-display text-display-md text-on-surface">
+              Real feedback from real salon &amp; barber visits.
+            </h2>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <!-- COMPONENT: button-icon -->
+            <button id="review-prev" [disabled]="reviews().length < 2" (click)="moveReview(-1)" type="button" aria-label="Previous review" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <button id="review-next" [disabled]="reviews().length < 2" (click)="moveReview(1)" type="button" aria-label="Next review" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+
+        <article class="bg-surface-container-low border border-outline rounded-[24px] p-gutter-xl flex flex-col gap-gutter-md">
+          @if (review(); as item) {
+            <div class="flex items-center gap-1 text-on-warning" [attr.aria-label]="item.stars + ' out of 5 stars'">
+              @for (star of stars; track star) {
+                <span aria-hidden="true" class="material-symbols-outlined text-xl" [class.opacity-30]="star > item.stars" [class]="star <= item.stars ? '[font-variation-settings:_\'FILL\'_1]' : ''">star</span>
+              }
+            </div>
+          }
+          <blockquote id="review-quote" class="font-headline text-headline-lg text-on-surface text-pretty">{{ review()?.comment || 'No customer reviews yet.' }}</blockquote>
+          <p id="review-meta" class="font-body text-body-md text-on-surface-variant">{{ review()?.shop_name || '' }}</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Final CTA Banner -->
+    <section class="bg-primary text-on-primary py-section-lg">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg flex flex-col items-center text-center gap-gutter-lg">
+        <span class="font-label text-label-sm uppercase text-accent">Skip The Wait Today</span>
+        <h2 class="font-display text-display-md text-on-primary text-balance max-w-2xl">
+          Ready for a calmer salon &amp; barber experience?
+        </h2>
+        <div class="flex flex-wrap items-center justify-center gap-gutter-md">
+          <a routerLink="/customer" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
+            <span class="font-label text-label-lg">Join Live Queue / Find Shop</span>
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a routerLink="/customer/auth" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] border border-primary-container text-on-primary hover:bg-primary-container transition-colors duration-150">
+            <span class="font-label text-label-lg">Customer Sign In</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Structured 3-Column Footer -->
+  <footer class="bg-surface border-t border-outline py-section-sm">
+    <div class="max-w-[1200px] mx-auto px-gutter-lg grid grid-cols-12 gap-gutter-xl items-start">
+      <div class="col-span-4 flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-8 h-8 rounded-[8px] bg-primary text-accent flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]">content_cut</span>
+          </span>
+          <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+        </div>
+        <p class="font-body text-body-sm text-on-surface-variant text-pretty">
+          Skip the waiting room. Track your salon, ladies&#39; parlour, or barber chair in real time.
+        </p>
+      </div>
+
+      <div class="col-span-2 flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm uppercase text-on-surface-variant">Platform</span>
+        <a routerLink="/customer" class="font-body text-body-sm text-on-surface hover:text-primary">Customer Portal</a>
+        <a href="/static/demo.mp4" class="font-body text-body-sm text-on-surface hover:text-primary">Demo Video</a>
+        <a href="/presentation/pdf" class="font-body text-body-sm text-on-surface hover:text-primary">Why GroomNize (PDF)</a>
+      </div>
+
+      <div class="col-span-2 flex flex-col gap-gutter-sm">
+        <span class="font-label text-label-sm uppercase text-on-surface-variant">Support</span>
+        <a href="/visiting-card/pdf" class="font-body text-body-sm text-on-surface hover:text-primary">3D Visiting Card</a>
+        <a routerLink="/contact" class="font-body text-body-sm text-on-surface hover:text-primary">Contact Us</a>
+        <a routerLink="/terms" class="font-body text-body-sm text-on-surface hover:text-primary">Terms &amp; Privacy</a>
+      </div>
+
+      <div class="col-span-4 bg-surface-container border border-outline rounded-[16px] p-gutter-md flex flex-col gap-gutter-sm">
+        <span class="font-title text-title-md text-on-surface-container">Own or manage a salon, parlour, or barbershop?</span>
+        <a routerLink="/staff" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
+          <span>Visit Shop Partner Portal</span>
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+}

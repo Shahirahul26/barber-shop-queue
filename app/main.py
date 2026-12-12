@@ -43,7 +43,7 @@ from .schemas import (
     AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
     PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServicePackageCreate, ServicePackageOut, ServicePackageUpdate, ServiceUpdate, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
-    StaffProfileUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut,
+    StaffProfileUpdate, StaffSelfUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut,
 )
 from .security import create_access_token, create_customer_token, create_mpin_verification_token, current_staff, decode_access_token, hash_password, verify_password
 from .scheduling import appointment_buffer_minutes, barber_provides_services, calculate_available_slots_fast, eligible_barbers, next_reservation, scheduled_windows, shop_window, shop_zone
@@ -1369,6 +1369,22 @@ def register_shop(payload: AdminShopCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(owner)
     return staff_session(owner, approval_status="pending")
+
+
+@app.get("/api/auth/staff-profile")
+def staff_self_profile(staff: StaffUser = Depends(current_staff)):
+    return {"id": staff.id, "name": staff.name, "email": staff.email, "phone": staff.phone,
+            "role": staff.role, "shop_id": staff.shop_id, "is_active": staff.is_active}
+
+
+@app.patch("/api/auth/staff-profile")
+def update_staff_self_profile(payload: StaffSelfUpdate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    name = payload.name.strip()
+    if len(name) < 2:
+        raise HTTPException(status_code=422, detail="Enter a name with at least 2 characters.")
+    staff.name = name
+    db.commit()
+    return staff_self_profile(staff)
 
 
 @app.post("/api/auth/change-password")

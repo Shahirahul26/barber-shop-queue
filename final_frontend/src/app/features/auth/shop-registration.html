@@ -1,0 +1,72 @@
+<section class="wrap grid gap-5 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start">
+  <aside class="rounded-2xl bg-brand p-6 text-white lg:sticky lg:top-6">
+    <h1 class="page-title">Register your shop.</h1>
+    <p class="mt-3 max-w-prose leading-relaxed text-white/85">An admin reviews your application before you can sign in.</p>
+  </aside>
+  <div class="panel">
+    <h2 class="font-display text-xl">Business, KYC &amp; owner details</h2>
+    <form class="mt-6 grid gap-4" [formGroup]="form" (ngSubmit)="submit(confirmation, kycPhoto)">
+      <h3 class="border-b border-outline pb-2 font-semibold">Shop and business details</h3>
+      <label>Shop name<input formControlName="name" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('name') ? true : null" [attr.aria-describedby]="fieldError('name') ? 'shop-registration-name-error' : null">
+          @if (fieldError('name'); as error) { <span id="shop-registration-name-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+      <label>Street address<textarea formControlName="address" autocomplete="street-address" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('address') ? true : null" [attr.aria-describedby]="fieldError('address') ? 'shop-registration-address-error' : null"></textarea>
+          @if (fieldError('address'); as error) { <span id="shop-registration-address-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label>Shop phone (optional)<input type="tel" formControlName="phone" autocomplete="tel" class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('phone') ? true : null" [attr.aria-describedby]="fieldError('phone') ? 'shop-registration-phone-error' : null">
+          @if (fieldError('phone'); as error) { <span id="shop-registration-phone-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+        <label>Shop type<select formControlName="gender_type" class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('gender_type') ? true : null" [attr.aria-describedby]="fieldError('gender_type') ? 'shop-registration-gender_type-error' : null"><option value="unisex">Unisex</option><option value="men">Men</option><option value="women">Women</option></select>
+          @if (fieldError('gender_type'); as error) { <span id="shop-registration-gender_type-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+      </div>
+      <h3 class="border-b border-outline pb-2 font-semibold">KYC verification</h3>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label>Aadhaar number<input formControlName="aadhaar_number" inputmode="numeric" maxlength="12" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('aadhaar_number') ? true : null" [attr.aria-describedby]="fieldError('aadhaar_number') ? 'shop-registration-aadhaar_number-error' : null">
+          @if (fieldError('aadhaar_number'); as error) { <span id="shop-registration-aadhaar_number-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+        <label>PAN number<input formControlName="pan_number" maxlength="10" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('pan_number') ? true : null" [attr.aria-describedby]="fieldError('pan_number') ? 'shop-registration-pan_number-error' : null">
+          @if (fieldError('pan_number'); as error) { <span id="shop-registration-pan_number-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+      </div>
+      <label>Aadhaar or PAN photo<input type="file" accept="image/jpeg,image/png,image/webp" #kycPhoto (change)="selectFile(kycPhoto)" (blur)="form.controls.photo.markAsTouched()" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('photo') ? true : null" [attr.aria-describedby]="fieldError('photo') ? 'shop-registration-photo-error' : null">
+          @if (fieldError('photo'); as error) { <span id="shop-registration-photo-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+      <h3 class="border-b border-outline pb-2 font-semibold">Owner account</h3>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label>Owner name<input formControlName="owner_name" autocomplete="name" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('owner_name') ? true : null" [attr.aria-describedby]="fieldError('owner_name') ? 'shop-registration-owner_name-error' : null">
+          @if (fieldError('owner_name'); as error) { <span id="shop-registration-owner_name-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+        <label>Owner email<input type="email" formControlName="owner_email" autocomplete="email" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('owner_email') ? true : null" [attr.aria-describedby]="fieldError('owner_email') ? 'shop-registration-owner_email-error' : null">
+          @if (fieldError('owner_email'); as error) { <span id="shop-registration-owner_email-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+      </div>
+      <label>Password<input type="password" formControlName="owner_password" autocomplete="new-password" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('owner_password') ? true : null" [attr.aria-describedby]="fieldError('owner_password') ? 'shop-registration-owner_password-error' : null">
+          @if (fieldError('owner_password'); as error) { <span id="shop-registration-owner_password-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+        </label>
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" class="button-outline" [disabled]="location.pending() || request.pending()" (click)="locate()">Use device location (optional)</button>
+        @if (coordinates()) { <span class="pill" role="status">Location added</span> }
+      </div>
+      <app-request-feedback [error]="location.error()" [pending]="location.pending()" />
+      <div>
+        <label class="flex items-start gap-2"><input type="checkbox" class="aria-invalid:border-error mt-1" formControlName="terms_accepted" [attr.aria-invalid]="fieldError('terms_accepted') ? true : null" [attr.aria-describedby]="fieldError('terms_accepted') ? 'shop-registration-terms_accepted-error' : null">
+        <span>I agree to the <a class="link" routerLink="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label>
+        @if (fieldError('terms_accepted'); as error) { <span id="shop-registration-terms_accepted-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
+      </div>
+      <app-request-feedback [error]="request.error()" [pending]="request.pending()" />
+      <button class="button" [disabled]="request.pending() || location.pending()">Submit shop registration</button>
+    </form>
+    <a class="button-outline mt-5 w-full" routerLink="/staff">Back to sign in</a>
+  </div>
+  <dialog #confirmation (cancel)="$event.preventDefault()" aria-labelledby="confirmation-title"
+    class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-6 shadow-xl backdrop:bg-brand-deep/70">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="confirmation-title" class="text-xl font-bold">Shop registration successful</h2>
+      <button class="button-outline size-11 shrink-0 p-0" aria-label="Close" (click)="close(confirmation)">×</button>
+    </div>
+    <p class="muted mt-3 leading-relaxed">Your application was sent to the admin. You can sign in once your shop is approved.</p>
+    <button class="button mt-5 w-full" (click)="close(confirmation)" autofocus>OK</button>
+  </dialog>
+</section>

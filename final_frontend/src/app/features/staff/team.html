@@ -1,0 +1,44 @@
+<app-shop-page title="Team &amp; Staff">
+  <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
+  <article class="panel grid gap-4">
+    <h2 class="font-headline text-headline-md">Invite staff &amp; stylists</h2>
+    <p class="muted text-body-sm">Team members accept their invitation by email.</p>
+    <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="invite()">
+      <label>Full name<input formControlName="name" required></label>
+      <label>Email address<input type="email" formControlName="email" required></label>
+      <label>Role<select formControlName="role"><option value="barber">Stylist / Barber</option><option value="manager">Manager</option><option value="receptionist">Receptionist</option><option value="staff">Staff</option></select></label>
+      @if (form.controls.role.value === 'barber') {
+        <label>Start date<input type="date" formControlName="start"></label>
+        <label class="sm:col-span-2">Specialities (comma separated)<input formControlName="specialities"></label>
+      }
+      <button class="button !bg-accent !text-on-accent sm:col-span-2 sm:justify-self-start" [disabled]="request.pending()">Send invite link</button>
+    </form>
+  </article>
+  <section class="grid gap-3">
+    <h2 class="font-headline text-headline-md">Team members ({{ members().length }})</h2>
+    @for (item of invitations(); track item.id) {
+      <article class="panel flex flex-wrap items-center justify-between gap-3">
+        <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">Pending invitation · {{ item.role | titlecase }} · expires {{ item.expires_at | date:'mediumDate' }}</p></div>
+        <button type="button" class="button-outline" [disabled]="request.pending()" (click)="cancel(item.id)">Cancel invite</button>
+      </article>
+    }
+    @for (member of members(); track member.id) {
+      <article class="panel flex flex-wrap items-center justify-between gap-3">
+        <div><h3 class="text-title-lg">{{ member.name }}</h3><p class="text-body-sm">{{ member.role | titlecase }} · {{ member.is_active ? 'Active' : 'Inactive' }}</p></div>
+        @if (member.role !== 'owner') {
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="button-outline" [disabled]="request.pending()" (click)="password.reset(); resetTarget.set(member)">Reset password</button>
+            <button type="button" class="button-outline" [disabled]="request.pending()" (click)="toggle(member)">{{ member.is_active ? 'Deactivate' : 'Activate' }}</button>
+          </div>
+        }
+      </article>
+    }
+  </section>
+  @if (resetTarget(); as member) {
+    <section class="panel grid gap-3"><h2 class="text-title-lg">Reset password for {{ member.name }}</h2>
+      <label>Temporary password<input [formControl]="password" type="password" autocomplete="new-password" minlength="8"></label>
+      <div class="flex flex-wrap gap-2"><button class="button" [disabled]="password.invalid || request.pending()" (click)="resetPassword()">Save temporary password</button><button class="button-outline" (click)="password.reset(); resetTarget.set(null)">Cancel</button></div>
+    </section>
+  }
+</app-shop-page>

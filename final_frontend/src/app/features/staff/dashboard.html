@@ -1,0 +1,196 @@
+<div class="min-h-dvh bg-surface lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+  <aside class="sticky top-0 z-30 grid content-start gap-3 bg-primary p-4 text-white lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-primary-container lg:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <a routerLink="/" class="flex items-center gap-2">
+        <span class="grid size-9 place-items-center rounded-[8px] bg-accent text-on-accent" aria-hidden="true"><span class="material-symbols-outlined text-xl">content_cut</span></span>
+        <span class="font-headline text-headline-md">GroomNize</span>
+      </a>
+      @if (!barber) {
+        <button type="button" class="button !bg-accent !text-on-accent lg:hidden" [disabled]="request.pending()" (click)="select('walkIn')">+ Token</button>
+      }
+    </div>
+    <p class="hidden text-label-sm uppercase text-white/75 lg:block">Partner portal</p>
+    <nav aria-label="Shop operations" class="flex flex-wrap gap-1.5 lg:mt-4 lg:flex-col">
+      <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
+        [class]="tab() === 'queue' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
+        [attr.aria-pressed]="tab() === 'queue'" [disabled]="request.pending()" (click)="select('queue')">
+        <span class="material-symbols-outlined hidden! text-lg lg:inline!" aria-hidden="true">groups</span> Live queue
+        <span class="ml-auto rounded-full bg-white/20 px-2 text-mono-sm">{{ waiting().length }}</span>
+      </button>
+      <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
+        [class]="tab() === 'appointments' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
+        [attr.aria-pressed]="tab() === 'appointments'" [disabled]="request.pending()" (click)="select('appointments')">
+        <span class="material-symbols-outlined hidden! text-lg lg:inline!" aria-hidden="true">calendar_month</span> Appointments
+        @if (appointmentCount() !== null) {
+          <span class="ml-auto rounded-full bg-white/20 px-2 text-mono-sm">{{ appointmentCount() }}</span>
+        }
+      </button>
+      @if (!barber) {
+        <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
+          [class]="tab() === 'walkIn' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
+          [attr.aria-pressed]="tab() === 'walkIn'" [disabled]="request.pending()" (click)="select('walkIn')">
+          <span class="material-symbols-outlined hidden! text-lg lg:inline!" aria-hidden="true">add_circle</span><span class="lg:hidden">Walk-in</span><span class="hidden lg:inline">Generate token</span>
+        </button>
+      }
+    </nav>
+    <details class="rounded-xl bg-primary-deep/45 px-3 py-2 text-label-lg lg:mt-2">
+      <summary class="cursor-pointer">My account</summary>
+      <div class="grid gap-2 pt-2">
+        <app-shop-links />
+        <a [routerLink]="['/customer/shops', staff.shopId]">Customer view</a>
+        <button type="button" class="justify-self-start" (click)="signOut()">Log out</button>
+      </div>
+    </details>
+  </aside>
+  <div class="min-w-0">
+    <header class="border-b border-outline bg-surface px-4 py-4 sm:px-8 lg:sticky lg:top-0 lg:z-20">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-label-sm uppercase text-on-surface-variant">{{ shop()?.name || 'Shop dashboard' }} · {{ staff.role | titlecase }}</p>
+          <h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg">
+            @switch (tab()) {
+              @case ('queue') { {{ barber ? 'My queue' : 'Live queue' }} }
+              @case ('appointments') { Customer appointments }
+              @case ('walkIn') { Generate walk-in token }
+            }
+          </h1>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="select(tab())">Refresh</button>
+          @if (tab() === 'queue') {
+            @if (shop(); as currentShop) { @if (manage) {
+              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pause(!currentShop.queue_paused)">{{ currentShop.queue_paused ? 'Resume joins' : 'Pause new joins' }}</button>
+            } }
+            @if (!barber) { <button type="button" class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="select('walkIn')">+ Walk-in token</button> }
+          }
+        </div>
+      </div>
+    </header>
+    <main class="grid max-w-5xl gap-4 p-4 sm:p-8">
+      <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+      @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
+      @if (tab() === 'queue') {
+        <dl class="grid grid-cols-3 gap-2 sm:gap-4">
+          <div class="rounded-[16px] border border-outline bg-white p-3 sm:p-4"><dt class="text-body-sm text-on-surface-variant">Waiting now</dt><dd class="font-mono text-title-lg sm:text-mono-lg">{{ waiting().length }}</dd></div>
+          <div class="rounded-[16px] border border-outline bg-white p-3 sm:p-4"><dt class="text-body-sm text-on-surface-variant">In chair</dt><dd class="font-mono text-title-lg sm:text-mono-lg">{{ inChair() }}</dd></div>
+          <div class="rounded-[16px] border border-outline bg-white p-3 sm:p-4"><dt class="text-body-sm text-on-surface-variant">Avg. wait</dt><dd class="font-mono text-title-lg sm:text-mono-lg">{{ averageWait() }} <span class="text-body-sm">min</span></dd></div>
+        </dl>
+        @for (entry of queue(); track entry.id) {
+          <article class="grid min-w-0 gap-3 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-6">
+            <div class="flex flex-wrap items-start gap-3">
+              <span class="rounded-xl bg-primary px-3 py-2 font-mono text-title-lg text-white">{{ entry.token }}</span>
+              <div class="min-w-0 flex-1">
+                <h2 class="font-title text-title-lg wrap-break-word">{{ entry.customer_name }}</h2>
+                <p class="text-body-sm text-on-surface-variant">{{ entry.service_name }} · {{ entry.barber_name || 'Unassigned' }}</p>
+              </div>
+              <span class="rounded-full bg-surface-container px-3 py-1 text-label-sm text-primary">{{ entry.status | titlecase }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @for (action of actions(entry); track action) {
+                <button type="button" [class]="action === 'start' || action === 'complete' ? 'button !bg-accent !text-on-accent' : 'button-outline'" [disabled]="request.pending()" (click)="updateQueue(entry, action)">{{ action | titlecase }}</button>
+              }
+            </div>
+            @if (!barber && entry.status === 'waiting') {
+              <label class="border-t border-outline pt-3 sm:max-w-xs">Assign stylist or barber
+                <select aria-label="Assign stylist or barber" [value]="assignment()[entry.id] || 0" (change)="assign(entry.id, $event)" [disabled]="request.pending()">
+                  <option value="0">Keep current assignment</option>
+                  @for (item of shop()?.barbers ?? []; track item.id) { @if (item.is_active) { <option [value]="item.id">{{ item.name }}</option> } }
+                </select>
+              </label>
+            }
+          </article>
+        } @empty {
+          @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No queue entries.</p> }
+        }
+      } @else if (tab() === 'walkIn' && !barber) {
+        <article class="grid max-w-3xl gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
+          @if (shop()?.queue_paused) {
+            <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">New joins are paused for this shop.</p>
+          }
+          <form class="grid gap-4" [formGroup]="queueForm" (ngSubmit)="walkIn()">
+            <label><span>Customer name&nbsp;<span class="text-error" aria-hidden="true">*</span></span>
+              <input formControlName="customer_name" autocomplete="name" maxlength="100" required
+                [attr.aria-invalid]="walkInAttempted() && queueForm.controls.customer_name.value.trim().length < 2 ? true : null"
+                [attr.aria-describedby]="walkInAttempted() && queueForm.controls.customer_name.value.trim().length < 2 ? 'walk-in-name-error' : null">
+            </label>
+            @if (walkInAttempted() && queueForm.controls.customer_name.value.trim().length < 2) {
+              <p id="walk-in-name-error" class="text-body-sm text-error">Enter a customer name with at least 2 characters.</p>
+            }
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label>Phone number (optional)<input formControlName="phone" type="tel" autocomplete="tel" maxlength="20"
+                  [attr.aria-invalid]="queueForm.controls.phone.touched && queueForm.controls.phone.invalid ? true : null"
+                  [attr.aria-describedby]="queueForm.controls.phone.touched && queueForm.controls.phone.invalid ? 'walk-in-phone-error' : null">
+                @if (queueForm.controls.phone.touched && queueForm.controls.phone.invalid) {
+                  <span id="walk-in-phone-error" class="text-body-sm text-error">Enter a phone number with 10 to 20 characters using digits, spaces, +, or hyphens.</span>
+                }
+              </label>
+              <label>Email address (optional)<input formControlName="email" type="email" autocomplete="email"
+                  [attr.aria-invalid]="queueForm.controls.email.touched && queueForm.controls.email.invalid ? true : null"
+                  [attr.aria-describedby]="queueForm.controls.email.touched && queueForm.controls.email.invalid ? 'walk-in-email-error' : null">
+                @if (queueForm.controls.email.touched && queueForm.controls.email.invalid) {
+                  <span id="walk-in-email-error" class="text-body-sm text-error">Enter a valid email address, such as name@example.com.</span>
+                }
+              </label>
+            </div>
+            <fieldset class="grid min-w-0 gap-2" aria-describedby="walk-in-service-status">
+              <legend class="mb-2 text-title-md">Select services or packages&nbsp;<span class="text-error" aria-hidden="true">*</span></legend>
+              @for (service of shop()?.services ?? []; track service.id) {
+                @if (service.is_active) {
+                  <label class="flex items-center justify-between gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="queueForm.controls.service_ids.value.includes(service.id)">
+                    <input type="checkbox" [checked]="queueForm.controls.service_ids.value.includes(service.id)" (change)="toggleWalkInSelection('service_ids', service.id)">
+                    <span class="flex-1">{{ service.name }}<small class="block text-on-surface-variant">{{ service.duration_minutes }} min</small></span>
+                    <span>₹{{ service.price_rupees }}</span>
+                  </label>
+                }
+              }
+              @for (item of shop()?.packages ?? []; track item.id) {
+                @if (item.is_active) {
+                  <label class="flex items-center justify-between gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="queueForm.controls.package_ids.value.includes(item.id)">
+                    <input type="checkbox" [checked]="queueForm.controls.package_ids.value.includes(item.id)" (change)="toggleWalkInSelection('package_ids', item.id)">
+                    <span class="flex-1">{{ item.name }}<small class="block text-on-surface-variant">{{ item.total_duration_minutes }} min · Package</small></span>
+                    <span>₹{{ item.offer_price_rupees }}</span>
+                  </label>
+                }
+              }
+              <p id="walk-in-service-status" class="text-body-sm" [class.text-error]="walkInAttempted() && !queueForm.controls.service_ids.value.length && !queueForm.controls.package_ids.value.length">
+                @if (walkInAttempted() && !queueForm.controls.service_ids.value.length && !queueForm.controls.package_ids.value.length) {
+                  Select at least one service or package.
+                } @else { You can select more than one. }
+              </p>
+            </fieldset>
+            <label>Assign stylist / barber (optional)
+              <select formControlName="barber_id">
+                <option [ngValue]="0">First available</option>
+                @for (item of shop()?.barbers ?? []; track item.id) { @if (item.is_active) { <option [ngValue]="item.id">{{ item.name }}</option> } }
+              </select>
+            </label>
+            <button class="button !bg-accent !text-on-accent sm:justify-self-start" [disabled]="request.pending() || !shop() || !!shop()?.queue_paused">Add to live queue</button>
+          </form>
+        </article>
+      } @else if (tab() === 'appointments') {
+        @for (item of appointments(); track item.id) {
+          <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+            <div class="flex min-w-0 flex-wrap items-start gap-3">
+              <span class="rounded-xl bg-primary px-3 py-2 font-mono text-title-lg text-white">{{ item.token }}</span>
+              <div class="min-w-0 flex-1">
+                <h2 class="font-title text-title-lg wrap-break-word">{{ item.customer_name }}</h2>
+                <p class="text-body-sm text-on-surface-variant">{{ item.service_name }} · {{ item.barber_name || 'First available' }}</p>
+                <p class="mt-1 text-body-sm">{{ item.scheduled_at | date:'EEE, d MMM · h:mm a' }} · {{ item.status | titlecase }}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @if (item.status === 'booked' && !barber) { <button class="button-outline" [disabled]="request.pending()" (click)="status(item, 'confirmed')">Confirm</button> }
+              @if (item.status === 'booked' || item.status === 'confirmed' || item.status === 'queued') {
+                <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="status(item, 'serving')">Check in &amp; start</button>
+              }
+              @if (item.status === 'serving') { <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="status(item, 'completed')">Complete</button> }
+              @if (!barber && item.status !== 'no_show') { <button class="button-outline !text-error" [disabled]="request.pending()" (click)="status(item, 'cancelled')">Cancel appointment</button> }
+            </div>
+          </article>
+        } @empty {
+          @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No appointments to show.</p> }
+        }
+      }
+    </main>
+  </div>
+</div>

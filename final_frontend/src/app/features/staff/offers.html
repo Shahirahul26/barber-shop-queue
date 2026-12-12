@@ -1,0 +1,90 @@
+<app-shop-page title="Offers &amp; Broadcast">
+  <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
+  <div class="grid items-start gap-4 xl:grid-cols-[7fr_5fr]">
+    <form class="panel grid gap-4" [formGroup]="form" (ngSubmit)="create()">
+      <h2 class="font-headline text-headline-md">Create festival / occasion offer</h2>
+      <label>Offer title<input formControlName="title" required></label>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label>Target gender<select formControlName="target_gender"><option value="unisex">Unisex</option><option value="women">Women</option><option value="men">Men</option></select></label>
+        <label>Occasion<select formControlName="occasion"><option value="custom">Custom</option><option value="diwali">Diwali</option><option value="holi">Holi</option><option value="eid">Eid</option><option value="wedding">Wedding</option><option value="weekend">Weekend</option></select></label>
+      </div>
+      <fieldset class="min-w-0"><legend class="mb-2 font-semibold">Choose a flyer image</legend>
+        <div class="grid grid-cols-3 gap-2">
+          @for (choice of flyerChoices; track choice.url) {
+            <button type="button" class="overflow-hidden rounded-xl border border-outline text-center text-body-sm" [attr.aria-pressed]="image() === choice.url"
+                [class.ring-2]="image() === choice.url" (click)="image.set(choice.url)">
+              <img [src]="choice.url" alt="" class="aspect-video w-full object-cover"><span class="block p-1">{{ choice.label }}</span>
+            </button>
+          }
+        </div>
+        <label class="mt-2">Upload flyer (optional)<input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event)" [disabled]="request.pending()"></label>
+      </fieldset>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label>Discount type<select formControlName="discount_type"><option value="percent">Percentage</option><option value="flat">Flat amount (₹)</option></select></label>
+        <label>Discount value<input type="number" min="1" formControlName="discount_value" required></label>
+        <label>Promo code<input formControlName="promo_code" maxlength="30" required></label>
+        <label>Valid until<input type="datetime-local" formControlName="valid_until" required></label>
+        <label>Max redemptions (optional)<input type="number" formControlName="max_redemptions" min="1"></label>
+      </div>
+      <label>Description (optional)<textarea formControlName="description" maxlength="500"></textarea></label>
+      <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">Create coupon</button>
+    </form>
+    <section class="panel grid gap-3">
+      <h2 class="font-headline text-headline-md">Shop offers ({{ offers().length }})</h2>
+      @for (offer of offers(); track offer.id) {
+        <article class="grid gap-2 rounded-xl border border-outline p-3">
+          @if (offer.image_url) { <img [src]="offer.image_url" alt="" class="h-28 w-full rounded-lg object-cover"> }
+          <h3 class="text-title-lg">{{ offer.title }}</h3>
+          <p class="text-body-sm">{{ offer.promo_code }} · {{ offer.is_active ? 'Active' : 'Paused' }} · {{ offer.redemption_count }} redeemed</p>
+          <p class="text-body-sm text-on-surface-variant">Until {{ offer.valid_until | date:'medium' }}</p>
+          <div class="flex flex-wrap gap-2">
+            <button class="button-outline" [disabled]="request.pending()" (click)="toggle(offer)">{{ offer.is_active ? 'Pause' : 'Resume' }}</button>
+            <button class="button-outline !text-error" [disabled]="request.pending()" (click)="confirmDelete.set(offer)">Delete</button>
+            @if (offer.image_url) { <a class="button-outline" [href]="offer.image_url" download>Download flyer</a> }
+          </div>
+        </article>
+      } @empty { @if (!request.pending()) { <p class="muted">No offers yet.</p> } }
+      @if (confirmDelete(); as offer) {
+        <div class="grid gap-2 rounded-xl bg-warning p-3 text-on-warning">
+          <p>Delete {{ offer.title }}?</p><div class="flex flex-wrap gap-2">
+            <button class="button-outline" (click)="confirmDelete.set(null)">Keep offer</button>
+            <button class="button !bg-error" [disabled]="request.pending()" (click)="remove()">Confirm delete</button>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+  <form class="panel grid gap-4" [formGroup]="message" (ngSubmit)="send()">
+    <h2 class="font-headline text-headline-md">Broadcast to past customers</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label>Attach offer (optional)<select formControlName="offer_id"><option [ngValue]="null">No offer</option>
+        @for (offer of offers(); track offer.id) { <option [ngValue]="offer.id">{{ offer.title }}</option> }
+      </select></label>
+      <label>Load template<select #template (change)="useTemplate(+template.value)"><option value="-1">Choose a template</option>
+        @for (item of templates(); track $index) { <option [value]="$index">{{ item.name }}</option> }
+      </select></label>
+      <label>Audience<select formControlName="audience_segment"><option value="all_past">All past customers</option><option value="recent_90d">Visited in the last 90 days</option><option value="inactive_30d">Inactive for 30 days</option></select></label>
+      <label>Channel<select formControlName="channel"><option value="email">Email</option><option value="push">Push</option><option value="both">Email &amp; push</option></select></label>
+    </div>
+    <label>Subject<input formControlName="subject" maxlength="160" required></label>
+    <label>Message template<textarea formControlName="body_template" maxlength="2000" rows="5" required></textarea></label>
+    <div class="flex flex-wrap gap-2">
+      @for (item of placeholders; track item.token) { <button class="button-outline" type="button" (click)="append(item.token)">+ {{ item.label }}</button> }
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="grow">Template name<input [formControl]="templateName" maxlength="100"></label>
+      <button class="button-outline" type="button" [disabled]="request.pending()" (click)="saveTemplate()">Save as template</button>
+    </div>
+    @if (confirmSend()) { <p class="rounded-xl bg-warning p-3 text-on-warning">Send to the selected audience now?</p> }
+    <div class="flex flex-wrap gap-2">
+      <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">{{ confirmSend() ? 'Confirm and send' : 'Send broadcast now' }}</button>
+      @if (confirmSend()) { <button class="button-outline" type="button" (click)="confirmSend.set(false)">Cancel</button> }
+    </div>
+  </form>
+  <section class="panel grid gap-2"><h2 class="font-headline text-headline-md">Recent broadcasts</h2>
+    @for (campaign of campaigns(); track campaign.id) {
+      <p class="border-b border-outline py-2 text-body-sm"><strong>{{ campaign.subject }}</strong> · {{ campaign.sent_count }} sent · {{ campaign.failed_count }} failed</p>
+    } @empty { <p class="muted">No broadcasts yet.</p> }
+  </section>
+</app-shop-page>

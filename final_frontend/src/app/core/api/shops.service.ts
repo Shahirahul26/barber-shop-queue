@@ -1,0 +1,55 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { authenticated } from '../auth/session.interceptor';
+import { Appointment, AppointmentStatus, BookingGuest, CreateService, QueueAction, QueueEntry, Service, Shop, Slot, StaffMember, VisitRequest, VisitSelection } from './shop.models';
+
+@Injectable({ providedIn: 'root' })
+export class ShopsService {
+  private readonly http = inject(HttpClient);
+  list() { return firstValueFrom(this.http.get<Shop[]>('/api/shops')); }
+  nearby(latitude: number, longitude: number) {
+    const params = new HttpParams().set('latitude', latitude).set('longitude', longitude).set('radius_km', 25);
+    return firstValueFrom(this.http.get<Shop[]>('/api/marketplace/nearby', { params }));
+  }
+  shop(id: number) { return firstValueFrom(this.http.get<Shop>('/api/shops/' + id)); }
+
+  async slots(id: number, date: string, selection: VisitSelection): Promise<Slot[]> {
+    let params = new HttpParams().set('appointment_date', date).appendAll({
+      service_ids: selection.service_ids, package_ids: selection.package_ids,
+    });
+    if (selection.barber_id) params = params.set('barber_id', selection.barber_id);
+    return (await firstValueFrom(this.http.get<{ slots: Slot[] }>(`/api/shops/${id}/appointment-slots`, { params }))).slots;
+  }
+
+  join(id: number, payload: VisitRequest) {
+    return firstValueFrom(this.http.post<QueueEntry>(`/api/shops/${id}/queue`, { ...payload, source: 'online' }, authenticated('customer')));
+  }
+  walkIn(id: number, payload: VisitRequest) {
+    return firstValueFrom(this.http.post<QueueEntry>(`/api/shops/${id}/queue`, { ...payload, source: 'walk_in' }, authenticated('staff')));
+  }
+  book(id: number, payload: VisitRequest, scheduled_at: string, guest?: BookingGuest) {
+    return firstValueFrom(this.http.post<Appointment>(`/api/shops/${id}/appointments`, { ...payload, ...guest, scheduled_at }, authenticated('customer')));
+  }
+  customerQueues() { return firstValueFrom(this.http.get<QueueEntry[]>('/api/customer-auth/active-queues', authenticated('customer'))); }
+  customerAppointments() { return firstValueFrom(this.http.get<Appointment[]>('/api/customer-auth/active-appointments', authenticated('customer'))); }
+
+  cancelVisit(public_token: string, kind: 'queue' | 'appointment') {
+    return firstValueFrom(this.http.post(`/api/my-${kind}/cancel`, { public_token }, authenticated('customer')));
+  }
+  staffQueue(id: number) { return firstValueFrom(this.http.get<QueueEntry[]>(`/api/shops/${id}/queue`, authenticated('staff'))); }
+  staffAppointments(id: number) { return firstValueFrom(this.http.get<Appointment[]>(`/api/shops/${id}/appointments`, authenticated('staff'))); }
+  queueAction(id: number, action: QueueAction, barber_id?: number) {
+    return firstValueFrom(this.http.post<QueueEntry>(`/api/queue/${id}/action`, { action, barber_id }, authenticated('staff')));
+  }
+  appointmentAction(id: number, status: AppointmentStatus) {
+    return firstValueFrom(this.http.patch<Appointment>(`/api/appointments/${id}`, { status }, authenticated('staff')));
+  }
+  pauseQueue(id: number, queue_paused: boolean) {
+    return firstValueFrom(this.http.patch<Shop>(`/api/shops/${id}/state`, { queue_paused }, authenticated('staff')));
+  }
+  team(id: number) { return firstValueFrom(this.http.get<StaffMember[]>(`/api/shops/${id}/staff`, authenticated('staff'))); }
+  createService(id: number, service: CreateService) {
+    return firstValueFrom(this.http.post<Service>(`/api/shops/${id}/services`, service, authenticated('staff')));
+  }
+}

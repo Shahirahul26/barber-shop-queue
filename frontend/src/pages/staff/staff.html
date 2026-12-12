@@ -1,277 +1,633 @@
-<header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!"><a class="brand" href="/"><img src="/static/groomnize-icon.png" alt="GroomNize" class="brand-logo-img" /><span>GROOM<span>NIZE</span></span></a><div class="flex! items-center! gap-[14px]!"><a id="staff-admin-link" href="/admin" class="font-bold! text-[color:#0f766e]! hidden">Platform Admin (Approve Shops) &rarr;</a><a href="/contact">Contact Us</a><a href="/customer">Customer view</a></div></header>
-  <main class="staff-main mx-auto w-[calc(100%-2rem)]! max-w-6xl sm:w-[calc(100%-3rem)]!">
-    <section id="staff-banner" class="staff-banner"><p id="banner-eyebrow" class="eyebrow">GROOMNIZE FOR SHOPS</p><h1 id="banner-title">Less waiting. More great cuts.</h1><p id="banner-message">Keep every chair productive while customers follow their queue from anywhere.</p></section>
-    <div class="staff-auth-tabs-wrap w-full!" id="staff-auth-tabs-wrap">
-      <div class="staff-auth-tabs" role="tablist">
-        <button type="button" id="tab-staff-signin" class="staff-tab-btn active" role="tab" aria-selected="true">Staff & Barber Sign In</button>
-        <button type="button" id="tab-staff-register" class="staff-tab-btn" role="tab" aria-selected="false">Register New Barber Shop</button>
+<header class="topbar gap-3 px-4! sm:px-6! xl:px-[max(2rem,calc((100%-72rem)/2))]!"><a class="brand" href="/"><img
+      src="/static/groomnize-icon.png" alt="GroomNize" class="brand-logo-img" /><span>GROOM<span>NIZE</span></span></a>
+  <div class="flex! items-center! gap-[14px]!"><a id="staff-admin-link" href="/admin"
+      class="font-bold! text-[color:#0f766e]! hidden">Platform Admin (Approve Shops) &rarr;</a><a
+      href="/contact">Contact Us</a><a href="/customer">Customer view</a></div>
+</header>
+<main class="staff-main mx-auto w-[calc(100%-2rem)]! max-w-6xl sm:w-[calc(100%-3rem)]!">
+  <section id="staff-banner" class="staff-banner">
+    <p id="banner-eyebrow" class="eyebrow">GROOMNIZE FOR SHOPS</p>
+    <h1 id="banner-title">Less waiting. More great cuts.</h1>
+    <p id="banner-message">Keep every chair productive while customers follow their queue from anywhere.</p>
+  </section>
+  <div class="staff-auth-tabs-wrap w-full!" id="staff-auth-tabs-wrap">
+    <div class="staff-auth-tabs" role="tablist">
+      <button type="button" id="tab-staff-signin" #staffSignInTab class="staff-tab-btn active" role="tab"
+        aria-selected="true">Staff & Barber Sign In</button>
+      <button type="button" id="tab-staff-register" class="staff-tab-btn" role="tab" aria-selected="false">Register New
+        Barber Shop</button>
+    </div>
+  </div>
+  <section id="staff-error" class="[margin:0_0_12px]! error" role="alert" aria-live="assertive"></section>
+  <p id="staff-success" class="[margin:0_0_12px]! success" role="status" aria-live="polite"></p>
+  <dialog id="shop-registration-confirmation" #shopRegistrationConfirmation
+    aria-labelledby="shop-registration-confirmation-title" aria-describedby="shop-registration-confirmation-copy"
+    (cancel)="$event.preventDefault()" (close)="staffSignInTab.focus()"
+    class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[22px] border border-[#d9dfda] bg-[#fffef9] p-5 text-[#17231c] shadow-2xl backdrop:bg-[#102c27]/65 sm:p-7">
+    <div class="flex items-start justify-between gap-3">
+      <span aria-hidden="true"
+        class="grid size-11 shrink-0 place-items-center rounded-full bg-[#eef7ed] text-xl leading-none font-bold text-[#0f3d32]">✓</span>
+      <button type="button" aria-label="Close" (click)="shopRegistrationConfirmation.close()"
+        class="ghost grid size-11 shrink-0 place-items-center p-0! text-xl leading-none text-[#0f3d32]!">×</button>
+    </div>
+    <h2 id="shop-registration-confirmation-title" class="mt-4 mb-2 text-xl/snug! sm:text-2xl/snug!">Shop registration
+      successful</h2>
+    <p id="shop-registration-confirmation-copy" class="m-0 text-sm/relaxed sm:text-base/relaxed">Your shop registration
+      has been sent to the admin for approval. You can sign in once the admin approves your shop.</p>
+    <button type="button" autofocus (click)="shopRegistrationConfirmation.close()"
+      class="mt-5 min-h-11 w-full bg-[#0f3d32]! px-6 text-sm/snug! text-white! sm:ms-auto sm:block sm:w-auto">OK</button>
+  </dialog>
+  <section id="login-panel"
+    class="auth-layout grid-cols-1! gap-4! lg:grid-cols-2! lg:gap-6! [&>div]:min-w-0 [&>.panel]:p-5! sm:[&>.panel]:p-8!">
+    <div class="panel signin-card">
+      <!-- Fast MPIN Step for returning staff on trusted device -->
+      <div id="staff-mpin-step" class="hidden">
+        <p class="eyebrow">FAST SIGN IN</p>
+        <h2 id="staff-mpin-title">Sign in with MPIN</h2>
+        <div id="staff-saved-device-banner" class="saved-device-banner hidden">
+          <span id="staff-saved-email-badge"></span>
+          <button type="button" id="staff-switch-account-btn" class="switch-account-btn">Use another email</button>
+        </div>
+        <p id="staff-mpin-copy" class="muted">Enter your 6-digit MPIN to sign in on this trusted device.</p>
+        <form id="staff-fast-mpin-form" class="single-column-form" action="javascript:void(0);">
+          <label>6-digit MPIN
+            <input id="staff-fast-login-mpin" class="mpin-input" type="password" inputmode="numeric"
+              pattern="[0-9]&#123;6&#125;" maxlength="6" placeholder="••••••" required />
+          </label>
+          <button id="staff-fast-mpin-submit" type="submit" class="auth-primary-submit">Sign in <span>→</span></button>
+        </form>
+        <div class="auth-link-row">
+          <button type="button" class="forgot-link back-to-password-login">Sign in with password instead</button>
+          <button type="button" id="staff-fast-forgot-password" class="forgot-link">Forgot password?</button>
+        </div>
+        <div class="mt-[4px]! auth-link-row">
+          <button type="button" id="staff-signin-email-otp-btn" class="forgot-link">Sign in with Email OTP
+            instead</button>
+          <button type="button" id="staff-fast-forgot-mpin" class="forgot-link">Forgot MPIN?</button>
+        </div>
+      </div>
+
+      <!-- Standard Password Login Step -->
+      <div id="staff-password-step">
+        <h2>Staff sign in</h2>
+        <form id="login-form">
+          <label>Email or phone number<input id="email" type="text" autocomplete="username" required /></label>
+          <label>Password<input id="password" type="password" minlength="8" autocomplete="current-password"
+              required /></label>
+          <button type="submit">Sign in</button>
+        </form>
+        <div class="auth-link-row">
+          <button type="button" id="show-mpin-login" class="forgot-link">Use MPIN</button>
+          <button type="button" id="show-forgot-password" class="forgot-link">Forgot password?</button>
+        </div>
+        <div class="mt-[4px]! auth-link-row">
+          <button type="button" id="staff-pw-email-otp-btn" class="forgot-link">Sign in with Email OTP instead</button>
+        </div>
+      </div>
+
+      <!-- Email OTP Sign In Step -->
+      <div id="staff-otp-step" class="hidden">
+        <p class="eyebrow">EMAIL OTP SIGN IN</p>
+        <h2>Sign in with Email OTP</h2>
+        <form id="staff-otp-request-form" class="single-column-form">
+          <label>Registered email or phone<input id="staff-otp-identifier" type="text" autocomplete="username"
+              required /></label>
+          <button id="staff-send-otp-btn" type="submit">Send OTP <span>→</span></button>
+        </form>
+        <form id="staff-otp-verify-form" class="mt-[10px]! single-column-form hidden">
+          <p id="staff-otp-status" class="muted"></p>
+          <p id="staff-otp-dev-helper" class="font-bold! text-[color:#0f3d32]! muted hidden"></p>
+          <label>6-digit OTP<input id="staff-otp-code" class="mpin-input" type="text" inputmode="numeric"
+              pattern="[0-9]&#123;6&#125;" maxlength="6" placeholder="••••••" required /></label>
+          <button id="staff-verify-otp-btn" type="submit">Verify &amp; Sign in <span>→</span></button>
+          <button id="staff-resend-otp-btn" type="button" class="forgot-link">Resend OTP</button>
+        </form>
+        <div class="mt-[8px]! auth-link-row">
+          <button type="button" class="forgot-link back-to-password-login">← Sign in with password instead</button>
+        </div>
       </div>
     </div>
-    <section id="staff-error" class="[margin:0_0_12px]! error" role="alert" aria-live="assertive"></section><p id="staff-success" class="[margin:0_0_12px]! success" role="status" aria-live="polite"></p>
-    <section id="login-panel" class="auth-layout grid-cols-1! gap-4! lg:grid-cols-2! lg:gap-6! [&>div]:min-w-0 [&>.panel]:p-5! sm:[&>.panel]:p-8!">
-      <div class="panel signin-card">
-        <!-- Fast MPIN Step for returning staff on trusted device -->
-        <div id="staff-mpin-step" class="hidden">
-          <p class="eyebrow">FAST SIGN IN</p>
-          <h2 id="staff-mpin-title">Sign in with MPIN</h2>
-          <div id="staff-saved-device-banner" class="saved-device-banner hidden">
-            <span id="staff-saved-email-badge"></span>
-            <button type="button" id="staff-switch-account-btn" class="switch-account-btn">Use another email</button>
-          </div>
-          <p id="staff-mpin-copy" class="muted">Enter your 6-digit MPIN to sign in on this trusted device.</p>
-          <form id="staff-fast-mpin-form" class="single-column-form" action="javascript:void(0);">
-            <label>6-digit MPIN
-              <input id="staff-fast-login-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" placeholder="••••••" required />
-            </label>
-            <button id="staff-fast-mpin-submit" type="submit" class="auth-primary-submit">Sign in <span>→</span></button>
-          </form>
-          <div class="auth-link-row">
-            <button type="button" class="forgot-link back-to-password-login">Sign in with password instead</button>
-            <button type="button" id="staff-fast-forgot-password" class="forgot-link">Forgot password?</button>
-          </div>
-          <div class="mt-[4px]! auth-link-row">
-            <button type="button" id="staff-signin-email-otp-btn" class="forgot-link">Sign in with Email OTP instead</button>
-            <button type="button" id="staff-fast-forgot-mpin" class="forgot-link">Forgot MPIN?</button>
-          </div>
-        </div>
-
-        <!-- Standard Password Login Step -->
-        <div id="staff-password-step">
-          <h2>Staff sign in</h2>
-          <form id="login-form">
-            <label>Email or phone number<input id="email" type="text" autocomplete="username" required /></label>
-            <label>Password<input id="password" type="password" minlength="8" autocomplete="current-password" required /></label>
-            <button type="submit">Sign in</button>
-          </form>
-          <div class="auth-link-row">
-            <button type="button" id="show-mpin-login" class="forgot-link">Use MPIN</button>
-            <button type="button" id="show-forgot-password" class="forgot-link">Forgot password?</button>
-          </div>
-          <div class="mt-[4px]! auth-link-row">
-            <button type="button" id="staff-pw-email-otp-btn" class="forgot-link">Sign in with Email OTP instead</button>
-          </div>
-        </div>
-
-        <!-- Email OTP Sign In Step -->
-        <div id="staff-otp-step" class="hidden">
-          <p class="eyebrow">EMAIL OTP SIGN IN</p>
-          <h2>Sign in with Email OTP</h2>
-          <form id="staff-otp-request-form" class="single-column-form">
-            <label>Registered email or phone<input id="staff-otp-identifier" type="text" autocomplete="username" required /></label>
-            <button id="staff-send-otp-btn" type="submit">Send OTP <span>→</span></button>
-          </form>
-          <form id="staff-otp-verify-form" class="mt-[10px]! single-column-form hidden">
-            <p id="staff-otp-status" class="muted"></p>
-            <p id="staff-otp-dev-helper" class="font-bold! text-[color:#0f3d32]! muted hidden"></p>
-            <label>6-digit OTP<input id="staff-otp-code" class="mpin-input" type="text" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" placeholder="••••••" required /></label>
-            <button id="staff-verify-otp-btn" type="submit">Verify &amp; Sign in <span>→</span></button>
-            <button id="staff-resend-otp-btn" type="button" class="forgot-link">Resend OTP</button>
-          </form>
-          <div class="mt-[8px]! auth-link-row">
-            <button type="button" class="forgot-link back-to-password-login">← Sign in with password instead</button>
-          </div>
-        </div>
+    <aside class="panel register-promo">
+      <div>
+        <p class="eyebrow">NEW SHOP</p>
+        <h2>Bring your barber shop online.</h2>
+        <p class="muted">Create your shop, team, services, QR code and live queue.</p>
+        <button type="button" id="show-registration" class="secondary">Register my barber shop</button>
       </div>
-      <aside class="panel register-promo">
-        <div>
-          <p class="eyebrow">NEW SHOP</p>
-          <h2>Bring your barber shop online.</h2>
-          <p class="muted">Create your shop, team, services, QR code and live queue.</p>
-          <button type="button" id="show-registration" class="secondary">Register my barber shop</button>
+      <div id="register-promo-image" class="data-[banner]:[background-image:var(--banner-image)]! register-promo-image"
+        role="img" aria-label="Barber shop registration"></div>
+    </aside>
+  </section>
+  <section id="staff-mpin-login-panel" class="panel auth-narrow hidden">
+    <p class="eyebrow">TRUSTED DEVICE</p>
+    <h2>Sign in with MPIN</h2>
+    <form id="staff-mpin-login-form"><label>Email or phone number<input id="staff-mpin-identifier"
+          autocomplete="username" required /></label><label>6-digit MPIN<input id="staff-login-mpin" class="mpin-input"
+          type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><button>Sign
+        in</button></form>
+    <div class="auth-link-row"><button type="button" class="forgot-link back-to-login">Use password</button><button
+        type="button" id="staff-forgot-mpin" class="forgot-link">Forgot MPIN?</button></div>
+  </section>
+  <section id="staff-mpin-setup-panel" class="panel auth-narrow hidden">
+    <p class="eyebrow">SECURE YOUR ACCOUNT</p>
+    <h2>Create your 6-digit MPIN</h2>
+    <p class="muted">This device will remain trusted for 90 days.</p>
+    <form id="staff-mpin-setup-form"><label>New MPIN<input id="staff-new-mpin" class="mpin-input" type="password"
+          inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><label>Confirm MPIN<input
+          id="staff-confirm-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;"
+          maxlength="6" required /></label><button>Save MPIN and continue</button></form>
+  </section>
+  <section id="forgot-password-panel" class="panel hidden">
+    <h2>Forgot password</h2>
+    <p class="muted">Enter your registered email or phone number. We will send the reset link to your registered email.
+    </p>
+    <form id="forgot-password-form"><label>Email or phone number<input id="forgot-identifier" required
+          autocomplete="username" /></label><button type="submit">Send reset link</button></form>
+    <p id="forgot-result" class="success"></p><button type="button" class="ghost back-to-login">Back to sign in</button>
+  </section>
+  <section id="reset-password-panel" class="panel hidden">
+    <h2>Choose a new password</h2>
+    <form id="reset-password-form"><label>New password<input id="reset-new-password" type="password" minlength="8"
+          autocomplete="new-password" required /></label><label>Confirm new password<input id="reset-confirm-password"
+          type="password" minlength="8" autocomplete="new-password" required /></label><button type="submit">Reset
+        password</button></form>
+  </section>
+  <section id="team-invite-panel" class="panel auth-narrow hidden">
+    <p class="eyebrow">TEAM INVITATION</p>
+    <h2 id="team-invite-heading">Join Shop</h2>
+    <p id="team-invite-desc" class="muted"></p>
+    <form id="team-invite-form"><label>Create your login password (min 8 characters)<input id="team-invite-password"
+          type="password" minlength="8" autocomplete="new-password" required /></label>
+      <div class="actions"><button type="submit">Approve &amp; Join Shop</button><button type="button"
+          id="team-invite-decline" class="ghost">Decline</button></div>
+    </form>
+  </section>
+  <section id="registration-panel" class="panel hidden">
+    <h2>Register your shop</h2>
+    <p class="muted">Create your shop page, owner login and unique customer QR.</p>
+    <form id="registration-form"><label>Shop name<input id="register-shop-name" minlength="2"
+          autocomplete="organization" required /></label><label>Shop category<select id="register-gender-type" required>
+          <option value="unisex" selected>✨ Unisex Salon</option>
+          <option value="men">🧔 Men's Salon</option>
+          <option value="women">💇‍♀️ Ladies Parlour</option>
+        </select></label><label>Phone<input id="register-phone" type="tel" inputmode="tel"
+          pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;"
+          title="Enter a valid 10-digit mobile number (starting with 6-9) or +country code" /></label><label>GST number
+        (optional)<input id="register-gst" minlength="15" maxlength="15"
+          pattern="[0-9A-Za-z]&#123;15&#125;" /></label><label><span>Aadhaar card number&nbsp;<span
+            class="mandatory-star">*</span></span><input id="register-aadhaar" inputmode="numeric" minlength="12"
+          maxlength="12" pattern="[0-9]&#123;12&#125;" title="Enter 12-digit Aadhaar number"
+          placeholder="12-digit Aadhaar number" required /></label><label><span>PAN card number&nbsp;<span
+            class="mandatory-star">*</span></span><input class="uppercase!" id="register-pan" minlength="10"
+          maxlength="10" pattern="[A-Za-z]&#123;5&#125;[0-9]&#123;4&#125;[A-Za-z]"
+          title="Enter 10-character PAN (e.g. ABCDE1234F)" placeholder="e.g. ABCDE1234F"
+          required /></label><label><span>Aadhaar / PAN card photo&nbsp;<span
+            class="mandatory-star">*</span></span><input id="register-kyc-doc" type="file"
+          accept="image/jpeg,image/png,image/webp" required /></label><label>Address<input id="register-address"
+          minlength="5" autocomplete="street-address" required /></label>
+      <div class="geo-helper-card">
+        <div class="geo-helper-header">
+          <div class="geo-helper-title"><span class="geo-icon">📍</span><strong>Shop Location & Navigation (Free Google
+              Maps)</strong></div>
+          <p class="small-note muted">Coordinates allow customers to find your shop and navigate with turn-by-turn
+            Google Maps directions. Don't know them? Use one of the free helpers below: During registration, your
+            browser may ask for device location if you leave the coordinates blank. Only allow this if you are at your
+            shop.</p>
         </div>
-        <div id="register-promo-image" class="data-[banner]:[background-image:var(--banner-image)]! register-promo-image" role="img" aria-label="Barber shop registration"></div>
-      </aside>
+        <div class="geo-action-buttons"><button type="button" id="register-geo-detect"
+            class="geo-btn primary-geo"><span>📍</span> Detect my current location</button><button type="button"
+            id="register-geo-from-address" class="geo-btn secondary-geo"><span>🔍</span> Find from
+            address</button><button type="button" id="register-open-gmaps" class="geo-btn outline-geo"><span>🗺️</span>
+            Open Google Maps</button></div>
+        <div class="geo-paste-row"><input id="register-geo-paste" type="text"
+            placeholder="Or paste Google Maps link or coordinates (e.g. 19.0760, 72.8777)" /><button type="button"
+            id="register-geo-apply-paste" class="secondary">Apply</button></div>
+        <p id="register-geo-status" class="geo-status-msg" aria-live="polite"></p>
+        <div id="register-map-container" class="map-picker-wrap hidden">
+          <div class="map-picker-header"><span>Click anywhere on the map or drag the pin to set
+              coordinates:</span><button type="button" id="register-map-close" class="ghost small-btn">Close
+              map</button></div>
+          <div id="register-map-view" class="map-picker-canvas"></div>
+        </div><button type="button" id="register-toggle-map" class="toggle-map-btn"><span>🗺️</span> Pick / adjust on
+          interactive map</button>
+      </div><label>Latitude<input id="register-latitude" type="number" step="any" min="-90"
+          max="90" /></label><label>Longitude<input id="register-longitude" type="number" step="any" min="-180"
+          max="180" /></label><label>Your name<input id="register-owner-name" minlength="2"
+          required /></label><label>Email<input id="register-email" type="email"
+          pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;"
+          title="Enter a valid email address (e.g. owner@example.com)" required /></label><label>Password<input
+          id="register-password" type="password" minlength="8" autocomplete="new-password" required /></label><label
+        class="terms-check"><input id="register-terms" type="checkbox" required /><span>I have read and agree to the <a
+            href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span></label><button
+        type="submit" class="w-full justify-center text-center">Create shop and sign in</button>
+    </form>
+    <button type="button" id="back-to-login" class="ghost mt-[20px] w-full justify-center text-center">Back to sign in</button>
+  </section>
+  <div id="dashboard" class="hidden">
+    <div class="dashboard-nav-wrap">
+      <nav class="dashboard-nav" aria-label="Staff dashboard sections"><button type="button" data-tab="queue"
+          class="active dashboard-nav-btn"><span id="queue-nav-count" aria-label="Current queue count">0</span>Live
+          queue</button><button type="button" data-tab="appointments" class="dashboard-nav-btn"><span
+            id="appointment-nav-count" aria-label="Appointment count">0</span>Appointments</button><button type="button"
+          data-tab="walkin" class="dashboard-nav-btn"><span class="nav-spacer" aria-hidden="true"></span>Generate
+          token</button><button type="button" data-tab="account" class="dashboard-nav-btn"><span class="nav-spacer"
+            aria-hidden="true"></span>My account</button></nav>
+      <nav id="account-management-nav" class="account-menu hidden" aria-label="My account management"><button
+          type="button" data-tab="services" class="manager-only account-menu-btn">Services</button><button type="button"
+          data-tab="team" class="manager-only account-menu-btn">Team & staff</button><button type="button"
+          data-tab="offers" class="manager-only account-menu-btn">Offers &amp; Broadcast</button><button type="button"
+          data-tab="analytics" class="account-menu-btn">Analytics</button><button type="button" data-tab="settings"
+          class="account-menu-btn">Settings</button><button type="button" data-tab="shop"
+          class="manager-only account-menu-btn">Shop details & QR</button><button type="button" id="logout"
+          class="account-logout account-menu-btn">Log out</button></nav>
+    </div>
+    <section id="tab-queue" class="tab-section">
+      <div class="panel toolbar">
+        <button id="pause-queue" class="secondary">Pause new joins</button>
+      </div>
+      <section id="queue-list" class="queue-list"></section>
     </section>
-    <section id="staff-mpin-login-panel" class="panel auth-narrow hidden"><p class="eyebrow">TRUSTED DEVICE</p><h2>Sign in with MPIN</h2><form id="staff-mpin-login-form"><label>Email or phone number<input id="staff-mpin-identifier" autocomplete="username" required /></label><label>6-digit MPIN<input id="staff-login-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><button>Sign in</button></form><div class="auth-link-row"><button type="button" class="forgot-link back-to-login">Use password</button><button type="button" id="staff-forgot-mpin" class="forgot-link">Forgot MPIN?</button></div></section>
-    <section id="staff-mpin-setup-panel" class="panel auth-narrow hidden"><p class="eyebrow">SECURE YOUR ACCOUNT</p><h2>Create your 6-digit MPIN</h2><p class="muted">This device will remain trusted for 90 days.</p><form id="staff-mpin-setup-form"><label>New MPIN<input id="staff-new-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><label>Confirm MPIN<input id="staff-confirm-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><button>Save MPIN and continue</button></form></section>
-    <section id="forgot-password-panel" class="panel hidden"><h2>Forgot password</h2><p class="muted">Enter your registered email or phone number. We will send the reset link to your registered email.</p><form id="forgot-password-form"><label>Email or phone number<input id="forgot-identifier" required autocomplete="username" /></label><button type="submit">Send reset link</button></form><p id="forgot-result" class="success"></p><button type="button" class="ghost back-to-login">Back to sign in</button></section>
-    <section id="reset-password-panel" class="panel hidden"><h2>Choose a new password</h2><form id="reset-password-form"><label>New password<input id="reset-new-password" type="password" minlength="8" autocomplete="new-password" required /></label><label>Confirm new password<input id="reset-confirm-password" type="password" minlength="8" autocomplete="new-password" required /></label><button type="submit">Reset password</button></form></section>
-    <section id="team-invite-panel" class="panel auth-narrow hidden"><p class="eyebrow">TEAM INVITATION</p><h2 id="team-invite-heading">Join Shop</h2><p id="team-invite-desc" class="muted"></p><form id="team-invite-form"><label>Create your login password (min 8 characters)<input id="team-invite-password" type="password" minlength="8" autocomplete="new-password" required /></label><div class="actions"><button type="submit">Approve &amp; Join Shop</button><button type="button" id="team-invite-decline" class="ghost">Decline</button></div></form></section>
-    <section id="registration-panel" class="panel hidden"><h2>Register your shop</h2><p class="muted">Create your shop page, owner login and unique customer QR.</p><form id="registration-form"><label>Shop name<input id="register-shop-name" minlength="2" autocomplete="organization" required /></label><label>Shop category<select id="register-gender-type" required><option value="unisex" selected>✨ Unisex Salon</option><option value="men">🧔 Men's Salon</option><option value="women">💇‍♀️ Ladies Parlour</option></select></label><label>Phone<input id="register-phone" type="tel" inputmode="tel" pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;" title="Enter a valid 10-digit mobile number (starting with 6-9) or +country code" /></label><label>GST number (optional)<input id="register-gst" minlength="15" maxlength="15" pattern="[0-9A-Za-z]&#123;15&#125;" /></label><label><span>Aadhaar card number&nbsp;<span class="mandatory-star">*</span></span><input id="register-aadhaar" inputmode="numeric" minlength="12" maxlength="12" pattern="[0-9]&#123;12&#125;" title="Enter 12-digit Aadhaar number" placeholder="12-digit Aadhaar number" required /></label><label><span>PAN card number&nbsp;<span class="mandatory-star">*</span></span><input class="uppercase!" id="register-pan" minlength="10" maxlength="10" pattern="[A-Za-z]&#123;5&#125;[0-9]&#123;4&#125;[A-Za-z]" title="Enter 10-character PAN (e.g. ABCDE1234F)" placeholder="e.g. ABCDE1234F" required /></label><label><span>Aadhaar / PAN card photo&nbsp;<span class="mandatory-star">*</span></span><input id="register-kyc-doc" type="file" accept="image/jpeg,image/png,image/webp" required /></label><label>Address<input id="register-address" minlength="5" autocomplete="street-address" required /></label><div class="geo-helper-card"><div class="geo-helper-header"><div class="geo-helper-title"><span class="geo-icon">📍</span><strong>Shop Location & Navigation (Free Google Maps)</strong></div><p class="small-note muted">Coordinates allow customers to find your shop and navigate with turn-by-turn Google Maps directions. Don't know them? Use one of the free helpers below: During registration, your browser may ask for device location if you leave the coordinates blank. Only allow this if you are at your shop.</p></div><div class="geo-action-buttons"><button type="button" id="register-geo-detect" class="geo-btn primary-geo"><span>📍</span> Detect my current location</button><button type="button" id="register-geo-from-address" class="geo-btn secondary-geo"><span>🔍</span> Find from address</button><button type="button" id="register-open-gmaps" class="geo-btn outline-geo"><span>🗺️</span> Open Google Maps</button></div><div class="geo-paste-row"><input id="register-geo-paste" type="text" placeholder="Or paste Google Maps link or coordinates (e.g. 19.0760, 72.8777)" /><button type="button" id="register-geo-apply-paste" class="secondary">Apply</button></div><p id="register-geo-status" class="geo-status-msg" aria-live="polite"></p><div id="register-map-container" class="map-picker-wrap hidden"><div class="map-picker-header"><span>Click anywhere on the map or drag the pin to set coordinates:</span><button type="button" id="register-map-close" class="ghost small-btn">Close map</button></div><div id="register-map-view" class="map-picker-canvas"></div></div><button type="button" id="register-toggle-map" class="toggle-map-btn"><span>🗺️</span> Pick / adjust on interactive map</button></div><label>Latitude<input id="register-latitude" type="number" step="any" min="-90" max="90" /></label><label>Longitude<input id="register-longitude" type="number" step="any" min="-180" max="180" /></label><label>Your name<input id="register-owner-name" minlength="2" required /></label><label>Email<input id="register-email" type="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;" title="Enter a valid email address (e.g. owner@example.com)" required /></label><label>Password<input id="register-password" type="password" minlength="8" autocomplete="new-password" required /></label><label class="terms-check"><input id="register-terms" type="checkbox" required /><span>I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms and Conditions</a>.</span></label><button type="submit">Create shop and sign in</button></form><button type="button" id="back-to-login" class="ghost">Back to sign in</button></section>
-    <div id="dashboard" class="hidden">
-      <div class="dashboard-nav-wrap"><nav class="dashboard-nav" aria-label="Staff dashboard sections"><button type="button" data-tab="queue" class="active dashboard-nav-btn"><span id="queue-nav-count" aria-label="Current queue count">0</span>Live queue</button><button type="button" data-tab="appointments" class="dashboard-nav-btn"><span id="appointment-nav-count" aria-label="Appointment count">0</span>Appointments</button><button type="button" data-tab="walkin" class="dashboard-nav-btn"><span class="nav-spacer" aria-hidden="true"></span>Generate token</button><button type="button" data-tab="account" class="dashboard-nav-btn"><span class="nav-spacer" aria-hidden="true"></span>My account</button></nav>
-      <nav id="account-management-nav" class="account-menu hidden" aria-label="My account management"><button type="button" data-tab="services" class="manager-only account-menu-btn">Services</button><button type="button" data-tab="team" class="manager-only account-menu-btn">Team & staff</button><button type="button" data-tab="offers" class="manager-only account-menu-btn">Offers &amp; Broadcast</button><button type="button" data-tab="analytics" class="account-menu-btn">Analytics</button><button type="button" data-tab="settings" class="account-menu-btn">Settings</button><button type="button" data-tab="shop" class="manager-only account-menu-btn">Shop details & QR</button><button type="button" id="logout" class="account-logout account-menu-btn">Log out</button></nav></div>
-      <section id="tab-queue" class="tab-section">
-        <div class="panel toolbar">
-          <button id="pause-queue" class="secondary">Pause new joins</button>
-        </div>
-        <section id="queue-list" class="queue-list"></section>
-      </section>
-      <section id="tab-walkin" class="tab-section hidden">
-        <div class="panel walkin-panel">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">WALK-IN CUSTOMER</p>
-              <h2>Generate walk-in token</h2>
-              <p class="muted">Add a customer directly to the live queue. Select requested services and optionally assign a barber.</p>
-            </div>
+    <section id="tab-walkin" class="tab-section hidden">
+      <div class="panel walkin-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">WALK-IN CUSTOMER</p>
+            <h2>Generate walk-in token</h2>
+            <p class="muted">Add a customer directly to the live queue. Select requested services and optionally assign
+              a barber.</p>
           </div>
-          <form id="staff-queue-form" class="walkin-form">
-            <div class="form-row-2">
-              <label><span>Customer name&nbsp;<span class="mandatory-star">*</span></span>
-                <input id="staff-queue-name" minlength="2" required placeholder="Full name" />
-              </label>
-              <label>Phone number (optional)
-                <input id="staff-queue-phone" inputmode="tel" placeholder="10-digit number" />
-              </label>
-            </div>
-            <label>Email address (optional)
-              <input id="staff-queue-email" type="email" placeholder="customer&#64;example.com" />
+        </div>
+        <form id="staff-queue-form" class="walkin-form">
+          <div class="form-row-2">
+            <label><span>Customer name&nbsp;<span class="mandatory-star">*</span></span>
+              <input id="staff-queue-name" minlength="2" required placeholder="Full name" />
             </label>
-            <div class="staff-field-group">
-              <span class="block! mb-[6px]! font-semibold! text-[color:var(--ink)]! control-caption"><span>Select services or packages (multiple allowed)&nbsp;<span class="mandatory-star">*</span></span></span>
-              <div id="staff-service-picker" class="service-checkbox-dropdown">
-                <button id="staff-service-toggle" type="button" aria-expanded="false">
-                  <span>Choose services / packages</span><b>⌄</b>
-                </button>
-                <div id="staff-service-options" class="service-checkbox-options hidden"></div>
-              </div>
-            </div>
-            <div id="staff-services-summary-bar" class="staff-services-summary-bar hidden">
-              <span>Selected: <strong id="staff-summary-names">—</strong></span>
-              <span>Total: <strong id="staff-summary-duration">0 min</strong> · <strong id="staff-summary-price">₹0</strong></span>
-            </div>
-            <label>Assign barber (optional)
-              <select id="staff-queue-barber"></select>
+            <label>Phone number (optional)
+              <input id="staff-queue-phone" inputmode="tel" placeholder="10-digit number" />
             </label>
-            <div class="walkin-actions-row">
-              <button id="staff-queue-submit" type="submit" class="walkin-submit-btn">Generate token & add to live queue <span>→</span></button>
-            </div>
-            <p id="staff-queue-result" class="form-result" aria-live="polite"></p>
-          </form>
-        </div>
-      </section>
-      <section id="tab-appointments" class="tab-section hidden"><div class="panel"><h2>Customer appointments</h2><p class="muted">Appointments are booked from the customer page. View and manage them here.</p></div><div id="appointment-list" class="queue-list"></div></section>
-      <section id="tab-shop" class="tab-section hidden">
-        <form id="shop-form" class="panel"><h2>Shop profile</h2><label>Shop name<input id="shop-profile-name" autocomplete="organization" required /></label><label>Shop category<select id="shop-profile-gender-type" required><option value="unisex">✨ Unisex Salon</option><option value="men">🧔 Men's Salon</option><option value="women">💇‍♀️ Ladies Parlour</option></select></label><label>Phone<input id="shop-phone" /></label><label>GST number<input id="shop-gst" maxlength="15" placeholder="27ABCDE1234F1Z5" /></label><label>Address<input id="shop-profile-address" autocomplete="street-address" required /></label><div class="geo-helper-card"><div class="geo-helper-header"><div class="geo-helper-title"><span class="geo-icon">📍</span><strong>Shop Location & Navigation (Free Google Maps)</strong></div><p class="small-note muted">Ensure customers can locate your shop and get Google Maps navigation:</p></div><div class="geo-action-buttons"><button type="button" id="shop-profile-geo-detect" class="geo-btn primary-geo"><span>📍</span> Detect my current location</button><button type="button" id="shop-profile-geo-from-address" class="geo-btn secondary-geo"><span>🔍</span> Find from address</button><button type="button" id="shop-profile-open-gmaps" class="geo-btn outline-geo"><span>🗺️</span> Open Google Maps</button></div><div class="geo-paste-row"><input id="shop-profile-geo-paste" type="text" placeholder="Or paste Google Maps link or coordinates (e.g. 19.0760, 72.8777)" /><button type="button" id="shop-profile-geo-apply-paste" class="secondary">Apply</button></div><p id="shop-profile-geo-status" class="geo-status-msg" aria-live="polite"></p><div id="shop-profile-map-container" class="map-picker-wrap hidden"><div class="map-picker-header"><span>Click anywhere on the map or drag the pin to set coordinates:</span><button type="button" id="shop-profile-map-close" class="ghost small-btn">Close map</button></div><div id="shop-profile-map-view" class="map-picker-canvas"></div></div><button type="button" id="shop-profile-toggle-map" class="toggle-map-btn"><span>🗺️</span> Pick / adjust on interactive map</button></div><label>Latitude<input id="shop-profile-latitude" type="number" step="any" min="-90" max="90" /></label><label>Longitude<input id="shop-profile-longitude" type="number" step="any" min="-180" max="180" /></label><label>Opening time<input id="opens-at" type="time" required /></label><label>Closing time<input id="closes-at" type="time" required /></label><label>Timezone<input id="shop-timezone" required /></label><button type="submit">Save shop details</button></form>
-        <form id="shop-photo-form" class="panel"><h2 id="shop-photo-heading">Shop photo</h2><p class="muted">Upload a JPG, PNG or WebP image up to 5 MB. You can change or remove it anytime.</p><img id="shop-photo-preview" class="shop-photo-preview hidden" alt="Shop photo preview" /><label>Select or change shop photo<input id="shop-photo" type="file" accept="image/jpeg,image/png,image/webp" required /></label><div class="actions"><button id="shop-photo-submit" type="submit">Upload shop photo</button><button id="remove-shop-photo" type="button" class="ghost hidden">Remove photo</button></div></form>
-        <section class="panel qr-panel"><h2>Shop QR code</h2><img id="shop-qr" alt="Customer queue QR code" /><p>Open this dashboard using your computer's LAN IP before scanning on a phone.</p><a id="download-qr" class="button-link" download>Download QR</a></section>
-      </section>
-      <section id="tab-services" class="tab-section hidden">
-        <div class="panel">
-          <h2>Add Service / Package</h2>
-          <div class="[margin:10px_0_16px]! segmented-toggle" role="tablist" aria-label="Choose Service or Package">
-            <button type="button" id="toggle-mode-service" class="customer-tab-btn active" role="tab" aria-selected="true">Service</button>
-            <button type="button" id="toggle-mode-package" class="customer-tab-btn" role="tab" aria-selected="false">Package</button>
           </div>
-          <form id="service-form">
-            <label>Quick template<select id="service-template"><option value="">Custom service</option><option data-name="Classic haircut" data-duration="25" data-price="250">Classic haircut</option><option data-name="Beard trim" data-duration="15" data-price="150">Beard trim</option><option data-name="Hair + beard" data-duration="40" data-price="350">Hair + beard</option><option data-name="Hair colour" data-duration="90" data-price="900">Hair colour</option><option data-name="Head massage" data-duration="20" data-price="200">Head massage</option></select></label>
-            <label>Service name<input id="service-name" required /></label>
-            <label>Duration (minutes)<input id="service-duration" type="number" min="5" required /></label>
-            <label>Sell Price (₹)<input id="service-sell-price" type="number" min="0" required /></label>
-            <div class="form-row-2">
-              <label>Discount type<select id="service-discount-type"><option value="none">No discount</option><option value="percent">Percentage (%)</option><option value="flat">Flat (₹)</option></select></label>
-              <label>Discount value<input id="service-discount-value" type="number" min="0" value="0" /></label>
-            </div>
-            <label>Offer Price (₹, auto-calculated)<input class="[background:#f3f4f6]! font-bold!" id="service-offer-price" type="number" readonly value="0" /></label>
-            <button id="service-submit-btn" type="submit">Add service</button>
-          </form>
-          <form id="package-form" class="hidden">
-            <label>Quick template (Default or Existing Package)<select id="package-template"><option value="">Custom package</option></select></label>
-            <div class="form-row-2">
-              <label>Package name<input id="package-name" minlength="2" required placeholder="e.g. Groom Complete Combo" /></label>
-              <label>Day Before (e.g. 2 Days Before / 1D)<input id="package-day-before" maxlength="80" placeholder="e.g. 2 Days Before" /></label>
-            </div>
-            <div class="[margin:8px_0]! [padding:12px]! [border:1px_solid_#d9dfda]! rounded-[12px]! [background:#fafbf9]!">
-              <strong class="block! mb-[8px]!">Services inside package</strong>
-              <div class="flex! gap-[8px]! flex-wrap! mb-[10px]!">
-                <select class="[flex:1]! min-w-[180px]!" id="pkg-add-existing-service"><option value="">-- Pick existing service --</option></select>
-                <button type="button" id="pkg-add-existing-btn" class="secondary">+ Add Service</button>
-                <button type="button" id="pkg-add-custom-btn" class="ghost">+ Custom Item</button>
-              </div>
-              <div class="flex! flex-col! gap-[8px]!" id="pkg-items-list"></div>
-            </div>
-            <div class="form-row-2">
-              <label>Total Duration (minutes)<input id="package-duration" type="number" min="5" required /></label>
-              <label>Sell Price (₹)<input id="package-sell-price" type="number" min="0" required /></label>
-            </div>
-            <div class="form-row-2">
-              <label>Discount type<select id="package-discount-type"><option value="none">No discount</option><option value="percent">Percentage (%)</option><option value="flat">Flat (₹)</option></select></label>
-              <label>Discount value<input id="package-discount-value" type="number" min="0" value="0" /></label>
-            </div>
-            <label>Offer Price (₹, auto-calculated)<input class="[background:#f3f4f6]! font-bold!" id="package-offer-price" type="number" readonly value="0" /></label>
-            <div class="actions">
-              <button id="package-submit-btn" type="submit">Add package</button>
-              <button id="package-cancel-edit" type="button" class="ghost hidden">Cancel edit</button>
-            </div>
-          </form>
-        </div>
-        <div id="staff-services-section">
-          <h3 class="[margin:14px_0_8px]!">Services</h3>
-          <div id="service-list" class="management-grid"></div>
-        </div>
-        <div id="staff-packages-section" class="hidden">
-          <h3 class="[margin:18px_0_8px]!">Packages</h3>
-          <div id="package-list" class="management-grid"></div>
-        </div>
-      </section>
-      <section id="tab-team" class="tab-section hidden">
-        <div id="barber-list" class="management-grid"></div>
-        <form id="staff-form" class="panel"><h2>Invite staff &amp; barber (via email approval)</h2><label>Name<input id="staff-name" required /></label><label><span>Email&nbsp;<span class="mandatory-star">*</span></span><input id="staff-email" type="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;" title="Enter a valid email address" required /></label><label>Phone number<input id="staff-phone" type="tel" inputmode="tel" pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;" title="Enter a valid 10-digit mobile number" /></label><label>Role<select id="staff-role"><option value="barber">Barber</option><option value="receptionist">Receptionist</option><option value="manager">Manager</option><option value="staff">Staff</option></select></label><div id="staff-barber-fields"><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric" autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn" title="Choose date from calendar" aria-label="Choose date from calendar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></button><input id="barber-career-picker" type="date" class="sr-only-picker" tabindex="-1" aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities" placeholder="Fades, beard styling" /></label></div><button type="submit">Send invite link</button></form>
-        <div id="team-invitations-list" class="management-grid"></div>
-        <div id="staff-list" class="management-grid"></div>
-      </section>
-      <section id="tab-analytics" class="tab-section hidden"><form id="analytics-filter" class="panel analytics-filter"><h2>Analytics date range</h2><label>From date<input id="analytics-start-date" type="date" required /></label><label>To date<input id="analytics-end-date" type="date" required /></label><button type="submit">Generate report</button></form><div id="analytics-grid" class="management-grid"></div></section>
-      <section id="tab-offers" class="tab-section hidden">
-        <form id="offer-form" class="panel">
-          <h2>Create festival / occasion offer</h2>
-          <p class="muted">Create a promo code for Diwali, Holi, Eid, Wedding season, or any special occasion.</p>
-          <label>Offer title<input id="offer-title" placeholder="e.g. Diwali Festive Grooming" required minlength="2" /></label>
-          <label>Occasion<select id="offer-occasion"><option value="diwali">Diwali</option><option value="holi">Holi</option><option value="eid">Eid</option><option value="wedding">Wedding Season</option><option value="weekend">Weekend Special</option><option value="custom">Custom Occasion</option></select></label>
-          <label>Target gender<select id="offer-gender"><option value="unisex">Unisex (Men &amp; Women)</option><option value="women">Women &amp; Ladies</option><option value="men">Men &amp; Gents</option></select></label>
-          <div><span class="muted">Offer flyer image (auto-selected by target gender &amp; occasion, or upload via +):</span><input type="hidden" id="offer-image-url" /><div class="flex! flex-wrap! gap-[8px]! mt-[6px]!" id="offer-theme-gallery"></div><input id="offer-custom-image" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" /></div>
-          <label>Discount type<select id="offer-discount-type"><option value="percent">Percentage (% OFF)</option><option value="flat">Flat Amount (₹ OFF)</option></select></label>
-          <label>Discount value<input id="offer-discount-value" type="number" min="1" placeholder="e.g. 20" required /></label>
-          <label>Promo code<input id="offer-promo-code" placeholder="e.g. DIWALI20" minlength="3" maxlength="30" required /></label>
-          <label>Valid until<input id="offer-valid-until" type="datetime-local" required /></label>
-          <label>Max redemptions (optional)<input id="offer-max-redemptions" type="number" min="1" placeholder="Unlimited if empty" /></label>
-          <label>Description (optional)<input id="offer-description" placeholder="Short note shown to customers" /></label>
-          <button type="submit">Create coupon</button>
-        </form>
-        <div class="panel"><h2>Shop offers</h2><div id="offers-list" class="management-grid"></div></div>
-        <form id="campaign-form" class="panel">
-          <h2>Custom template &amp; broadcast to past customers</h2>
-          <p class="muted">Send your offer to customers who have already visited your shop via Email and/or Web Push.</p>
-          <label>Attach offer (optional)<select id="campaign-offer-select"><option value="">No promo attached</option></select></label>
-          <label>Load template (presets &amp; saved)<select id="campaign-template-select"><option value="">-- Choose a template --</option></select></label>
-          <label>Target past customers<select id="campaign-audience"><option value="all_past">All past customers</option><option value="recent_90d">Visited in last 90 days</option><option value="inactive_30d">Inactive &gt; 30 days (Win-back)</option></select></label>
-          <label>Channel<select id="campaign-channel"><option value="email">Email</option><option value="push">Web Push Notification</option><option value="both">Email &amp; Web Push</option></select></label>
-          <label>Flyer theme image<select id="campaign-image-select"></select></label>
-          <label>Or upload custom flyer image<input id="campaign-custom-image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
-          <label>Subject<input id="campaign-subject" placeholder="e.g. Happy Diwali from our salon!" required /></label>
-          <label>Message template<textarea id="campaign-body" rows="4" placeholder="Write your message using placeholders below..." required></textarea></label>
-          <div class="placeholder-chips"><span class="muted">Insert placeholder:</span> <button type="button" class="ghost small-btn" data-placeholder="customer_name">+ Customer Name</button> <button type="button" class="ghost small-btn" data-placeholder="shop_name">+ Shop Name</button> <button type="button" class="ghost small-btn" data-placeholder="offer_title">+ Offer Title</button> <button type="button" class="ghost small-btn" data-placeholder="discount">+ Discount</button> <button type="button" class="ghost small-btn" data-placeholder="promo_code">+ Promo Code</button> <button type="button" class="ghost small-btn" data-placeholder="valid_until">+ Valid Until</button> <button type="button" class="ghost small-btn" data-placeholder="booking_link">+ Booking Link</button></div>
-          <div class="[padding:0]! overflow-hidden! [border:1px_solid_#d4a234]! [background:#08090d]! text-[color:#fff]! rounded-[14px]! mini-card">
-            <div class="[background:#000]! [padding:12px_16px]! text-center! [border-bottom:1px_solid_rgba(245,196,81,0.25)]!">
-              <small class="text-[color:#f5c451]! tracking-[1.2px]! font-bold! uppercase!">Visual Flyer Preview</small>
-              <div class="text-[length:1.1rem]! font-black! italic! mt-[4px]! text-[color:#fff]!" id="flyer-preview-headline">Festival Special Offer ✨</div>
-            </div>
-            <div class="grid! grid-cols-[44%_56%]! max-sm:grid-cols-1! items-stretch! min-h-[220px]!">
-              <img class="w-[100%]! h-[100%]! min-h-[220px]! max-sm:min-h-0! max-sm:h-36! object-cover! block!" id="flyer-preview-img" src="/static/offer-themes/holi-women.jpg" alt="Offer flyer" />
-              <div class="[padding:14px_12px]! text-center! flex! flex-col! justify-center!">
-                <div class="text-[length:1.25rem]! font-black! tracking-[0.5px]!" id="flyer-preview-occasion"><span class="text-[color:#c084fc]!">FESTIVAL</span> <span class="text-[color:#f5c451]!">SPECIAL</span></div>
-                <div class="text-[length:1rem]! [margin:4px_0_8px]!">🥳😘🤩🥳</div>
-                <div class="text-[length:0.85rem]! font-bold! leading-[1.45]! text-[color:#fff]!" id="flyer-preview-services"></div>
-                <div class="[border-top:2px_dotted_rgba(245,196,81,0.6)]! [margin:8px_auto_6px]! w-[82%]!"></div>
-                <div class="text-[length:1.15rem]! font-black! text-[color:#f5c451]!" id="flyer-preview-discount"></div>
-                <div class="text-[length:0.78rem]! text-[color:#cbd5e1]! mt-[2px]!" id="flyer-preview-code"></div>
-              </div>
-            </div>
-            <div class="[padding:10px_14px]! [background:#10131f]! [border-top:1px_solid_rgba(255,255,255,0.08)]!">
-              <div class="font-bold! text-[length:0.85rem]! text-[color:#f5c451]!" id="campaign-preview-subject"></div>
-              <pre class="whitespace-pre-wrap! [font-family:inherit]! [margin:4px_0_0]! text-[length:0.8rem]! text-[color:#cbd5e1]!" id="campaign-preview-body"></pre>
-            </div>
-            <div class="[background:#000]! [padding:12px_14px]! text-center!">
-              <div class="font-black! italic! text-[length:1rem]! text-[color:#fff]!">Book your appointment</div>
-              <div class="text-[length:0.82rem]! text-[color:#e2e8f0]! mt-[3px]!">Hurry Up ☺️💕 Don't miss this opportunity 😍</div>
+          <label>Email address (optional)
+            <input id="staff-queue-email" type="email" placeholder="customer&#64;example.com" />
+          </label>
+          <div class="staff-field-group">
+            <span class="block! mb-[6px]! font-semibold! text-[color:var(--ink)]! control-caption"><span>Select services
+                or packages (multiple allowed)&nbsp;<span class="mandatory-star">*</span></span></span>
+            <div id="staff-service-picker" class="service-checkbox-dropdown">
+              <button id="staff-service-toggle" type="button" aria-expanded="false">
+                <span>Choose services / packages</span><b>⌄</b>
+              </button>
+              <div id="staff-service-options" class="service-checkbox-options hidden"></div>
             </div>
           </div>
-          <div class="actions"><button type="button" id="download-flyer-btn" class="secondary">Download Flyer PNG</button><button type="button" id="save-template-btn" class="secondary">Save as custom template</button><button type="submit">Send broadcast now</button></div>
+          <div id="staff-services-summary-bar" class="staff-services-summary-bar hidden">
+            <span>Selected: <strong id="staff-summary-names">—</strong></span>
+            <span>Total: <strong id="staff-summary-duration">0 min</strong> · <strong
+                id="staff-summary-price">₹0</strong></span>
+          </div>
+          <label>Assign barber (optional)
+            <select id="staff-queue-barber"></select>
+          </label>
+          <div class="walkin-actions-row">
+            <button id="staff-queue-submit" type="submit" class="walkin-submit-btn">Generate token & add to live queue
+              <span>→</span></button>
+          </div>
+          <p id="staff-queue-result" class="form-result" aria-live="polite"></p>
         </form>
-        <div class="panel"><h2>Saved custom templates</h2><div id="templates-list" class="management-grid"></div></div>
-        <div class="panel"><h2>Broadcast campaign history</h2><div id="campaigns-list" class="management-grid"></div></div>
+      </div>
+    </section>
+    <section id="tab-appointments" class="tab-section hidden">
+      <div class="panel">
+        <h2>Customer appointments</h2>
+        <p class="muted">Appointments are booked from the customer page. View and manage them here.</p>
+      </div>
+      <div id="appointment-list" class="queue-list"></div>
+    </section>
+    <section id="tab-shop" class="tab-section hidden">
+      <form id="shop-form" class="panel">
+        <h2>Shop profile</h2><label>Shop name<input id="shop-profile-name" autocomplete="organization"
+            required /></label><label>Shop category<select id="shop-profile-gender-type" required>
+            <option value="unisex">✨ Unisex Salon</option>
+            <option value="men">🧔 Men's Salon</option>
+            <option value="women">💇‍♀️ Ladies Parlour</option>
+          </select></label><label>Phone<input id="shop-phone" /></label><label>GST number<input id="shop-gst"
+            maxlength="15" placeholder="27ABCDE1234F1Z5" /></label><label>Address<input id="shop-profile-address"
+            autocomplete="street-address" required /></label>
+        <div class="geo-helper-card">
+          <div class="geo-helper-header">
+            <div class="geo-helper-title"><span class="geo-icon">📍</span><strong>Shop Location & Navigation (Free
+                Google Maps)</strong></div>
+            <p class="small-note muted">Ensure customers can locate your shop and get Google Maps navigation:</p>
+          </div>
+          <div class="geo-action-buttons"><button type="button" id="shop-profile-geo-detect"
+              class="geo-btn primary-geo"><span>📍</span> Detect my current location</button><button type="button"
+              id="shop-profile-geo-from-address" class="geo-btn secondary-geo"><span>🔍</span> Find from
+              address</button><button type="button" id="shop-profile-open-gmaps"
+              class="geo-btn outline-geo"><span>🗺️</span> Open Google Maps</button></div>
+          <div class="geo-paste-row"><input id="shop-profile-geo-paste" type="text"
+              placeholder="Or paste Google Maps link or coordinates (e.g. 19.0760, 72.8777)" /><button type="button"
+              id="shop-profile-geo-apply-paste" class="secondary">Apply</button></div>
+          <p id="shop-profile-geo-status" class="geo-status-msg" aria-live="polite"></p>
+          <div id="shop-profile-map-container" class="map-picker-wrap hidden">
+            <div class="map-picker-header"><span>Click anywhere on the map or drag the pin to set
+                coordinates:</span><button type="button" id="shop-profile-map-close" class="ghost small-btn">Close
+                map</button></div>
+            <div id="shop-profile-map-view" class="map-picker-canvas"></div>
+          </div><button type="button" id="shop-profile-toggle-map" class="toggle-map-btn"><span>🗺️</span> Pick / adjust
+            on interactive map</button>
+        </div><label>Latitude<input id="shop-profile-latitude" type="number" step="any" min="-90"
+            max="90" /></label><label>Longitude<input id="shop-profile-longitude" type="number" step="any" min="-180"
+            max="180" /></label><label>Opening time<input id="opens-at" type="time" required /></label><label>Closing
+          time<input id="closes-at" type="time" required /></label><label>Timezone<input id="shop-timezone"
+            required /></label><button type="submit">Save shop details</button>
+      </form>
+      <form id="shop-photo-form" class="panel">
+        <h2 id="shop-photo-heading">Shop photo</h2>
+        <p class="muted">Upload a JPG, PNG or WebP image up to 5 MB. You can change or remove it anytime.</p><img
+          id="shop-photo-preview" class="shop-photo-preview hidden" alt="Shop photo preview" /><label>Select or change
+          shop photo<input id="shop-photo" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+        <div class="actions"><button id="shop-photo-submit" type="submit">Upload shop photo</button><button
+            id="remove-shop-photo" type="button" class="ghost hidden">Remove photo</button></div>
+      </form>
+      <section class="panel qr-panel">
+        <h2>Shop QR code</h2><img id="shop-qr" alt="Customer queue QR code" />
+        <p>Open this dashboard using your computer's LAN IP before scanning on a phone.</p><a id="download-qr"
+          class="button-link" download>Download QR</a>
       </section>
-      <section id="tab-account" class="tab-section hidden"></section>
-      <section id="tab-settings" class="tab-section hidden"><div class="panel"><h2>Account settings</h2><p class="muted">Manage your login security, MPIN and password.</p></div><form id="settings-mpin-form" class="panel"><h2>Change MPIN</h2><label>Current MPIN or account password<input id="settings-current-secret" type="password" required /></label><label>New 6-digit MPIN<input id="settings-new-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><label>Confirm MPIN<input id="settings-confirm-mpin" class="mpin-input" type="password" inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><button>Save MPIN</button></form><form id="change-password-form" class="panel"><h2>Reset my password</h2><p id="password-notice" class="muted">Enter your current password, then choose a unique new password with at least 8 characters.</p><label>Current password<input id="current-password" type="password" minlength="8" autocomplete="current-password" required /></label><label>New password<input id="new-password" type="password" minlength="8" autocomplete="new-password" required /></label><label>Confirm new password<input id="confirm-password" type="password" minlength="8" autocomplete="new-password" required /></label><button type="submit">Reset password</button></form><form id="settings-forgot-form" class="panel"><h2>Email me a reset link</h2><p class="muted">Use this when you cannot remember the current password.</p><label>Registered email or phone<input id="settings-forgot-identifier" required /></label><button type="submit">Send reset email</button></form><p id="settings-forgot-result" class="success"></p></section>
-    </div>
-  </main>
+    </section>
+    <section id="tab-services" class="tab-section hidden">
+      <div class="panel">
+        <h2>Add Service / Package</h2>
+        <div class="[margin:10px_0_16px]! segmented-toggle" role="tablist" aria-label="Choose Service or Package">
+          <button type="button" id="toggle-mode-service" class="customer-tab-btn active" role="tab"
+            aria-selected="true">Service</button>
+          <button type="button" id="toggle-mode-package" class="customer-tab-btn" role="tab"
+            aria-selected="false">Package</button>
+        </div>
+        <form id="service-form">
+          <label>Quick template<select id="service-template">
+              <option value="">Custom service</option>
+              <option data-name="Classic haircut" data-duration="25" data-price="250">Classic haircut</option>
+              <option data-name="Beard trim" data-duration="15" data-price="150">Beard trim</option>
+              <option data-name="Hair + beard" data-duration="40" data-price="350">Hair + beard</option>
+              <option data-name="Hair colour" data-duration="90" data-price="900">Hair colour</option>
+              <option data-name="Head massage" data-duration="20" data-price="200">Head massage</option>
+            </select></label>
+          <label>Service name<input id="service-name" required /></label>
+          <label>Duration (minutes)<input id="service-duration" type="number" min="5" required /></label>
+          <label>Sell Price (₹)<input id="service-sell-price" type="number" min="0" required /></label>
+          <div class="form-row-2">
+            <label>Discount type<select id="service-discount-type">
+                <option value="none">No discount</option>
+                <option value="percent">Percentage (%)</option>
+                <option value="flat">Flat (₹)</option>
+              </select></label>
+            <label>Discount value<input id="service-discount-value" type="number" min="0" value="0" /></label>
+          </div>
+          <label>Offer Price (₹, auto-calculated)<input class="[background:#f3f4f6]! font-bold!"
+              id="service-offer-price" type="number" readonly value="0" /></label>
+          <button id="service-submit-btn" type="submit">Add service</button>
+        </form>
+        <form id="package-form" class="hidden">
+          <label>Quick template (Default or Existing Package)<select id="package-template">
+              <option value="">Custom package</option>
+            </select></label>
+          <div class="form-row-2">
+            <label>Package name<input id="package-name" minlength="2" required
+                placeholder="e.g. Groom Complete Combo" /></label>
+            <label>Day Before (e.g. 2 Days Before / 1D)<input id="package-day-before" maxlength="80"
+                placeholder="e.g. 2 Days Before" /></label>
+          </div>
+          <div
+            class="[margin:8px_0]! [padding:12px]! [border:1px_solid_#d9dfda]! rounded-[12px]! [background:#fafbf9]!">
+            <strong class="block! mb-[8px]!">Services inside package</strong>
+            <div class="flex! gap-[8px]! flex-wrap! mb-[10px]!">
+              <select class="[flex:1]! min-w-[180px]!" id="pkg-add-existing-service">
+                <option value="">-- Pick existing service --</option>
+              </select>
+              <button type="button" id="pkg-add-existing-btn" class="secondary">+ Add Service</button>
+              <button type="button" id="pkg-add-custom-btn" class="ghost">+ Custom Item</button>
+            </div>
+            <div class="flex! flex-col! gap-[8px]!" id="pkg-items-list"></div>
+          </div>
+          <div class="form-row-2">
+            <label>Total Duration (minutes)<input id="package-duration" type="number" min="5" required /></label>
+            <label>Sell Price (₹)<input id="package-sell-price" type="number" min="0" required /></label>
+          </div>
+          <div class="form-row-2">
+            <label>Discount type<select id="package-discount-type">
+                <option value="none">No discount</option>
+                <option value="percent">Percentage (%)</option>
+                <option value="flat">Flat (₹)</option>
+              </select></label>
+            <label>Discount value<input id="package-discount-value" type="number" min="0" value="0" /></label>
+          </div>
+          <label>Offer Price (₹, auto-calculated)<input class="[background:#f3f4f6]! font-bold!"
+              id="package-offer-price" type="number" readonly value="0" /></label>
+          <div class="actions">
+            <button id="package-submit-btn" type="submit">Add package</button>
+            <button id="package-cancel-edit" type="button" class="ghost hidden">Cancel edit</button>
+          </div>
+        </form>
+      </div>
+      <div id="staff-services-section">
+        <h3 class="[margin:14px_0_8px]!">Services</h3>
+        <div id="service-list" class="management-grid"></div>
+      </div>
+      <div id="staff-packages-section" class="hidden">
+        <h3 class="[margin:18px_0_8px]!">Packages</h3>
+        <div id="package-list" class="management-grid"></div>
+      </div>
+    </section>
+    <section id="tab-team" class="tab-section hidden">
+      <div id="barber-list" class="management-grid"></div>
+      <form id="staff-form" class="panel">
+        <h2>Invite staff &amp; barber (via email approval)</h2><label>Name<input id="staff-name"
+            required /></label><label><span>Email&nbsp;<span class="mandatory-star">*</span></span><input
+            id="staff-email" type="email" pattern="[A-Za-z0-9._%+-]+&#64;[A-Za-z0-9.-]+\.[A-Za-z]&#123;2,&#125;"
+            title="Enter a valid email address" required /></label><label>Phone number<input id="staff-phone" type="tel"
+            inputmode="tel" pattern="(\+?91[\s-]?)?[6-9][0-9]&#123;9&#125;|\+[1-9][0-9]&#123;9,14&#125;"
+            title="Enter a valid 10-digit mobile number" /></label><label>Role<select id="staff-role">
+            <option value="barber">Barber</option>
+            <option value="receptionist">Receptionist</option>
+            <option value="manager">Manager</option>
+            <option value="staff">Staff</option>
+          </select></label>
+        <div id="staff-barber-fields"><label>Career started (DD/MM/YYYY)<div class="career-date-input-wrap"><input
+                id="barber-career-start" type="text" placeholder="DD/MM/YYYY" maxlength="10" inputmode="numeric"
+                autocomplete="off" /><button type="button" id="barber-career-calendar-btn" class="calendar-btn"
+                title="Choose date from calendar" aria-label="Choose date from calendar"><svg width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg></button><input id="barber-career-picker" type="date" class="sr-only-picker" tabindex="-1"
+                aria-hidden="true" /></div></label><label>Specialities (comma separated)<input id="barber-specialities"
+              placeholder="Fades, beard styling" /></label></div><button type="submit">Send invite link</button>
+      </form>
+      <div id="team-invitations-list" class="management-grid"></div>
+      <div id="staff-list" class="management-grid"></div>
+    </section>
+    <section id="tab-analytics" class="tab-section hidden">
+      <form id="analytics-filter" class="panel analytics-filter">
+        <h2>Analytics date range</h2><label>From date<input id="analytics-start-date" type="date"
+            required /></label><label>To date<input id="analytics-end-date" type="date" required /></label><button
+          type="submit">Generate report</button>
+      </form>
+      <div id="analytics-grid" class="management-grid"></div>
+    </section>
+    <section id="tab-offers" class="tab-section hidden">
+      <form id="offer-form" class="panel">
+        <h2>Create festival / occasion offer</h2>
+        <p class="muted">Create a promo code for Diwali, Holi, Eid, Wedding season, or any special occasion.</p>
+        <label>Offer title<input id="offer-title" placeholder="e.g. Diwali Festive Grooming" required
+            minlength="2" /></label>
+        <label>Occasion<select id="offer-occasion">
+            <option value="diwali">Diwali</option>
+            <option value="holi">Holi</option>
+            <option value="eid">Eid</option>
+            <option value="wedding">Wedding Season</option>
+            <option value="weekend">Weekend Special</option>
+            <option value="custom">Custom Occasion</option>
+          </select></label>
+        <label>Target gender<select id="offer-gender">
+            <option value="unisex">Unisex (Men &amp; Women)</option>
+            <option value="women">Women &amp; Ladies</option>
+            <option value="men">Men &amp; Gents</option>
+          </select></label>
+        <div><span class="muted">Offer flyer image (auto-selected by target gender &amp; occasion, or upload via
+            +):</span><input type="hidden" id="offer-image-url" />
+          <div class="flex! flex-wrap! gap-[8px]! mt-[6px]!" id="offer-theme-gallery"></div><input
+            id="offer-custom-image" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+        </div>
+        <label>Discount type<select id="offer-discount-type">
+            <option value="percent">Percentage (% OFF)</option>
+            <option value="flat">Flat Amount (₹ OFF)</option>
+          </select></label>
+        <label>Discount value<input id="offer-discount-value" type="number" min="1" placeholder="e.g. 20"
+            required /></label>
+        <label>Promo code<input id="offer-promo-code" placeholder="e.g. DIWALI20" minlength="3" maxlength="30"
+            required /></label>
+        <label>Valid until<input id="offer-valid-until" type="datetime-local" required /></label>
+        <label>Max redemptions (optional)<input id="offer-max-redemptions" type="number" min="1"
+            placeholder="Unlimited if empty" /></label>
+        <label>Description (optional)<input id="offer-description"
+            placeholder="Short note shown to customers" /></label>
+        <button type="submit">Create coupon</button>
+      </form>
+      <div class="panel">
+        <h2>Shop offers</h2>
+        <div id="offers-list" class="management-grid"></div>
+      </div>
+      <form id="campaign-form" class="panel">
+        <h2>Custom template &amp; broadcast to past customers</h2>
+        <p class="muted">Send your offer to customers who have already visited your shop via Email and/or Web Push.</p>
+        <label>Attach offer (optional)<select id="campaign-offer-select">
+            <option value="">No promo attached</option>
+          </select></label>
+        <label>Load template (presets &amp; saved)<select id="campaign-template-select">
+            <option value="">-- Choose a template --</option>
+          </select></label>
+        <label>Target past customers<select id="campaign-audience">
+            <option value="all_past">All past customers</option>
+            <option value="recent_90d">Visited in last 90 days</option>
+            <option value="inactive_30d">Inactive &gt; 30 days (Win-back)</option>
+          </select></label>
+        <label>Channel<select id="campaign-channel">
+            <option value="email">Email</option>
+            <option value="push">Web Push Notification</option>
+            <option value="both">Email &amp; Web Push</option>
+          </select></label>
+        <label>Flyer theme image<select id="campaign-image-select"></select></label>
+        <label>Or upload custom flyer image<input id="campaign-custom-image" type="file"
+            accept="image/jpeg,image/png,image/webp" /></label>
+        <label>Subject<input id="campaign-subject" placeholder="e.g. Happy Diwali from our salon!" required /></label>
+        <label>Message template<textarea id="campaign-body" rows="4"
+            placeholder="Write your message using placeholders below..." required></textarea></label>
+        <div class="placeholder-chips"><span class="muted">Insert placeholder:</span> <button type="button"
+            class="ghost small-btn" data-placeholder="customer_name">+ Customer Name</button> <button type="button"
+            class="ghost small-btn" data-placeholder="shop_name">+ Shop Name</button> <button type="button"
+            class="ghost small-btn" data-placeholder="offer_title">+ Offer Title</button> <button type="button"
+            class="ghost small-btn" data-placeholder="discount">+ Discount</button> <button type="button"
+            class="ghost small-btn" data-placeholder="promo_code">+ Promo Code</button> <button type="button"
+            class="ghost small-btn" data-placeholder="valid_until">+ Valid Until</button> <button type="button"
+            class="ghost small-btn" data-placeholder="booking_link">+ Booking Link</button></div>
+        <div
+          class="[padding:0]! overflow-hidden! [border:1px_solid_#d4a234]! [background:#08090d]! text-[color:#fff]! rounded-[14px]! mini-card">
+          <div
+            class="[background:#000]! [padding:12px_16px]! text-center! [border-bottom:1px_solid_rgba(245,196,81,0.25)]!">
+            <small class="text-[color:#f5c451]! tracking-[1.2px]! font-bold! uppercase!">Visual Flyer Preview</small>
+            <div class="text-[length:1.1rem]! font-black! italic! mt-[4px]! text-[color:#fff]!"
+              id="flyer-preview-headline">Festival Special Offer ✨</div>
+          </div>
+          <div class="grid! grid-cols-[44%_56%]! max-sm:grid-cols-1! items-stretch! min-h-[220px]!">
+            <img class="w-[100%]! h-[100%]! min-h-[220px]! max-sm:min-h-0! max-sm:h-36! object-cover! block!"
+              id="flyer-preview-img" src="/static/offer-themes/holi-women.jpg" alt="Offer flyer" />
+            <div class="[padding:14px_12px]! text-center! flex! flex-col! justify-center!">
+              <div class="text-[length:1.25rem]! font-black! tracking-[0.5px]!" id="flyer-preview-occasion"><span
+                  class="text-[color:#c084fc]!">FESTIVAL</span> <span class="text-[color:#f5c451]!">SPECIAL</span></div>
+              <div class="text-[length:1rem]! [margin:4px_0_8px]!">🥳😘🤩🥳</div>
+              <div class="text-[length:0.85rem]! font-bold! leading-[1.45]! text-[color:#fff]!"
+                id="flyer-preview-services"></div>
+              <div class="[border-top:2px_dotted_rgba(245,196,81,0.6)]! [margin:8px_auto_6px]! w-[82%]!"></div>
+              <div class="text-[length:1.15rem]! font-black! text-[color:#f5c451]!" id="flyer-preview-discount"></div>
+              <div class="text-[length:0.78rem]! text-[color:#cbd5e1]! mt-[2px]!" id="flyer-preview-code"></div>
+            </div>
+          </div>
+          <div class="[padding:10px_14px]! [background:#10131f]! [border-top:1px_solid_rgba(255,255,255,0.08)]!">
+            <div class="font-bold! text-[length:0.85rem]! text-[color:#f5c451]!" id="campaign-preview-subject"></div>
+            <pre
+              class="whitespace-pre-wrap! [font-family:inherit]! [margin:4px_0_0]! text-[length:0.8rem]! text-[color:#cbd5e1]!"
+              id="campaign-preview-body"></pre>
+          </div>
+          <div class="[background:#000]! [padding:12px_14px]! text-center!">
+            <div class="font-black! italic! text-[length:1rem]! text-[color:#fff]!">Book your appointment</div>
+            <div class="text-[length:0.82rem]! text-[color:#e2e8f0]! mt-[3px]!">Hurry Up ☺️💕 Don't miss this
+              opportunity 😍</div>
+          </div>
+        </div>
+        <div class="actions"><button type="button" id="download-flyer-btn" class="secondary">Download Flyer
+            PNG</button><button type="button" id="save-template-btn" class="secondary">Save as custom
+            template</button><button type="submit">Send broadcast now</button></div>
+      </form>
+      <div class="panel">
+        <h2>Saved custom templates</h2>
+        <div id="templates-list" class="management-grid"></div>
+      </div>
+      <div class="panel">
+        <h2>Broadcast campaign history</h2>
+        <div id="campaigns-list" class="management-grid"></div>
+      </div>
+    </section>
+    <section id="tab-account" class="tab-section hidden"></section>
+    <section id="tab-settings" class="tab-section hidden">
+      <div class="panel">
+        <h2>Account settings</h2>
+        <p class="muted">Manage your login security, MPIN and password.</p>
+      </div>
+      <form id="settings-mpin-form" class="panel">
+        <h2>Change MPIN</h2><label>Current MPIN or account password<input id="settings-current-secret" type="password"
+            required /></label><label>New 6-digit MPIN<input id="settings-new-mpin" class="mpin-input" type="password"
+            inputmode="numeric" pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><label>Confirm MPIN<input
+            id="settings-confirm-mpin" class="mpin-input" type="password" inputmode="numeric"
+            pattern="[0-9]&#123;6&#125;" maxlength="6" required /></label><button>Save MPIN</button>
+      </form>
+      <form id="change-password-form" class="panel">
+        <h2>Reset my password</h2>
+        <p id="password-notice" class="muted">Enter your current password, then choose a unique new password with at
+          least 8 characters.</p><label>Current password<input id="current-password" type="password" minlength="8"
+            autocomplete="current-password" required /></label><label>New password<input id="new-password"
+            type="password" minlength="8" autocomplete="new-password" required /></label><label>Confirm new
+          password<input id="confirm-password" type="password" minlength="8" autocomplete="new-password"
+            required /></label><button type="submit">Reset password</button>
+      </form>
+      <form id="settings-forgot-form" class="panel">
+        <h2>Email me a reset link</h2>
+        <p class="muted">Use this when you cannot remember the current password.</p><label>Registered email or
+          phone<input id="settings-forgot-identifier" required /></label><button type="submit">Send reset email</button>
+      </form>
+      <p id="settings-forgot-result" class="success"></p>
+    </section>
+  </div>
+</main>

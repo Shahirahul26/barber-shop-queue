@@ -47,6 +47,8 @@ def current_staff(request: Request, credentials: HTTPAuthorizationCredentials | 
     if credentials is None:
         raise HTTPException(status_code=401, detail="Staff login required")
     payload = decode_access_token(credentials.credentials)
+    if not isinstance(payload.get("role"), str) or "shop_id" not in payload:
+        raise HTTPException(status_code=401, detail="Staff login required")
     user = db.get(StaffUser, int(payload["sub"]))
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Staff account is inactive")

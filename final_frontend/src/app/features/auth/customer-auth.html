@@ -1,0 +1,680 @@
+<div class="min-h-dvh flex flex-col bg-surface text-on-surface">
+
+<a class="sr-only focus:not-sr-only focus:p-3" href="#customer-auth-main">Skip to content</a>
+<ng-template #feedback>
+  @if (notice()) { <p class="text-body-sm text-on-surface-variant" role="status">{{ notice() }}</p> }
+  <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+</ng-template>
+
+@if (step() !== 'identity') {
+  <header class="border-b border-outline bg-surface">
+    <div class="wrap flex min-h-16 items-center justify-between gap-3">
+      <a routerLink="/" class="font-headline text-headline-md">GroomNize</a>
+      <button class="link text-label-lg" [disabled]="request.pending()" (click)="choose(mode())">← Back</button>
+    </div>
+  </header>
+  <main id="customer-auth-main" class="wrap grid gap-5 py-gutter-lg lg:grid-cols-[5fr_7fr] lg:items-stretch lg:py-gutter-xl">
+    <aside class="relative isolate grid content-end gap-3 overflow-hidden rounded-[24px] bg-primary p-5 text-white sm:p-8">
+      <img src="/stitch/home/parlour_styling.jpg" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover">
+      <div class="absolute inset-0 -z-10 bg-primary/80"></div>
+      <p class="text-label-sm uppercase text-accent">Step 2 of 2 · Verify &amp; secure</p>
+      <h1 class="font-display text-display-md-mobile sm:text-display-md">Almost in. Confirm your device once.</h1>
+      <p class="text-body-md">Verify your email to access your tickets and appointments.</p>
+    </aside>
+    <section class="grid gap-4 rounded-[24px] border border-outline bg-white p-5 shadow-sm sm:p-8">
+      @if (step() === 'otp') {
+        <p class="text-label-sm uppercase text-primary">Email verification</p>
+        <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg">Enter verification code</h2>
+        <p class="text-body-md text-on-surface-variant">We sent a 6-digit code to <strong class="wrap-anywhere">{{ email() }}</strong>.
+          <button type="button" class="link" [disabled]="request.pending()" (click)="choose(mode())">Change email</button>
+        </p>
+        <form class="grid gap-4" [formGroup]="code" (ngSubmit)="verify()">
+          <label class="relative block rounded-xl focus-within:ring-2 focus-within:ring-primary">
+            <span class="sr-only">6-digit verification code</span>
+            <input class="absolute inset-0 h-full opacity-0" inputmode="numeric" formControlName="otp" autocomplete="one-time-code" maxlength="6">
+            <span aria-hidden="true" class="pointer-events-none grid grid-cols-6 gap-1.5 rounded-xl sm:gap-3">
+              @for (digit of otpBoxes; track digit) {
+                <span class="grid h-12 min-w-0 place-items-center rounded-[12px] border border-outline-strong bg-surface-card font-mono text-title-lg">{{ code.controls.otp.value.charAt(digit) || '·' }}</span>
+              }
+            </span>
+          </label>
+          <button class="button !bg-accent !text-on-accent" [disabled]="request.pending() || code.invalid">Verify &amp; continue</button>
+        </form>
+        <button class="link justify-self-start" [disabled]="request.pending()" (click)="sendCode()">Resend code</button>
+      } @else {
+        <p class="text-label-sm uppercase text-primary">Secure your account</p>
+        <form class="grid gap-4" [formGroup]="mpin" (ngSubmit)="saveMpin()">
+          <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg">Set up your MPIN</h2>
+          <label>Create 6-digit MPIN<input type="password" inputmode="numeric" formControlName="pin" maxlength="6"></label>
+          <label>Confirm MPIN<input type="password" inputmode="numeric" formControlName="confirmation" maxlength="6"></label>
+          <button class="button !bg-accent !text-on-accent" [disabled]="request.pending() || mpin.controls.pin.invalid || mpin.controls.confirmation.invalid">Save MPIN</button>
+        </form>
+      }
+      <ng-container [ngTemplateOutlet]="feedback" />
+    </section>
+  </main>
+} @else {
+
+  @if (mode() === 'signin' && mobile()) {
+<!-- Mobile Top Header -->
+  <header class="bg-surface border-b border-outline">
+    <div class="px-gutter-md h-14 flex items-center justify-between gap-2">
+      <a routerLink="/" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface">
+        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_back</span>
+        <span>Home</span>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <span class="w-7 h-7 rounded-[8px] bg-primary text-accent flex items-center justify-center" aria-hidden="true">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]">content_cut</span>
+        </span>
+        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+      </div>
+      <span class="w-12" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <main id="customer-auth-main" class="flex-1 px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Compact Editorial Banner -->
+    <section class="relative rounded-[24px] overflow-hidden bg-primary text-on-primary p-gutter-lg flex flex-col gap-2">
+      <img src="/stitch/home/parlour_styling.jpg" alt="Modern salon and ladies&#39; parlour styling" class="absolute inset-0 w-full h-full object-cover opacity-35">
+      <div class="absolute inset-0 bg-primary-deep opacity-65" aria-hidden="true"></div>
+      <div class="relative z-10 flex flex-col gap-1.5">
+        <span class="font-label text-label-sm uppercase text-accent">Guest Portal</span>
+        <h1 class="font-display text-display-md-mobile text-on-primary">
+          Skip the waiting room. Always on time.
+        </h1>
+        <p class="font-body text-body-sm text-on-primary opacity-90">
+          Track live queues and book your favorite salon, parlour, or barber.
+        </p>
+      </div>
+    </section>
+
+    <!-- Auth Card -->
+    <section class="bg-surface-card border border-outline rounded-[24px] p-gutter-md shadow-[0_14px_30px_-10px_rgba(15,38,31,0.1)] flex flex-col gap-gutter-md">
+      <!-- COMPONENT: tabs-horizontal -->
+      <div>
+        <div role="group" aria-label="Guest authentication mode" class="grid grid-cols-2 p-1 rounded-[12px] bg-surface-container border border-outline">
+          <span class="px-3 py-2 rounded-[8px] bg-primary-deep text-on-primary-deep" aria-current="page">
+            <span class="font-label text-label-lg">Sign In</span>
+          </span>
+          <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" queryParamsHandling="merge" class="px-3 py-2 rounded-[8px] text-on-surface-variant hover:text-on-surface">
+            <span class="font-label text-label-lg">New Guest</span>
+          </a>
+        </div>
+
+        <!-- Mobile Sign In Panel -->
+        <div id="m-panel-signin" class="mt-gutter-md flex flex-col gap-gutter-md">
+@if (step() === 'identity') {
+
+          <div class="flex flex-col gap-1">
+            <h2 class="font-headline text-headline-lg-mobile text-on-surface">Customer sign in</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">
+              Receive a one-time email OTP or sign in fast with your 6-digit MPIN.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 p-1 rounded-[12px] bg-surface-container-low border border-outline" role="group" aria-label="Sign-in method">
+            <button type="button" id="m-method-otp" class="py-1.5 rounded-[8px] font-label text-label-sm" (click)="method.set('otp')" [disabled]="request.pending()" [attr.aria-pressed]="method() === 'otp'" [class]="methodColor('otp')">
+              <span>Email OTP</span>
+            </button>
+            <button type="button" id="m-method-mpin" class="py-1.5 rounded-[8px] font-label text-label-sm" (click)="method.set('mpin')" [disabled]="request.pending()" [attr.aria-pressed]="method() === 'mpin'" [class]="methodColor('mpin')">
+              <span>6-Digit MPIN</span>
+            </button>
+          </div>
+
+          <form id="m-form-otp" class="flex flex-col gap-gutter-md" [formGroup]="identity" (ngSubmit)="sendCode()" [hidden]="method() !== 'otp'">
+            <div class="flex flex-col gap-1.5">
+              <label for="m-signin-email" class="font-label text-label-lg text-on-surface">Email address</label>
+              <input id="m-signin-email" formControlName="email" autocomplete="email" required type="email" placeholder="sneha.kapoor@groomnize.app" class="w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary">
+            </div>
+
+            <!-- COMPONENT: button-primary -->
+            <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
+              <span class="font-label text-label-lg">Send Verification Code</span>
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+
+          <form id="m-form-mpin" class="flex flex-col gap-gutter-md" [formGroup]="mpin" (ngSubmit)="useMpin()" [hidden]="method() !== 'mpin'">
+            <div class="flex flex-col gap-1.5">
+              <label for="m-mpin-email" class="font-label text-label-lg text-on-surface">Email or mobile</label>
+              <input id="m-mpin-email" formControlName="identifier" autocomplete="username" required type="text" placeholder="sneha.kapoor@groomnize.app" class="w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary">
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="m-mpin-code" class="font-label text-label-lg text-on-surface">6-digit MPIN</label>
+              <input id="m-mpin-code" formControlName="pin" autocomplete="current-password" required type="password" inputmode="numeric" maxlength="6" placeholder="••••••" class="w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-mono text-title-lg tracking-widest text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary">
+            </div>
+            <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
+              <span class="font-label text-label-lg">Sign In with MPIN</span>
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+
+          <p class="text-center font-body text-body-sm text-on-surface-variant">
+            New to GroomNize?
+            <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" queryParamsHandling="merge" class="font-label text-label-lg text-primary ml-1">
+              <span>Create account</span>
+            </a>
+          </p>
+        
+}
+<ng-container [ngTemplateOutlet]="feedback" />
+</div>
+
+        <!-- Mobile Sign Up Panel -->
+        
+      </div>
+    </section>
+
+    <!-- Trust Footer -->
+    <section class="bg-surface-container rounded-[24px] p-gutter-md flex flex-col gap-2">
+      <div class="flex items-center gap-2 font-body text-body-sm text-on-surface-container">
+        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">mark_email_read</span>
+        One-time email OTP verification
+      </div>
+      <div class="flex items-center gap-2 font-body text-body-sm text-on-surface-container">
+        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">pin</span>
+        2-second 6-digit MPIN on future visits
+      </div>
+    </section>
+
+  </main>
+  }
+  @else if (mode() === 'signin' && !mobile()) {
+<!-- Top Header -->
+  <header class="bg-surface border-b border-outline">
+    <div class="max-w-[1200px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-lg">
+      <a routerLink="/" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[8px]">
+        <span class="w-9 h-9 rounded-[8px] bg-primary flex items-center justify-center text-accent" aria-hidden="true">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]">content_cut</span>
+        </span>
+        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+      </a>
+
+      <div class="flex items-center gap-gutter-md">
+        <a routerLink="/" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Back to Home</span>
+        </a>
+        <a routerLink="/staff" class="inline-flex items-center px-gutter-md py-2 rounded-[12px] border border-outline bg-surface-card text-on-surface hover:bg-surface-container-low transition-colors duration-150">
+          <span class="font-label text-label-lg">Partner / Staff Portal</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Auth Split -->
+  <main id="customer-auth-main" class="flex-1 flex items-center py-gutter-xl">
+    <div class="max-w-[1200px] w-full mx-auto px-gutter-lg grid grid-cols-12 gap-gutter-xl items-stretch">
+
+      <!-- Left Column: Editorial Salon & Queue Value Panel -->
+      <aside class="col-span-5 bg-primary text-on-primary rounded-[24px] overflow-hidden flex flex-col justify-between">
+        <div class="relative h-56 overflow-hidden">
+          <img src="/stitch/home/parlour_styling.jpg" alt="Stylist completing a hair blowout in a bright modern salon" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-primary-deep opacity-30" aria-hidden="true"></div>
+        </div>
+
+        <div class="p-gutter-xl flex flex-col gap-gutter-lg flex-1 justify-between">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-label text-label-sm uppercase text-accent">GroomNize Guest Portal</span>
+            <h1 class="font-display text-display-md text-on-primary text-balance">
+              Skip the waiting room. Always on time.
+            </h1>
+            <p class="font-body text-body-md text-on-primary opacity-85 text-pretty">
+              Follow your live queue from anywhere, book your preferred stylist or barber, and walk in right when your chair is ready.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-gutter-md border-t border-primary-container">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">mark_email_read</span>
+              </span>
+              <span class="font-body text-body-sm text-on-primary opacity-90">
+                Verify once with a secure email OTP on this device
+              </span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">pin</span>
+              </span>
+              <span class="font-body text-body-sm text-on-primary opacity-90">
+                Sign in in 2 seconds with your 6-digit MPIN on future visits
+              </span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">spa</span>
+              </span>
+              <span class="font-body text-body-sm text-on-primary opacity-90">
+                One account for ladies&#39; parlours, salons &amp; barbershops
+              </span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Column: Interactive Sign In / Sign Up Card -->
+      <section class="col-span-7 flex flex-col justify-center">
+        <div class="bg-surface-card border border-outline rounded-[24px] p-gutter-xl shadow-[0_18px_40px_-12px_rgba(15,38,31,0.1)] flex flex-col gap-gutter-lg">
+
+          <!-- Top Mode Switcher -->
+          <!-- COMPONENT: tabs-horizontal -->
+          <div>
+            <div role="group" aria-label="Guest authentication mode" class="grid grid-cols-2 p-1 rounded-[12px] bg-surface-container border border-outline">
+              <span class="px-3 py-2 rounded-[8px] bg-primary-deep text-on-primary-deep" aria-current="page">
+                <span class="font-label text-label-lg">Customer Sign In</span>
+              </span>
+              <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" queryParamsHandling="merge" class="px-3 py-2 rounded-[8px] text-on-surface-variant hover:text-on-surface">
+                <span class="font-label text-label-lg">New Guest? Sign Up</span>
+              </a>
+            </div>
+
+            <!-- Sign In Panel -->
+            <div id="panel-signin" class="mt-gutter-lg flex flex-col gap-gutter-lg">
+@if (step() === 'identity') {
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container text-on-surface-container font-label text-label-sm uppercase">Customer Access</span>
+                <span class="font-body text-body-sm text-on-surface-variant">No password required</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-lg text-on-surface">Welcome back</h2>
+                <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                  Enter your registered email for a one-time verification code, or use your 6-digit MPIN if this device is already verified.
+                </p>
+              </div>
+
+              <!-- Sign-In Method Toggle (Email OTP vs 6-Digit MPIN) -->
+              <div class="inline-flex p-1 rounded-[12px] bg-surface-container-low border border-outline self-start" role="group" aria-label="Sign-in method">
+                <button type="button" id="method-otp" class="px-3 py-1.5 rounded-[8px] font-label text-label-lg transition-colors duration-150" (click)="method.set('otp')" [disabled]="request.pending()" [attr.aria-pressed]="method() === 'otp'" [class]="methodColor('otp')">
+                  <span>Email OTP</span>
+                </button>
+                <button type="button" id="method-mpin" class="px-3 py-1.5 rounded-[8px] hover:text-on-surface font-label text-label-lg transition-colors duration-150" (click)="method.set('mpin')" [disabled]="request.pending()" [attr.aria-pressed]="method() === 'mpin'" [class]="methodColor('mpin')">
+                  <span>6-Digit MPIN</span>
+                </button>
+              </div>
+
+              <!-- Email OTP Form -->
+              <form id="form-otp" class="flex flex-col gap-gutter-md" [formGroup]="identity" (ngSubmit)="sendCode()" [hidden]="method() !== 'otp'">
+                <div class="flex flex-col gap-1.5">
+                  <label for="signin-email" class="font-label text-label-lg text-on-surface">Email address</label>
+                  <input id="signin-email" formControlName="email" autocomplete="email" required type="email" placeholder="sneha.kapoor@groomnize.app" class="w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary">
+                </div>
+
+                <!-- COMPONENT: button-primary -->
+                <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="font-label text-label-lg">Send Verification Code</span>
+                  <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                </button>
+              </form>
+
+              <!-- 6-Digit MPIN Form -->
+              <form id="form-mpin" class="flex flex-col gap-gutter-md" [formGroup]="mpin" (ngSubmit)="useMpin()" [hidden]="method() !== 'mpin'">
+                <div class="flex flex-col gap-1.5">
+                  <label for="mpin-email" class="font-label text-label-lg text-on-surface">Registered email or mobile</label>
+                  <input id="mpin-email" formControlName="identifier" autocomplete="username" required type="text" placeholder="sneha.kapoor@groomnize.app" class="w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="mpin-code" class="font-label text-label-lg text-on-surface">6-digit MPIN</label>
+                  <input id="mpin-code" formControlName="pin" autocomplete="current-password" required type="password" inputmode="numeric" maxlength="6" placeholder="••••••" class="w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-mono text-title-lg tracking-widest text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary">
+                </div>
+
+                <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="font-label text-label-lg">Sign In with MPIN</span>
+                  <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                </button>
+              </form>
+
+              <div class="pt-gutter-md border-t border-outline flex items-center justify-between gap-gutter-md">
+                <span class="font-body text-body-sm text-on-surface-variant">
+                  New to GroomNize?
+                  <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" queryParamsHandling="merge" class="font-label text-label-lg text-primary hover:underline ml-1">
+                    <span>Create a guest account</span>
+                  </a>
+                </span>
+                <span class="inline-flex items-center gap-1 font-body text-body-sm text-on-surface-variant">
+                  <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">lock</span>
+                  Encrypted session
+                </span>
+              </div>
+            
+}
+<ng-container [ngTemplateOutlet]="feedback" />
+</div>
+
+            <!-- Sign Up Panel -->
+            
+
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+  }
+  @else if (mode() === 'signup' && mobile()) {
+<!-- Mobile Top Header -->
+  <header class="bg-surface border-b border-outline">
+    <div class="px-gutter-md h-14 flex items-center justify-between gap-2">
+      <a routerLink="/customer/auth" [queryParams]="{ auth: null }" queryParamsHandling="merge" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface">
+        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_back</span>
+        <span>Sign In</span>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <span class="w-7 h-7 rounded-[8px] bg-primary text-accent flex items-center justify-center" aria-hidden="true">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]">content_cut</span>
+        </span>
+        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+      </div>
+      <span class="w-12" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <main id="customer-auth-main" class="flex-1 px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Compact Registration Header -->
+    <section class="relative rounded-[24px] overflow-hidden bg-primary text-on-primary p-gutter-md flex flex-col gap-1.5">
+      <img src="/stitch/home/parlour_styling.jpg" alt="Modern salon and ladies&#39; parlour styling" class="absolute inset-0 w-full h-full object-cover opacity-35">
+      <div class="absolute inset-0 bg-primary-deep opacity-65" aria-hidden="true"></div>
+      <div class="relative z-10 flex flex-col gap-1">
+        <span class="font-label text-label-sm uppercase text-accent">New Customer Registration</span>
+        <h1 class="font-display text-display-md-mobile text-on-primary">
+          Create your guest account.
+        </h1>
+        <p class="font-body text-body-sm text-on-primary opacity-90">
+          Fill in your details below to track live queues and book effortlessly.
+        </p>
+      </div>
+    </section>
+
+    <!-- Registration Form Card -->
+    <section class="bg-surface-card border border-outline rounded-[24px] p-gutter-md shadow-[0_14px_30px_-10px_rgba(15,38,31,0.1)] flex flex-col gap-gutter-md">
+      @if (step() === 'identity') {
+<form class="flex flex-col gap-gutter-md" [formGroup]="signup" (ngSubmit)="sendCode()">
+        <div class="flex flex-col gap-1.5">
+          <label for="m-reg-name" class="block font-label text-label-lg text-on-surface">
+            Your full name&nbsp;<span class="text-error" aria-hidden="true">*</span>
+          </label>
+          <input id="m-reg-name" formControlName="name" autocomplete="name" type="text" required placeholder="Sneha Kapoor" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('name') ? true : null" [attr.aria-describedby]="registrationError('name') ? 'm-reg-name-error' : null">
+          @if (registrationError('name'); as message) {
+            <p id="m-reg-name-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="m-reg-email" class="block font-label text-label-lg text-on-surface">
+            Email address&nbsp;<span class="text-error" aria-hidden="true">*</span>
+          </label>
+          <input id="m-reg-email" [formControl]="identity.controls.email" autocomplete="email" type="email" required placeholder="sneha.kapoor@groomnize.app" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('email') ? true : null" [attr.aria-describedby]="registrationError('email') ? 'm-reg-email-error' : null">
+          @if (registrationError('email'); as message) {
+            <p id="m-reg-email-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+          }
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1.5">
+            <label for="m-reg-age" class="block font-label text-label-lg text-on-surface">
+              Age&nbsp;<span class="text-error" aria-hidden="true">*</span>
+            </label>
+            <input id="m-reg-age" formControlName="age" type="number" min="5" max="110" required placeholder="e.g. 26" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant tabular-nums focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('age') ? true : null" [attr.aria-describedby]="registrationError('age') ? 'm-reg-age-error' : null">
+            @if (registrationError('age'); as message) {
+              <p id="m-reg-age-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="m-reg-gender" class="block font-label text-label-lg text-on-surface">
+              Gender&nbsp;<span class="text-error" aria-hidden="true">*</span>
+            </label>
+            <select id="m-reg-gender" formControlName="gender" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3 py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('gender') ? true : null" [attr.aria-describedby]="registrationError('gender') ? 'm-reg-gender-error' : null">
+              <option value="" disabled>Select</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="non_binary">Non-binary</option>
+              <option value="prefer_not_to_say">Prefer not to say</option>
+            </select>
+            @if (registrationError('gender'); as message) {
+              <p id="m-reg-gender-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="m-reg-mobile" class="block font-label text-label-lg text-on-surface">
+            Mobile number <span class="font-body text-body-sm text-on-surface-variant font-normal">(optional)</span>
+          </label>
+          <input id="m-reg-mobile" formControlName="phone" autocomplete="tel" type="tel" inputmode="tel" maxlength="20" placeholder="Mobile number" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant tabular-nums focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('phone') ? true : null" [attr.aria-describedby]="registrationError('phone') ? 'm-reg-mobile-error' : null">
+          @if (registrationError('phone'); as message) {
+            <p id="m-reg-mobile-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+          }
+        </div>
+
+        <label class="bg-surface-container border border-outline rounded-[16px] p-3.5 flex items-start gap-2.5 cursor-pointer">
+          <input id="m-reg-terms" formControlName="terms" type="checkbox" required class="aria-invalid:border-error mt-0.5 w-4 h-4 rounded-[8px] border-outline-strong text-primary focus:ring-primary shrink-0" [attr.aria-invalid]="registrationError('terms') ? true : null" [attr.aria-describedby]="registrationError('terms') ? 'm-reg-terms-error' : null">
+          <span class="font-body text-body-sm text-on-surface-container">
+            I have read and agree to the
+            <a routerLink="/terms" target="_blank" rel="noopener" class="font-label text-label-lg text-primary underline">Terms and Conditions</a>.
+          </span>
+        </label>
+        @if (registrationError('terms'); as message) {
+          <p id="m-reg-terms-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+        }
+
+        <!-- COMPONENT: button-primary -->
+        <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
+          <span class="font-label text-label-lg">Create Account &amp; Continue</span>
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </form>
+}
+<ng-container [ngTemplateOutlet]="feedback" />
+
+
+      <p class="text-center font-body text-body-sm text-on-surface-variant">
+        Already have an account?
+        <a routerLink="/customer/auth" [queryParams]="{ auth: null }" queryParamsHandling="merge" class="font-label text-label-lg text-primary ml-1">Sign in</a>
+      </p>
+    </section>
+
+  </main>
+  }
+  @else if (mode() === 'signup' && !mobile()) {
+<!-- Top Header -->
+  <header class="bg-surface border-b border-outline">
+    <div class="max-w-[1200px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-lg">
+      <a routerLink="/" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[8px]">
+        <span class="w-9 h-9 rounded-[8px] bg-primary flex items-center justify-center text-accent" aria-hidden="true">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]">content_cut</span>
+        </span>
+        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+      </a>
+
+      <div class="flex items-center gap-gutter-md">
+        <a routerLink="/customer/auth" [queryParams]="{ auth: null }" queryParamsHandling="merge" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">
+          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Back to Sign In</span>
+        </a>
+        <a routerLink="/staff" class="inline-flex items-center px-gutter-md py-2 rounded-[12px] border border-outline bg-surface-card text-on-surface hover:bg-surface-container-low transition-colors duration-150">
+          <span class="font-label text-label-lg">Partner / Staff Portal</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Registration Split -->
+  <main id="customer-auth-main" class="flex-1 flex items-center py-gutter-xl">
+    <div class="max-w-[1200px] w-full mx-auto px-gutter-lg grid grid-cols-12 gap-gutter-xl items-stretch">
+
+      <!-- Left Column: Editorial Salon & Benefits Panel -->
+      <aside class="col-span-5 bg-primary text-on-primary rounded-[24px] overflow-hidden flex flex-col justify-between">
+        <div class="relative h-56 overflow-hidden">
+          <img src="/stitch/home/parlour_styling.jpg" alt="Stylist completing a hair blowout in a bright modern salon" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-primary-deep opacity-30" aria-hidden="true"></div>
+        </div>
+
+        <div class="p-gutter-xl flex flex-col gap-gutter-lg flex-1 justify-between">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-label text-label-sm uppercase text-accent">New Customer Registration</span>
+            <h1 class="font-display text-display-md text-on-primary text-balance">
+              Join once. Skip every waiting room.
+            </h1>
+            <p class="font-body text-body-md text-on-primary opacity-85 text-pretty">
+              Create your guest profile to join live queues, book appointments at ladies&#39; parlours, salons, and barbershops, and sign in effortlessly.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-gutter-md border-t border-primary-container">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">notifications_active</span>
+              </span>
+              <span class="font-body text-body-sm text-on-primary opacity-90">
+                Live minute-by-minute wait alerts on your phone
+              </span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">group</span>
+              </span>
+              <span class="font-body text-body-sm text-on-primary opacity-90">
+                Book slots for yourself, kids, or family members
+              </span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">bolt</span>
+              </span>
+              <span class="font-body text-body-sm text-on-primary opacity-90">
+                Passwordless email OTP &amp; 2-second MPIN access
+              </span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Column: Registration Form Card -->
+      <section class="col-span-7 flex flex-col justify-center">
+        <div class="bg-surface-card border border-outline rounded-[24px] p-gutter-xl shadow-[0_18px_40px_-12px_rgba(15,38,31,0.1)] flex flex-col gap-gutter-lg">
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container text-on-surface-container font-label text-label-sm uppercase">New Guest Profile</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Takes 30 seconds</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg text-on-surface">Create your customer account</h2>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty">
+              Fill in your details below to track live queues, book appointments, and sign in effortlessly.
+            </p>
+          </div>
+
+          @if (step() === 'identity') {
+<form class="flex flex-col gap-gutter-md" [formGroup]="signup" (ngSubmit)="sendCode()">
+            <!-- Full Name & Email -->
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="reg-name" class="block font-label text-label-lg text-on-surface">
+                  Your full name&nbsp;<span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <input id="reg-name" formControlName="name" autocomplete="name" type="text" required placeholder="Sneha Kapoor" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('name') ? true : null" [attr.aria-describedby]="registrationError('name') ? 'reg-name-error' : null">
+                @if (registrationError('name'); as message) {
+                  <p id="reg-name-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+                }
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="reg-email" class="block font-label text-label-lg text-on-surface">
+                  Email address&nbsp;<span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <input id="reg-email" [formControl]="identity.controls.email" autocomplete="email" type="email" required placeholder="sneha.kapoor@groomnize.app" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('email') ? true : null" [attr.aria-describedby]="registrationError('email') ? 'reg-email-error' : null">
+                @if (registrationError('email'); as message) {
+                  <p id="reg-email-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+                }
+              </div>
+            </div>
+
+            <!-- Age & Gender -->
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="reg-age" class="block font-label text-label-lg text-on-surface">
+                  Age&nbsp;<span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <input id="reg-age" formControlName="age" type="number" min="5" max="110" required placeholder="e.g. 26" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant tabular-nums focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('age') ? true : null" [attr.aria-describedby]="registrationError('age') ? 'reg-age-error' : null">
+                @if (registrationError('age'); as message) {
+                  <p id="reg-age-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+                }
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="reg-gender" class="block font-label text-label-lg text-on-surface">
+                  Gender&nbsp;<span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <select id="reg-gender" formControlName="gender" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('gender') ? true : null" [attr.aria-describedby]="registrationError('gender') ? 'reg-gender-error' : null">
+                  <option value="" disabled>Select gender</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="non_binary">Non-binary</option>
+                  <option value="prefer_not_to_say">Prefer not to say</option>
+                </select>
+                @if (registrationError('gender'); as message) {
+                  <p id="reg-gender-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+                }
+              </div>
+            </div>
+
+            <!-- Optional Mobile Number -->
+            <div class="flex flex-col gap-1.5">
+              <label for="reg-mobile" class="block font-label text-label-lg text-on-surface">
+                Mobile number <span class="font-body text-body-sm text-on-surface-variant font-normal">(optional)</span>
+              </label>
+              <input id="reg-mobile" formControlName="phone" autocomplete="tel" type="tel" inputmode="tel" maxlength="20" placeholder="Mobile number" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant tabular-nums focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('phone') ? true : null" [attr.aria-describedby]="registrationError('phone') ? 'reg-mobile-error' : null">
+              @if (registrationError('phone'); as message) {
+                <p id="reg-mobile-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+              }
+            </div>
+
+            <!-- Terms Agreement -->
+            <label class="bg-surface-container border border-outline rounded-[16px] p-gutter-md flex items-center gap-3 cursor-pointer">
+              <input id="reg-terms" formControlName="terms" type="checkbox" required class="aria-invalid:border-error w-4 h-4 rounded-[8px] border-outline-strong text-primary focus:ring-primary shrink-0" [attr.aria-invalid]="registrationError('terms') ? true : null" [attr.aria-describedby]="registrationError('terms') ? 'reg-terms-error' : null">
+              <span class="font-body text-body-md text-on-surface-container">
+                I have read and agree to the
+                <a routerLink="/terms" target="_blank" rel="noopener" class="font-label text-label-lg text-primary underline">Terms and Conditions</a>.
+              </span>
+            </label>
+            @if (registrationError('terms'); as message) {
+              <p id="reg-terms-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+            }
+
+            <!-- Primary CTA -->
+            <!-- COMPONENT: button-primary -->
+            <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="font-label text-label-lg">Create Account &amp; Continue</span>
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+}
+<ng-container [ngTemplateOutlet]="feedback" />
+
+
+          <div class="pt-gutter-md border-t border-outline flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-sm text-on-surface-variant">
+              Already have a GroomNize account?
+              <a routerLink="/customer/auth" [queryParams]="{ auth: null }" queryParamsHandling="merge" class="font-label text-label-lg text-primary hover:underline ml-1">Sign in</a>
+            </span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm text-on-surface-variant">
+              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">lock</span>
+              Encrypted profile
+            </span>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+  }
+}
+</div>

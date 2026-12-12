@@ -1,0 +1,87 @@
+export interface Service {
+  id: number;
+  name: string;
+  price_rupees: number;
+  sell_price_rupees?: number | null;
+  discount_type?: 'none' | 'percent' | 'flat';
+  discount_value?: number;
+  duration_minutes: number;
+  is_active: boolean;
+}
+
+export interface ServicePackage {
+  id: number;
+  name: string;
+  offer_price_rupees: number;
+  day_before_label?: string | null;
+  sell_price_rupees?: number;
+  discount_type?: 'none' | 'percent' | 'flat';
+  discount_value?: number;
+  items?: { service_id: number | null; name: string; duration_minutes: number; sell_price_rupees: number }[];
+  total_duration_minutes: number;
+  is_active: boolean;
+}
+
+export interface Barber {
+  id: number;
+  name: string;
+  is_active: boolean;
+}
+
+export interface Shop {
+  id: number;
+  name: string;
+  address: string;
+  phone: string | null;
+  timezone: string;
+  gender_type: string;
+  waiting_count: number;
+  average_rating: number;
+  rating_count: number;
+  estimated_wait_minutes: number;
+  opens_at: string;
+  closes_at: string;
+  photo_url: string | null;
+  kyc_document_url?: string | null;
+  gst_number?: string | null;
+  aadhaar_number?: string | null;
+  pan_number?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  queue_paused: boolean;
+  appointments_enabled: boolean;
+  approval_status: 'pending' | 'approved' | 'suspended';
+  services: Service[];
+  packages: ServicePackage[];
+  barbers: Barber[];
+}
+
+export type QueueAction = 'start' | 'complete' | 'skip' | 'cancel' | 'restore';
+export type QueueStatus = 'waiting' | 'serving' | 'completed' | 'cancelled' | 'skipped';
+export type AppointmentStatus = 'booked' | 'confirmed' | 'serving' | 'completed' | 'cancelled' | 'no_show';
+export interface Visit {
+  id: number;
+  token: string;
+  public_token: string;
+  shop_id: number;
+  customer_name: string;
+  service_name: string;
+  barber_name: string | null;
+  barber_id: number | null;
+}
+export interface QueueEntry extends Visit {
+  status: QueueStatus;
+  estimated_wait_minutes: number;
+  ahead_label: string;
+}
+export interface Appointment extends Visit {
+  scheduled_at: string;
+  shop_name: string | null;
+  status: AppointmentStatus | 'queued';
+}
+export interface Slot { value: string; label: string; available_barbers: number }
+export interface VisitSelection { service_ids: number[]; package_ids: number[]; barber_id: number | null }
+export interface BookingGuest { book_for_other: boolean; age: number | null; }
+export interface VisitRequest extends VisitSelection { customer_name: string; phone: string | null; email?: string | null }
+export interface StaffMember { id: number; name: string; role: string; is_active: boolean }
+export interface CreateService { name: string; duration_minutes: number; price_rupees: number }
