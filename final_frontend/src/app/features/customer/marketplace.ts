@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -53,7 +53,21 @@ export class Marketplace {
       void router.navigate(['/customer/shops', shop], { replaceUrl: true });
     } else {
       this.showAll();
-      if (this.session()) this.refreshTickets();
+      if (this.session()) {
+        this.refreshTickets();
+        const destroyRef = inject(DestroyRef);
+        const timer = setInterval(() => {
+          if (this.session() && (this.queues().length || this.appointments().length)) void this.loadTickets();
+        }, 10000);
+        const onFocus = () => { if (document.visibilityState !== 'hidden' && this.session()) void this.loadTickets(); };
+        window.addEventListener('focus', onFocus);
+        document.addEventListener('visibilitychange', onFocus);
+        destroyRef.onDestroy(() => {
+          clearInterval(timer);
+          window.removeEventListener('focus', onFocus);
+          document.removeEventListener('visibilitychange', onFocus);
+        });
+      }
     }
   }
 

@@ -47,18 +47,22 @@ export class AuthService {
     }, authenticated('staff')));
   }
 
-  async registerShop(payload: ShopRegistration, document: File) {
-    const data = new FormData();
-    data.append('document', document);
-    const upload = await firstValueFrom(this.http.post<{ kyc_document_url: string }>('/api/auth/upload-kyc-doc', data));
-    return firstValueFrom(this.http.post<StaffToken>('/api/auth/register-shop', { ...payload, kyc_document_url: upload.kyc_document_url }));
+  async registerShop(payload: ShopRegistration, document: File | null) {
+    let kyc_document_url: string | null = null;
+    if (document) {
+      const data = new FormData();
+      data.append('document', document);
+      const upload = await firstValueFrom(this.http.post<{ kyc_document_url: string }>('/api/auth/upload-kyc-doc', data));
+      kyc_document_url = upload.kyc_document_url;
+    }
+    return firstValueFrom(this.http.post<StaffToken>('/api/auth/register-shop', { ...payload, kyc_document_url }));
   }
 
   customerProfile() {
     return firstValueFrom(this.http.get<CustomerProfile>('/api/customer-auth/me', authenticated('customer')));
   }
 
-  updateCustomerProfile(profile: { name: string; age: number; gender: string }) {
+  updateCustomerProfile(profile: { name: string; date_of_birth: string; gender: string }) {
     return firstValueFrom(this.http.patch<CustomerProfile>('/api/customer-auth/me', profile, authenticated('customer')));
   }
 

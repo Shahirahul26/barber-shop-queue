@@ -584,3 +584,73 @@ def send_team_invite_email(
     except Exception as exc:
         logger.error("Failed to send team invite email to %s: %s", recipient, exc)
         return False
+
+
+def send_shop_approval_email(recipient: str, owner_name: str, shop_name: str) -> bool:
+    if not smtp_is_configured():
+        logger.warning("Email service not configured on this server. Cannot send shop approval email to %s", recipient)
+        return False
+    try:
+        current_year = datetime.now().year
+        _, _, _, _, from_email = _clean_credentials()
+        esc_owner = html.escape(owner_name or "Partner")
+        esc_shop = html.escape(shop_name)
+
+        message = EmailMessage()
+        message["Subject"] = f"Congratulations! {shop_name} is now registered on GroomNize"
+        message["From"] = f"GroomNize <{from_email}>"
+        message["Sender"] = from_email
+        message["Reply-To"] = from_email
+        message["To"] = recipient
+
+        plain_text = f"""Hello {owner_name or "Partner"},
+
+Congratulations! Your shop "{shop_name}" has been approved and is now registered on GroomNize.
+
+Welcome to the GroomNize partner family! You can now sign in to your staff dashboard to:
+- Add your services, packages, and barbers
+- Start accepting live queue walk-ins and online appointments
+- Share your shop QR code and festive offers with customers
+
+We are excited to help grow your business!
+
+Best regards,
+GroomNize Team
+"""
+        html_text = f"""<!doctype html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;background-color:#0b0c15;margin:0;padding:32px 16px;color:#f8fafc;">
+  <div style="max-width:520px;margin:0 auto;background:#14172a;border-radius:16px;border:1px solid #d4a234;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.45);">
+    <div style="background:#080911;padding:22px 24px;text-align:center;border-bottom:1px solid rgba(245,196,81,0.25);">
+      <span style="font-size:24px;font-weight:900;color:#ffffff;">GROOM<span style="color:#f5c451;">NIZE</span></span>
+    </div>
+    <div style="padding:28px 24px;">
+      <p style="font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#f5c451;font-weight:700;margin:0 0 8px;">Shop Approved</p>
+      <h1 style="font-size:22px;font-weight:800;margin:0 0 14px;color:#ffffff;">Congratulations, {esc_owner}!</h1>
+      <p style="font-size:15px;color:#e2e8f0;line-height:1.65;margin:0 0 16px;">
+        Your shop <strong>{esc_shop}</strong> is now officially registered and live on <strong>GroomNize</strong>. Welcome aboard!
+      </p>
+      <div style="background:#080911;border:1px solid rgba(245,196,81,0.25);border-radius:12px;padding:16px 18px;margin:0 0 20px;">
+        <p style="font-size:13px;color:#cbd5e1;margin:0 0 8px;font-weight:700;">What you can do right away:</p>
+        <ul style="font-size:13px;color:#cbd5e1;line-height:1.7;margin:0;padding-left:18px;">
+          <li>Set up your services, combo packages, and barber team</li>
+          <li>Manage live walk-in &amp; online queues effortlessly</li>
+          <li>Accept scheduled appointments and publish festive offers</li>
+        </ul>
+      </div>
+      <p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0;">You can now sign in with your registered email and password. Wishing you great success!</p>
+    </div>
+    <div style="background:#080911;padding:14px 24px;text-align:center;font-size:11px;color:#94a3b8;border-top:1px solid rgba(245,196,81,0.2);">
+      &copy; {current_year} GroomNize &middot; Partner Success Team
+    </div>
+  </div>
+</body>
+</html>"""
+        message.set_content(plain_text)
+        message.add_alternative(html_text, subtype="html")
+        ok, _ = _dispatch_smtp(message, recipient, "Shop Approval", plain_text, html_text)
+        return ok
+    except Exception as exc:
+        logger.error("Failed to send shop approval email to %s: %s", recipient, exc)
+        return False

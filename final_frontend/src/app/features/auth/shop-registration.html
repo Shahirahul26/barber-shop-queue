@@ -21,16 +21,16 @@
           @if (fieldError('gender_type'); as error) { <span id="shop-registration-gender_type-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
         </label>
       </div>
-      <h3 class="border-b border-outline pb-2 font-semibold">KYC verification</h3>
+      <h3 class="border-b border-outline pb-2 font-semibold">KYC verification (optional)</h3>
       <div class="grid gap-4 sm:grid-cols-2">
-        <label>Aadhaar number<input formControlName="aadhaar_number" inputmode="numeric" maxlength="12" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('aadhaar_number') ? true : null" [attr.aria-describedby]="fieldError('aadhaar_number') ? 'shop-registration-aadhaar_number-error' : null">
+        <label>Aadhaar number (optional)<input formControlName="aadhaar_number" inputmode="numeric" maxlength="12" class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('aadhaar_number') ? true : null" [attr.aria-describedby]="fieldError('aadhaar_number') ? 'shop-registration-aadhaar_number-error' : null">
           @if (fieldError('aadhaar_number'); as error) { <span id="shop-registration-aadhaar_number-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
         </label>
-        <label>PAN number<input formControlName="pan_number" maxlength="10" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('pan_number') ? true : null" [attr.aria-describedby]="fieldError('pan_number') ? 'shop-registration-pan_number-error' : null">
+        <label>PAN number (optional)<input formControlName="pan_number" maxlength="10" class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('pan_number') ? true : null" [attr.aria-describedby]="fieldError('pan_number') ? 'shop-registration-pan_number-error' : null">
           @if (fieldError('pan_number'); as error) { <span id="shop-registration-pan_number-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
         </label>
       </div>
-      <label>Aadhaar or PAN photo<input type="file" accept="image/jpeg,image/png,image/webp" #kycPhoto (change)="selectFile(kycPhoto)" (blur)="form.controls.photo.markAsTouched()" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('photo') ? true : null" [attr.aria-describedby]="fieldError('photo') ? 'shop-registration-photo-error' : null">
+      <label>Aadhaar or PAN photo (optional)<input type="file" accept="image/jpeg,image/png,image/webp" #kycPhoto (change)="selectFile(kycPhoto)" (blur)="form.controls.photo.markAsTouched()" class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('photo') ? true : null" [attr.aria-describedby]="fieldError('photo') ? 'shop-registration-photo-error' : null">
           @if (fieldError('photo'); as error) { <span id="shop-registration-photo-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
         </label>
       <h3 class="border-b border-outline pb-2 font-semibold">Owner account</h3>

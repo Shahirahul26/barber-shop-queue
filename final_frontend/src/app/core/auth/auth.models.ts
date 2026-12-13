@@ -19,6 +19,7 @@ export interface CustomerProfile {
   email: string | null;
   phone: string | null;
   age?: number | null;
+  date_of_birth?: string | null;
   gender?: string | null;
 }
 
@@ -34,7 +35,7 @@ export interface CustomerVerification extends CustomerToken {
 
 export interface CustomerSignup {
   name: string;
-  age: number;
+  date_of_birth: string;
   gender: string;
   phone: string | null;
   terms_accepted: boolean;
@@ -45,8 +46,8 @@ export interface ShopRegistration {
   address: string;
   phone: string | null;
   gender_type: string;
-  aadhaar_number: string;
-  pan_number: string;
+  aadhaar_number?: string | null;
+  pan_number?: string | null;
   latitude: number | null;
   longitude: number | null;
   owner_name: string;

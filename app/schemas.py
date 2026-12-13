@@ -49,11 +49,20 @@ class CustomerOtpRequest(BaseModel):
         return val
 
 
+def age_from_dob(dob: date) -> int:
+    today = date.today()
+    years = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    if years < 5 or years > 110:
+        raise ValueError("Date of birth must correspond to an age between 5 and 110 years")
+    return years
+
+
 class CustomerOtpVerify(BaseModel):
     identifier: str = Field(min_length=5, max_length=255)
     otp: str = Field(min_length=6, max_length=6, pattern="^[0-9]{6}$")
     name: str | None = Field(default=None, min_length=2, max_length=100)
     age: int | None = Field(default=None, ge=5, le=110)
+    date_of_birth: date | None = None
     gender: str | None = Field(default=None, pattern="^(male|female|non_binary|prefer_not_to_say)$")
     phone: str | None = Field(default=None, max_length=20)
     mpin: str | None = Field(default=None, pattern="^[0-9]{6}$")
@@ -67,21 +76,44 @@ class CustomerOtpVerify(BaseModel):
     def check_customer_phone(cls, v: str | None) -> str | None:
         return _validate_optional_phone(v)
 
+    @field_validator("date_of_birth")
+    @classmethod
+    def check_dob(cls, v: date | None) -> date | None:
+        if v is not None:
+            age_from_dob(v)
+        return v
+
 
 class FirebasePhoneVerify(BaseModel):
     phone: str = Field(min_length=10, max_length=20)
     id_token: str | None = None
     name: str | None = Field(default=None, min_length=2, max_length=100)
     age: int | None = Field(default=None, ge=5, le=110)
+    date_of_birth: date | None = None
     gender: str | None = Field(default=None, pattern="^(male|female|non_binary|prefer_not_to_say)$")
     terms_accepted: bool = False
     reset_mpin: bool = False
 
+    @field_validator("date_of_birth")
+    @classmethod
+    def check_dob(cls, v: date | None) -> date | None:
+        if v is not None:
+            age_from_dob(v)
+        return v
+
 
 class CustomerProfileUpdate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
-    age: int = Field(ge=5, le=110)
+    age: int | None = Field(default=None, ge=5, le=110)
+    date_of_birth: date | None = None
     gender: str = Field(pattern="^(male|female|non_binary|prefer_not_to_say)$")
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def check_dob(cls, v: date | None) -> date | None:
+        if v is not None:
+            age_from_dob(v)
+        return v
 
 
 class MpinLoginRequest(BaseModel):
@@ -482,6 +514,14 @@ class AdminShopCreate(BaseModel):
     @classmethod
     def check_shop_phone(cls, v: str | None) -> str | None:
         return _validate_optional_phone(v)
+
+    @field_validator("gst_number", "aadhaar_number", "pan_number", "kyc_document_url", mode="before")
+    @classmethod
+    def blank_optional_to_none(cls, v: str | None) -> str | None:
+        if isinstance(v, str):
+            stripped = v.strip()
+            return stripped or None
+        return v
 
     @field_validator("owner_email")
     @classmethod

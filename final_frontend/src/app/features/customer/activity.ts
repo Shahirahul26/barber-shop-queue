@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { Appointment, QueueEntry } from '../../core/api/shop.models';
 import { ShopsService } from '../../core/api/shops.service';
 import { CustomerHeader } from '../../shared/customer-header';
@@ -30,7 +30,21 @@ export class Activity {
   protected readonly queues = signal<QueueEntry[]>([]);
   protected readonly appointments = signal<Appointment[]>([]);
 
-  constructor() { this.reload(); }
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    this.reload();
+    const timer = setInterval(() => {
+      if (this.queues().length || this.appointments().length) void this.load();
+    }, 10000);
+    const onFocus = () => { if (document.visibilityState !== 'hidden') void this.load(); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    destroyRef.onDestroy(() => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    });
+  }
   protected reload(): void { void this.request.run(() => this.load()); }
   protected cancel(token: string, kind: 'queue' | 'appointment'): void {
     void this.request.run(async () => { await this.api.cancelVisit(token, kind); await this.load(); });

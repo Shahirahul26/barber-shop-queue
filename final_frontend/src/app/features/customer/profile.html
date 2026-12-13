@@ -17,7 +17,7 @@
           <label class="sm:col-span-2">Full name<input formControlName="name" autocomplete="name" required></label>
           <label>Email address<input type="email" [value]="details.email ?? ''" readonly></label>
           <label>Phone<input type="tel" [value]="details.phone ?? ''" readonly></label>
-          <label>Age<input type="number" min="5" max="110" formControlName="age" required></label>
+          <label>Date of birth<input type="date" formControlName="date_of_birth" required></label>
           <label>Gender<select formControlName="gender" required>
             <option value="">Select…</option><option value="female">Female</option><option value="male">Male</option>
             <option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option>

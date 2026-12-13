@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Shop, Slot, VisitSelection } from '../../core/api/shop.models';
@@ -19,7 +20,9 @@ export class ShopDetail {
     return session?.kind === 'customer' ? session.profile : null;
   });
   private readonly route = inject(ActivatedRoute);
-  protected readonly shopId = Number(this.route.snapshot.paramMap.get('id'));
+  private readonly destroyRef = inject(DestroyRef);
+  protected shopId = Number(this.route.snapshot.paramMap.get('id'));
+  private stopWatch?: () => void;
   protected readonly load = new RequestState();
   protected readonly action = new RequestState();
   protected readonly shop = signal<Shop | null>(null);
@@ -39,6 +42,36 @@ export class ShopDetail {
   });
 
   constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const nextId = Number(params.get('id'));
+      if (!nextId) return;
+      this.shopId = nextId;
+      this.queue.set([]);
+      this.appointments.set([]);
+      this.slots.set(null);
+      this.notice.set('');
+      this.loadShopAndTickets();
+      this.stopWatch?.();
+      this.stopWatch = this.api.watchShop(nextId, () => {
+        void this.api.shop(nextId).then(shop => this.shop.set(shop));
+        if (this.customer()) this.refreshTickets();
+      });
+    });
+    const onFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      void this.api.shop(this.shopId).then(shop => this.shop.set(shop));
+      if (this.customer()) this.refreshTickets();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    this.destroyRef.onDestroy(() => {
+      this.stopWatch?.();
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    });
+  }
+
+  private loadShopAndTickets(): void {
     void this.load.run(async () => this.shop.set(await this.api.shop(this.shopId)));
     if (this.customer()) this.refreshTickets();
   }
@@ -67,9 +100,14 @@ export class ShopDetail {
   }
 
   private async loadTickets(): Promise<void> {
-    const [queue, appointments] = await Promise.all([this.api.customerQueues(), this.api.customerAppointments()]);
-    this.queue.set(queue.filter(ticket => ticket.shop_id === this.shopId));
-    this.appointments.set(appointments.filter(ticket => ticket.shop_id === this.shopId));
+    const targetShopId = this.shopId;
+    const [queue, appointments] = await Promise.all([
+      this.api.customerQueues(targetShopId),
+      this.api.customerAppointments(targetShopId),
+    ]);
+    if (this.shopId !== targetShopId) return;
+    this.queue.set(queue.filter(ticket => ticket.shop_id === targetShopId));
+    this.appointments.set(appointments.filter(ticket => ticket.shop_id === targetShopId));
   }
   protected clearSlots(): void { this.slots.set(null); this.form.controls.slot.reset(); }
 

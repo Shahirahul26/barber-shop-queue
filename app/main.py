@@ -30,7 +30,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from .config import settings, validate_production_settings
-from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, send_team_invite_email, smtp_is_configured, test_smtp_connection
+from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, send_shop_approval_email, send_team_invite_email, smtp_is_configured, test_smtp_connection
 from .sms_service import send_customer_otp_sms, sms_is_configured
 from .database import Base, SessionLocal, engine, get_db
 from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
@@ -39,7 +39,7 @@ from .notifications import notify_queue_milestones, send_offer_push_notification
 from .queue_service import active_queue, estimated_waits, queue_metrics, queue_view, queue_views_batch
 from .realtime import manager
 from .schemas import (
-    AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest,
+    AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest, age_from_dob,
     AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
     PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServicePackageCreate, ServicePackageOut, ServicePackageUpdate, ServiceUpdate, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
@@ -420,6 +420,10 @@ def ensure_schema_compatibility(db_engine):
         insp = inspect(conn)
         tables = set(insp.get_table_names())
         dialect_name = conn.dialect.name
+        if "customer_users" in tables:
+            cu_cols = {c["name"] for c in insp.get_columns("customer_users")}
+            if "date_of_birth" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN date_of_birth DATE")
         if "shops" in tables:
             cols = {c["name"] for c in insp.get_columns("shops")}
             if "gender_type" not in cols:
@@ -508,6 +512,8 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "http://localhost:4400",
+        "http://127.0.0.1:4400",
         "http://localhost:4300",
         "http://127.0.0.1:4300",
         "http://localhost:4200",
@@ -978,6 +984,29 @@ def request_customer_otp(payload: CustomerOtpRequest, background_tasks: Backgrou
     return response
 
 
+def _customer_view(customer: CustomerUser) -> dict:
+    return {
+        "id": customer.id,
+        "name": customer.name,
+        "age": customer.age,
+        "date_of_birth": customer.date_of_birth.isoformat() if customer.date_of_birth else None,
+        "gender": customer.gender,
+        "email": customer.email,
+        "phone": customer.phone,
+    }
+
+
+def _apply_customer_age_or_dob(customer: CustomerUser, age: int | None, dob: date | None) -> bool:
+    if dob is not None:
+        customer.date_of_birth = dob
+        customer.age = age_from_dob(dob)
+        return True
+    if age is not None:
+        customer.age = age
+        return True
+    return False
+
+
 @app.post("/api/customer-auth/verify-otp")
 def verify_customer_otp(payload: CustomerOtpVerify, db: Session = Depends(get_db)):
     kind, identifier = customer_identifier(payload.identifier)
@@ -997,10 +1026,10 @@ def verify_customer_otp(payload: CustomerOtpVerify, db: Session = Depends(get_db
     if customer.terms_accepted_at is None:
         if not payload.terms_accepted:
             raise HTTPException(status_code=422, detail="Accept the Terms and Conditions to continue")
-        if not payload.name or payload.age is None or not payload.gender:
-            raise HTTPException(status_code=422, detail="Name, age and gender are required for first-time registration")
+        if not payload.name or (payload.age is None and payload.date_of_birth is None) or not payload.gender:
+            raise HTTPException(status_code=422, detail="Name, date of birth and gender are required for first-time registration")
         customer.name = payload.name.strip()
-        customer.age = payload.age
+        _apply_customer_age_or_dob(customer, payload.age, payload.date_of_birth)
         customer.gender = payload.gender
     elif payload.name and not customer.name:
         customer.name = payload.name.strip()
@@ -1019,21 +1048,13 @@ def verify_customer_otp(payload: CustomerOtpVerify, db: Session = Depends(get_db
     db.commit()
 
     requires_mpin = not bool(customer.mpin_hash) or payload.reset_mpin
-    response_data = {
+    return {
         "access_token": create_customer_token(customer.id),
         "token_type": "bearer",
         "verification_token": create_mpin_verification_token(customer.id, payload.reset_mpin),
         "requires_mpin_setup": requires_mpin,
-        "customer": {
-            "id": customer.id,
-            "name": customer.name,
-            "age": customer.age,
-            "gender": customer.gender,
-            "email": customer.email,
-            "phone": customer.phone,
-        },
+        "customer": _customer_view(customer),
     }
-    return response_data
 
 
 @app.post("/api/customer-auth/verify-firebase-phone")
@@ -1063,10 +1084,10 @@ def verify_firebase_phone(payload: FirebasePhoneVerify, db: Session = Depends(ge
     if first_time:
         if not payload.terms_accepted or not payload.name:
             return {"first_time": True, "phone": phone, "requires_profile": True}
-        if payload.age is None or not payload.gender:
-            raise HTTPException(status_code=422, detail="Name, age and gender are required for registration")
+        if (payload.age is None and payload.date_of_birth is None) or not payload.gender:
+            raise HTTPException(status_code=422, detail="Name, date of birth and gender are required for registration")
         customer.name = payload.name.strip()
-        customer.age = payload.age
+        _apply_customer_age_or_dob(customer, payload.age, payload.date_of_birth)
         customer.gender = payload.gender
         customer.terms_accepted_at = now
 
@@ -1079,14 +1100,7 @@ def verify_firebase_phone(payload: FirebasePhoneVerify, db: Session = Depends(ge
         "first_time": False,
         "verification_token": create_mpin_verification_token(customer.id, payload.reset_mpin),
         "requires_mpin_setup": not bool(customer.mpin_hash) or payload.reset_mpin,
-        "customer": {
-            "id": customer.id,
-            "name": customer.name,
-            "age": customer.age,
-            "gender": customer.gender,
-            "email": customer.email,
-            "phone": customer.phone,
-        },
+        "customer": _customer_view(customer),
     }
 
 
@@ -1110,7 +1124,7 @@ def customer_mpin_login(payload: MpinLoginRequest, db: Session = Depends(get_db)
     verify_mpin(customer, payload.mpin, db)
     device.last_used_at = datetime.now(timezone.utc)
     db.commit()
-    return {"access_token": create_customer_token(customer.id), "customer": {"id": customer.id, "name": customer.name, "age": customer.age, "gender": customer.gender, "email": customer.email, "phone": customer.phone}}
+    return {"access_token": create_customer_token(customer.id), "customer": _customer_view(customer)}
 
 
 @app.post("/api/customer-auth/complete-mpin")
@@ -1138,7 +1152,7 @@ def complete_customer_mpin(payload: CustomerMpinComplete, db: Session = Depends(
                 item.revoked_at = datetime.now(timezone.utc)
     remember_device(db, device_id=payload.device_id, device_name=payload.device_name, customer_id=customer.id)
     db.commit()
-    return {"access_token": create_customer_token(customer.id), "customer": {"id": customer.id, "name": customer.name, "age": customer.age, "gender": customer.gender, "email": customer.email, "phone": customer.phone}}
+    return {"access_token": create_customer_token(customer.id), "customer": _customer_view(customer)}
 
 
 @app.get("/api/customer-auth/me")
@@ -1152,7 +1166,7 @@ def customer_me(request: Request, db: Session = Depends(get_db)):
     customer = db.get(CustomerUser, int(payload["sub"]))
     if customer is None or not customer.is_verified:
         raise HTTPException(status_code=401, detail="Customer session is no longer valid")
-    return {"id": customer.id, "name": customer.name, "age": customer.age, "gender": customer.gender, "email": customer.email, "phone": customer.phone}
+    return _customer_view(customer)
 
 
 @app.patch("/api/customer-auth/me")
@@ -1166,11 +1180,13 @@ def update_customer_me(payload: CustomerProfileUpdate, request: Request, db: Ses
     customer = db.get(CustomerUser, int(token["sub"]))
     if customer is None or not customer.is_verified:
         raise HTTPException(status_code=401, detail="Customer session is no longer valid")
+    if payload.date_of_birth is None and payload.age is None:
+        raise HTTPException(status_code=422, detail="Provide date of birth or age")
     customer.name = payload.name.strip()
-    customer.age = payload.age
+    _apply_customer_age_or_dob(customer, payload.age, payload.date_of_birth)
     customer.gender = payload.gender
     db.commit()
-    return {"id": customer.id, "name": customer.name, "age": customer.age, "gender": customer.gender, "email": customer.email, "phone": customer.phone}
+    return _customer_view(customer)
 
 
 @app.get("/api/customer-auth/active-queue", response_model=QueueEntryOut | None)
@@ -1192,14 +1208,14 @@ def customer_active_queue(request: Request, db: Session = Depends(get_db)):
 
 
 @app.get("/api/customer-auth/active-queues", response_model=list[QueueEntryOut])
-def customer_active_queues(request: Request, db: Session = Depends(get_db)):
+def customer_active_queues(request: Request, shop_id: int | None = Query(default=None), db: Session = Depends(get_db)):
     customer = optional_customer(request, db)
     if customer is None:
         raise HTTPException(status_code=401, detail="Customer login required")
     conds = [QueueEntry.customer_id == customer.id]
     if customer.phone:
-        conds.append(QueueEntry.phone == customer.phone)
-    entries = db.scalars(
+        conds.append(and_(QueueEntry.customer_id.is_(None), QueueEntry.phone == customer.phone))
+    stmt = (
         select(QueueEntry)
         .options(joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment))
         .where(
@@ -1207,8 +1223,10 @@ def customer_active_queues(request: Request, db: Session = Depends(get_db)):
             QueueEntry.source == "online",
             QueueEntry.status.in_((QueueStatus.WAITING, QueueStatus.SERVING, QueueStatus.SKIPPED)),
         )
-        .order_by(QueueEntry.joined_at.asc(), QueueEntry.id.asc())
-    ).all()
+    )
+    if shop_id is not None:
+        stmt = stmt.where(QueueEntry.shop_id == shop_id)
+    entries = db.scalars(stmt.order_by(QueueEntry.joined_at.asc(), QueueEntry.id.asc())).all()
     return [queue_view(db, entry) for entry in entries]
 
 
@@ -1219,7 +1237,7 @@ def customer_active_appointment(request: Request, db: Session = Depends(get_db))
         raise HTTPException(status_code=401, detail="Customer login required")
     conds = [Appointment.customer_id == customer.id]
     if customer.phone:
-        conds.append(Appointment.phone == customer.phone)
+        conds.append(and_(Appointment.customer_id.is_(None), Appointment.phone == customer.phone))
     appointment = db.scalar(
         select(Appointment)
         .options(joinedload(Appointment.shop), joinedload(Appointment.service), joinedload(Appointment.barber))
@@ -1233,22 +1251,24 @@ def customer_active_appointment(request: Request, db: Session = Depends(get_db))
 
 
 @app.get("/api/customer-auth/active-appointments", response_model=list[AppointmentOut])
-def customer_active_appointments(request: Request, db: Session = Depends(get_db)):
+def customer_active_appointments(request: Request, shop_id: int | None = Query(default=None), db: Session = Depends(get_db)):
     customer = optional_customer(request, db)
     if customer is None:
         raise HTTPException(status_code=401, detail="Customer login required")
     conds = [Appointment.customer_id == customer.id]
     if customer.phone:
-        conds.append(Appointment.phone == customer.phone)
-    appointments = db.scalars(
+        conds.append(and_(Appointment.customer_id.is_(None), Appointment.phone == customer.phone))
+    stmt = (
         select(Appointment)
         .options(joinedload(Appointment.shop), joinedload(Appointment.service), joinedload(Appointment.barber))
         .where(
             or_(*conds),
             Appointment.status.in_(("booked", "confirmed", "queued", "serving")),
         )
-        .order_by(Appointment.scheduled_at.asc(), Appointment.id.asc())
-    ).all()
+    )
+    if shop_id is not None:
+        stmt = stmt.where(Appointment.shop_id == shop_id)
+    appointments = db.scalars(stmt.order_by(Appointment.scheduled_at.asc(), Appointment.id.asc())).all()
     return [appointment_view(appt) for appt in appointments]
 
 
@@ -2311,12 +2331,14 @@ def update_barber_services(barber_id: int, payload: BarberServicesUpdate, staff:
     if barber is None or not barber.membership_id:
         raise HTTPException(status_code=404, detail="Barber membership not found")
     require_shop(staff, barber.shop_id); require_owner(staff)
-    valid = set(db.scalars(select(Service.id).where(Service.shop_id == barber.shop_id, Service.id.in_(payload.service_ids), Service.is_active.is_(True))).all())
-    if valid != set(payload.service_ids):
+    service_ids = list(dict.fromkeys(payload.service_ids))
+    valid = set(db.scalars(select(Service.id).where(Service.shop_id == barber.shop_id, Service.id.in_(service_ids), Service.is_active.is_(True))).all())
+    if valid != set(service_ids):
         raise HTTPException(status_code=422, detail="Choose active services from this shop")
     for row in db.scalars(select(BarberServiceAssignment).where(BarberServiceAssignment.membership_id == barber.membership_id)).all():
         db.delete(row)
-    for service_id in payload.service_ids:
+    db.flush()
+    for service_id in service_ids:
         db.add(BarberServiceAssignment(membership_id=barber.membership_id, service_id=service_id))
     db.commit()
     return get_barber_profile(barber_id, db)
@@ -2487,14 +2509,19 @@ def admin_create_shop(payload: AdminShopCreate, staff: StaffUser = Depends(curre
 
 
 @app.patch("/api/admin/shops/{shop_id}/approval", response_model=ShopOut)
-def admin_approve_shop(shop_id: int, payload: ApprovalUpdate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+def admin_approve_shop(shop_id: int, payload: ApprovalUpdate, background_tasks: BackgroundTasks, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_platform_admin(staff)
     shop = db.get(Shop, shop_id)
     if shop is None:
         raise HTTPException(status_code=404, detail="Shop not found")
+    previous_status = shop.approval_status
     shop.approval_status = payload.approval_status
     audit(db, "shop.approval_changed", staff, shop.id, payload.approval_status)
     db.commit()
+    if previous_status != "approved" and payload.approval_status == "approved":
+        owner = db.scalar(select(StaffUser).where(StaffUser.shop_id == shop.id, StaffUser.role == "owner").order_by(StaffUser.id.asc()))
+        if owner and owner.email:
+            background_tasks.add_task(send_shop_approval_email, owner.email, owner.name, shop.name)
     return get_shop(shop.id, db)
 
 
@@ -2885,10 +2912,10 @@ async def update_appointment(appointment_id: int, payload: AppointmentAction, st
     if staff.role == "barber" and payload.status not in ("serving", "completed"):
         raise HTTPException(status_code=403, detail="Barbers can only start or complete their own appointments")
     item.status = payload.status
-    if payload.status in ("cancelled", "completed"):
-        linked_entry = db.scalar(select(QueueEntry).where(QueueEntry.appointment_id == item.id, QueueEntry.status.in_((QueueStatus.WAITING, QueueStatus.SERVING))))
+    if payload.status in ("cancelled", "completed", "no_show"):
+        linked_entry = db.scalar(select(QueueEntry).where(QueueEntry.appointment_id == item.id, QueueEntry.status.in_((QueueStatus.WAITING, QueueStatus.SERVING, QueueStatus.SKIPPED))))
         if linked_entry:
-            linked_entry.status = QueueStatus.CANCELLED if payload.status == "cancelled" else QueueStatus.COMPLETED
+            linked_entry.status = QueueStatus.COMPLETED if payload.status == "completed" else QueueStatus.CANCELLED
             if payload.status == "completed":
                 linked_entry.completed_at = datetime.now(timezone.utc)
     audit(db, "appointment.updated", staff, item.shop_id, f"{item.id}:{payload.status}")

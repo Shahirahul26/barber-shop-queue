@@ -1,5 +1,5 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Appointment, AppointmentStatus, QueueAction, QueueEntry, Shop } from '../../core/api/shop.models';
@@ -50,6 +50,8 @@ export class Dashboard {
   constructor() {
     const view = inject(ActivatedRoute).snapshot.queryParamMap.get('view');
     this.select(view === 'appointments' ? 'appointments' : view === 'token' && !this.barber ? 'walkIn' : 'queue');
+    const stopWatch = this.api.watchShop(this.shopId, () => { void this.reload(); });
+    inject(DestroyRef).onDestroy(stopWatch);
   }
 
   protected select(tab: Tab): void {

@@ -30,7 +30,7 @@ export class Profile {
   protected readonly initials = computed(() => this.profile()?.name?.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'C');
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
-    age: new FormControl<number | null>(null, [Validators.required, Validators.min(5), Validators.max(110)]),
+    date_of_birth: ['', [Validators.required, Validators.pattern(/^\d{4}-\d{2}-\d{2}$/)]],
     gender: ['', Validators.required],
   });
 
@@ -38,20 +38,20 @@ export class Profile {
     void this.request.run(async () => {
       const profile = await this.auth.customerProfile();
       this.profile.set(profile);
-      this.form.setValue({ name: profile.name ?? '', age: profile.age ?? null, gender: profile.gender ?? '' });
+      this.form.setValue({ name: profile.name ?? '', date_of_birth: profile.date_of_birth ?? '', gender: profile.gender ?? '' });
     });
     if (this.saved.ids().length) void this.savedRequest.run(async () => this.available.set(await this.shops.list()));
   }
 
   protected save(): void {
-    const { name, age, gender } = this.form.getRawValue();
-    if (this.form.invalid || name.trim().length < 2 || age === null || !Number.isInteger(age)) {
-      this.request.error.set('Enter your name, a whole-number age from 5 to 110, and a gender option.');
+    const { name, date_of_birth, gender } = this.form.getRawValue();
+    if (this.form.invalid || name.trim().length < 2 || !date_of_birth) {
+      this.request.error.set('Enter your name, date of birth, and a gender option.');
       return;
     }
     this.status.set('');
     void this.request.run(async () => {
-      const profile = await this.auth.updateCustomerProfile({ name: name.trim(), age, gender });
+      const profile = await this.auth.updateCustomerProfile({ name: name.trim(), date_of_birth, gender });
       this.profile.set(profile);
       const session = this.sessions.customer();
       if (session) this.sessions.acceptCustomer({ access_token: session.token, customer: profile });

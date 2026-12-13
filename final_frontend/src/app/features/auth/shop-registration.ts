@@ -18,7 +18,7 @@ function trimmedLength(min: number, max: number): ValidatorFn {
 
 function validatePhoto(control: AbstractControl<File | null>) {
   const file = control.value;
-  if (!file) return { required: true };
+  if (!file) return null;
   if (!kycTypes.has(file.type)) return { format: true };
   if (file.size === 0) return { empty: true };
   return file.size > 5 * 1024 * 1024 ? { size: true } : null;
@@ -29,9 +29,9 @@ const messages = {
   address: { required: 'Enter the shop’s street address.', length: 'Enter an address between 5 and 240 characters.', address: 'Enter the shop’s physical street address.' },
   phone: { pattern: 'Enter a valid 10-digit Indian mobile number or include your country code.' },
   gender_type: { pattern: 'Choose a shop type.' },
-  aadhaar_number: { required: 'Enter your Aadhaar number.', pattern: 'Enter exactly 12 digits.' },
-  pan_number: { required: 'Enter your PAN number.', pattern: 'Enter a valid PAN, for example ABCDE1234F.' },
-  photo: { required: 'Attach a photo of your Aadhaar or PAN card.', format: 'Choose a JPG, PNG, or WebP image.', empty: 'The selected image is empty. Choose another image.', size: 'Choose an image that is 5 MB or smaller.' },
+  aadhaar_number: { pattern: 'Enter exactly 12 digits.' },
+  pan_number: { pattern: 'Enter a valid PAN, for example ABCDE1234F.' },
+  photo: { format: 'Choose a JPG, PNG, or WebP image.', empty: 'The selected image is empty. Choose another image.', size: 'Choose an image that is 5 MB or smaller.' },
   owner_name: { required: 'Enter the owner’s full name.', length: 'Enter an owner name between 2 and 100 characters.' },
   owner_email: { required: 'Enter the owner’s email address.', email: 'Enter a valid email address, such as name@example.com.' },
   owner_password: { required: 'Enter a password.', minlength: 'Use at least 8 characters.', maxlength: 'Use no more than 128 characters.' },
@@ -54,8 +54,14 @@ export class ShopRegistrationPage {
       return !value || phonePattern.test(value) ? null : { pattern: true };
     }],
     gender_type: ['unisex', Validators.pattern(/^(unisex|men|women)$/)],
-    aadhaar_number: ['', [Validators.required, Validators.pattern(/^[0-9]{12}$/)]],
-    pan_number: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/)]],
+    aadhaar_number: ['', (control: AbstractControl<string>) => {
+      const value = control.value.trim();
+      return !value || /^[0-9]{12}$/.test(value) ? null : { pattern: true };
+    }],
+    pan_number: ['', (control: AbstractControl<string>) => {
+      const value = control.value.trim();
+      return !value || /^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(value) ? null : { pattern: true };
+    }],
     photo: new FormControl<File | null>(null, validatePhoto),
     owner_name: ['', trimmedLength(2, 100)],
     owner_email: ['', (control: AbstractControl<string>) => {
@@ -91,16 +97,23 @@ export class ShopRegistrationPage {
 
   protected submit(dialog: HTMLDialogElement, fileInput: HTMLInputElement): void {
     const { photo, ...values } = this.form.getRawValue();
-    if (this.form.invalid || !photo) {
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.request.error.set('Review the highlighted fields before submitting.');
       return;
     }
     void this.request.run(async () => {
       await this.auth.registerShop({
-        ...values, name: values.name.trim(), address: values.address.trim(), owner_name: values.owner_name.trim(),
-        owner_email: values.owner_email.trim().toLowerCase(), pan_number: values.pan_number.toUpperCase(), phone: values.phone.trim() || null,
-        latitude: this.coordinates()?.latitude ?? null, longitude: this.coordinates()?.longitude ?? null,
+        ...values,
+        name: values.name.trim(),
+        address: values.address.trim(),
+        owner_name: values.owner_name.trim(),
+        owner_email: values.owner_email.trim().toLowerCase(),
+        aadhaar_number: values.aadhaar_number.trim() || null,
+        pan_number: values.pan_number.trim().toUpperCase() || null,
+        phone: values.phone.trim() || null,
+        latitude: this.coordinates()?.latitude ?? null,
+        longitude: this.coordinates()?.longitude ?? null,
       }, photo);
       this.form.reset();
       fileInput.value = '';

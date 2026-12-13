@@ -31,8 +31,35 @@ export class ShopsService {
   book(id: number, payload: VisitRequest, scheduled_at: string, guest?: BookingGuest) {
     return firstValueFrom(this.http.post<Appointment>(`/api/shops/${id}/appointments`, { ...payload, ...guest, scheduled_at }, authenticated('customer')));
   }
-  customerQueues() { return firstValueFrom(this.http.get<QueueEntry[]>('/api/customer-auth/active-queues', authenticated('customer'))); }
-  customerAppointments() { return firstValueFrom(this.http.get<Appointment[]>('/api/customer-auth/active-appointments', authenticated('customer'))); }
+  customerQueues(shopId?: number) {
+    const params = shopId ? new HttpParams().set('shop_id', shopId) : undefined;
+    return firstValueFrom(this.http.get<QueueEntry[]>('/api/customer-auth/active-queues', { ...authenticated('customer'), params }));
+  }
+  customerAppointments(shopId?: number) {
+    const params = shopId ? new HttpParams().set('shop_id', shopId) : undefined;
+    return firstValueFrom(this.http.get<Appointment[]>('/api/customer-auth/active-appointments', { ...authenticated('customer'), params }));
+  }
+
+  watchShop(shopId: number, onChange: () => void): () => void {
+    let closed = false;
+    let socket: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const connect = () => {
+      if (closed) return;
+      socket = new WebSocket(`${protocol}//${location.host}/ws/shops/${shopId}`);
+      socket.onmessage = () => onChange();
+      socket.onclose = () => {
+        if (!closed) reconnectTimer = setTimeout(connect, 3000);
+      };
+    };
+    connect();
+    return () => {
+      closed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (socket && socket.readyState <= WebSocket.OPEN) socket.close();
+    };
+  }
 
   cancelVisit(public_token: string, kind: 'queue' | 'appointment') {
     return firstValueFrom(this.http.post(`/api/my-${kind}/cancel`, { public_token }, authenticated('customer')));

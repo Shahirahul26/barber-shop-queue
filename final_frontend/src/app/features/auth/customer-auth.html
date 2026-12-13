@@ -416,12 +416,12 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1.5">
-            <label for="m-reg-age" class="block font-label text-label-lg text-on-surface">
-              Age&nbsp;<span class="text-error" aria-hidden="true">*</span>
+            <label for="m-reg-dob" class="block font-label text-label-lg text-on-surface">
+              Date of birth&nbsp;<span class="text-error" aria-hidden="true">*</span>
             </label>
-            <input id="m-reg-age" formControlName="age" type="number" min="5" max="110" required placeholder="e.g. 26" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant tabular-nums focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('age') ? true : null" [attr.aria-describedby]="registrationError('age') ? 'm-reg-age-error' : null">
-            @if (registrationError('age'); as message) {
-              <p id="m-reg-age-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+            <input id="m-reg-dob" formControlName="date_of_birth" type="date" [min]="dobLimits.min" [max]="dobLimits.max" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('date_of_birth') ? true : null" [attr.aria-describedby]="registrationError('date_of_birth') ? 'm-reg-dob-error' : null">
+            @if (registrationError('date_of_birth'); as message) {
+              <p id="m-reg-dob-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
             }
           </div>
 
@@ -596,15 +596,15 @@
               </div>
             </div>
 
-            <!-- Age & Gender -->
+            <!-- Date of birth & Gender -->
             <div class="grid grid-cols-2 gap-gutter-md">
               <div class="flex flex-col gap-1.5">
-                <label for="reg-age" class="block font-label text-label-lg text-on-surface">
-                  Age&nbsp;<span class="text-error" aria-hidden="true">*</span>
+                <label for="reg-dob" class="block font-label text-label-lg text-on-surface">
+                  Date of birth&nbsp;<span class="text-error" aria-hidden="true">*</span>
                 </label>
-                <input id="reg-age" formControlName="age" type="number" min="5" max="110" required placeholder="e.g. 26" class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant tabular-nums focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('age') ? true : null" [attr.aria-describedby]="registrationError('age') ? 'reg-age-error' : null">
-                @if (registrationError('age'); as message) {
-                  <p id="reg-age-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+                <input id="reg-dob" formControlName="date_of_birth" type="date" [min]="dobLimits.min" [max]="dobLimits.max" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('date_of_birth') ? true : null" [attr.aria-describedby]="registrationError('date_of_birth') ? 'reg-dob-error' : null">
+                @if (registrationError('date_of_birth'); as message) {
+                  <p id="reg-dob-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
                 }
               </div>
 
