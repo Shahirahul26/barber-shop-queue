@@ -529,6 +529,8 @@ ANGULAR_INDEX = ANGULAR_DIR / "index.html"
 SERVE_ANGULAR = ANGULAR_INDEX.is_file()
 if SERVE_ANGULAR:
     app.mount("/frontend-assets", StaticFiles(directory=ANGULAR_DIR), name="frontend-assets")
+    if (ANGULAR_DIR / "stitch").is_dir():
+        app.mount("/stitch", StaticFiles(directory=ANGULAR_DIR / "stitch"), name="stitch-assets")
 
 
 def load_entry(db: Session, entry_id: int) -> QueueEntry:
@@ -581,12 +583,14 @@ def landing_page():
 
 
 @app.get("/customer", include_in_schema=False)
-def customer_page():
+@app.get("/customer/{rest:path}", include_in_schema=False)
+def customer_page(rest: str = ""):
     return frontend_page()
 
 
 @app.get("/staff", include_in_schema=False)
-def staff_page():
+@app.get("/staff/{rest:path}", include_in_schema=False)
+def staff_page(rest: str = ""):
     return frontend_page()
 
 
@@ -606,7 +610,8 @@ def contact_page():
 
 
 @app.get("/admin", include_in_schema=False)
-def admin_page():
+@app.get("/admin/{rest:path}", include_in_schema=False)
+def admin_page(rest: str = ""):
     return frontend_page()
 
 
