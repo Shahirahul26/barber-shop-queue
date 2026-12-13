@@ -50,7 +50,7 @@ from .scheduling import appointment_buffer_minutes, barber_provides_services, ca
 
 
 STATIC_DIR = Path(__file__).parent / "static"
-ANGULAR_DIR = STATIC_DIR.parent.parent / "frontend" / "dist" / "groomnize" / "browser"
+ANGULAR_DIR = STATIC_DIR.parent.parent / "final_frontend" / "dist" / "groomnize" / "browser"
 UPLOAD_DIR = STATIC_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 DEFAULT_BANNER = {"software_name": "GroomNize", "eyebrow": "GROOMNIZE FOR SHOPS", "title": "Less waiting. More great cuts.", "message": "Keep every chair productive while customers follow their queue from anywhere.", "login_image_url": None}
@@ -571,7 +571,7 @@ def frontend_page() -> FileResponse | RedirectResponse:
         return RedirectResponse(url="/docs")
     raise HTTPException(
         status_code=404,
-        detail="Angular frontend is not built. Run 'npm run build' in frontend/ or open http://localhost:4300.",
+        detail="Angular frontend is not built. Run 'npm run build' in final_frontend/ or open http://localhost:4400.",
     )
 
 
