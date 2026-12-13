@@ -1,5 +1,4 @@
-const CACHE_NAME = "groomnize-offline-v2";
-const OFFLINE_STYLE_URL = "/frontend-assets/offline.css";
+const CACHE_NAME = "groomnize-offline-v3";
 const OFFLINE_URL = "/static/offline.html";
 const APP_ROUTES = new Set([
   "/", "/customer", "/staff", "/admin", "/shop", "/terms",
@@ -8,7 +7,7 @@ const APP_ROUTES = new Set([
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(
-    [OFFLINE_URL, OFFLINE_STYLE_URL].map((url) => new Request(url, { cache: "reload" })),
+    [OFFLINE_URL].map((url) => new Request(url, { cache: "reload" })),
   )));
 });
 
@@ -28,10 +27,6 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "") || "/";
-  if (request.method === "GET" && url.origin === self.location.origin && path === OFFLINE_STYLE_URL) {
-    event.respondWith(caches.open(CACHE_NAME).then(async (cache) => (await cache.match(OFFLINE_STYLE_URL)) || fetch(request)));
-    return;
-  }
   if (
     request.method !== "GET" || request.mode !== "navigate" ||
     url.origin !== self.location.origin || !APP_ROUTES.has(path)

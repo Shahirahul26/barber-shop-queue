@@ -30,6 +30,7 @@
           },
           "configurations": {
             "production": {
+              "deployUrl": "/frontend-assets/",
               "outputHashing": "all",
               "optimization": {
                 "fonts": false,
