@@ -11,7 +11,7 @@ import { ShopLinks } from './shop-links';
     <div class="min-h-dvh bg-surface lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside class="sticky top-0 z-30 bg-primary p-4 text-white lg:h-dvh lg:overflow-y-auto lg:p-6">
         <a routerLink="/staff/dashboard" class="flex items-center gap-2 font-headline text-headline-md">
-          <span class="grid size-9 place-items-center rounded-lg bg-accent text-on-accent material-symbols-outlined" aria-hidden="true">content_cut</span>GroomNize
+          <img src="/static/groomnize-icon.png" alt="GroomNize" width="36" height="36" class="size-9 rounded-lg object-cover">GroomNize
         </a>
         <p class="mt-1 hidden text-label-sm uppercase text-white/75 lg:block">Partner portal</p>
         <nav aria-label="Shop operations" class="mt-3 flex flex-wrap gap-2 text-label-lg lg:flex-col">

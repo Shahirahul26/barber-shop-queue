@@ -9,7 +9,7 @@ import { SessionService } from '../core/auth/session.service';
     <header class="sticky top-0 z-30 border-b border-outline bg-surface">
       <div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <a routerLink="/" class="flex items-center gap-2">
-          <span class="grid size-9 place-items-center rounded-[8px] bg-primary text-accent" aria-hidden="true"><span class="material-symbols-outlined">content_cut</span></span>
+          <img src="/static/groomnize-icon.png" alt="GroomNize" width="36" height="36" class="size-9 rounded-[8px] object-cover">
           <span class="font-headline text-headline-md">GroomNize</span>
         </a>
         <nav aria-label="Customer navigation" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-label-lg sm:gap-x-6">

@@ -1,9 +1,19 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { RequestFeedback } from '../../shared/request-feedback';
 import { RequestState } from '../../shared/request-state';
+
+declare global {
+  interface Window {
+    L?: {
+      map: (el: HTMLElement) => any;
+      tileLayer: (url: string, opts: Record<string, unknown>) => { addTo: (m: any) => void };
+      marker: (coords: [number, number], opts: Record<string, unknown>) => any;
+    };
+  }
+}
 
 const emailPattern = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const phonePattern = /^(?:(?:\+?91[\s-]?)?[6-9]\d{9}|\+[1-9]\d{9,14})$/;
@@ -42,9 +52,15 @@ const messages = {
 export class ShopRegistrationPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly mapElement = viewChild<ElementRef<HTMLDivElement>>('mapCanvas');
   protected readonly request = new RequestState();
   protected readonly location = new RequestState();
-  protected readonly coordinates = signal<{ latitude: number; longitude: number } | null>(null);
+  protected readonly geoStatus = signal('');
+  protected readonly mapOpen = signal(false);
+  protected readonly paste = new FormControl('', { nonNullable: true });
+  private mapInstance: any = null;
+  private mapMarker: any = null;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', trimmedLength(2, 120)],
     address: ['', [trimmedLength(5, 240), (control: AbstractControl<string>) =>
@@ -54,6 +70,8 @@ export class ShopRegistrationPage {
       return !value || phonePattern.test(value) ? null : { pattern: true };
     }],
     gender_type: ['unisex', Validators.pattern(/^(unisex|men|women)$/)],
+    latitude: new FormControl<number | null>(null, [Validators.min(-90), Validators.max(90)]),
+    longitude: new FormControl<number | null>(null, [Validators.min(-180), Validators.max(180)]),
     aadhaar_number: ['', (control: AbstractControl<string>) => {
       const value = control.value.trim();
       return !value || /^[0-9]{12}$/.test(value) ? null : { pattern: true };
@@ -73,6 +91,16 @@ export class ShopRegistrationPage {
     terms_accepted: [false, Validators.requiredTrue],
   });
 
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.mapInstance?.remove) {
+        this.mapInstance.remove();
+        this.mapInstance = null;
+        this.mapMarker = null;
+      }
+    });
+  }
+
   protected fieldError(field: keyof typeof messages): string | null {
     const control = this.form.controls[field];
     if (!control.touched || !control.errors) return null;
@@ -89,10 +117,97 @@ export class ShopRegistrationPage {
     void this.location.run(async () => {
       if (!window.isSecureContext || !navigator.geolocation) throw new Error('Location access requires HTTPS or localhost.');
       const { coords } = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('Location is unavailable. You can submit with your street address.')), { timeout: 10000 });
+        navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('Location is unavailable. You can enter coordinates or pick on the map.')), { timeout: 10000 });
       });
-      this.coordinates.set({ latitude: coords.latitude, longitude: coords.longitude });
+      this.setCoordinates(coords.latitude, coords.longitude, 'Current location detected');
     });
+  }
+
+  protected findFromAddress(): void {
+    const address = this.form.controls.address.value.trim();
+    if (address.length < 3) {
+      this.location.error.set('Enter the shop street address first.');
+      return;
+    }
+    void this.location.run(async () => {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`, { headers: { 'Accept-Language': 'en' } });
+      const list = (await res.json()) as Array<{ lat: string; lon: string }>;
+      if (!list?.length) throw new Error('Could not find coordinates for this address. Try typing city/pincode or use the interactive map.');
+      this.setCoordinates(parseFloat(list[0].lat), parseFloat(list[0].lon), 'Coordinates found for address');
+    });
+  }
+
+  protected googleMapsUrl(): string {
+    const address = this.form.controls.address.value.trim();
+    const { latitude, longitude } = this.form.getRawValue();
+    if (address) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+    if (latitude !== null && longitude !== null) return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+    return 'https://www.google.com/maps';
+  }
+
+  protected applyCoordinates(): void {
+    const text = this.paste.value.trim();
+    const match = text.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) ||
+      text.match(/[?&](?:q|ll|query)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) ||
+      text.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    const lat = match ? Number(match[1]) : NaN;
+    const lng = match ? Number(match[2]) : NaN;
+    if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      this.location.error.set('Could not parse coordinates. Example: 28.4089, 77.3178 or paste a Google Maps URL.');
+      return;
+    }
+    this.location.error.set('');
+    this.setCoordinates(lat, lng, 'Google Maps coordinates applied');
+    this.paste.reset();
+  }
+
+  protected toggleMap(): void {
+    const next = !this.mapOpen();
+    this.mapOpen.set(next);
+    if (!next) return;
+    setTimeout(() => this.initOrUpdateMap(), 50);
+  }
+
+  private initOrUpdateMap(): void {
+    const el = this.mapElement()?.nativeElement;
+    if (!el) return;
+    if (!window.L) {
+      this.location.error.set('Interactive map is loading or unavailable. Use Detect location or paste coordinates.');
+      return;
+    }
+    this.location.error.set('');
+    const lat = this.form.controls.latitude.value ?? 28.4089;
+    const lng = this.form.controls.longitude.value ?? 77.3178;
+    const hasCoords = this.form.controls.latitude.value !== null && this.form.controls.longitude.value !== null;
+
+    if (!this.mapInstance) {
+      this.mapInstance = window.L.map(el).setView([lat, lng], hasCoords ? 15 : 5);
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(this.mapInstance);
+      this.mapMarker = window.L.marker([lat, lng], { draggable: true }).addTo(this.mapInstance);
+      this.mapMarker.on('dragend', () => {
+        const pos = this.mapMarker.getLatLng();
+        this.setCoordinates(pos.lat, pos.lng, 'Map pin placed');
+      });
+      this.mapInstance.on('click', (event: { latlng: { lat: number; lng: number } }) => {
+        this.mapMarker.setLatLng(event.latlng);
+        this.setCoordinates(event.latlng.lat, event.latlng.lng, 'Map pin placed');
+      });
+    } else {
+      this.mapMarker?.setLatLng([lat, lng]);
+      if (hasCoords) this.mapInstance.setView([lat, lng], 15);
+    }
+    setTimeout(() => this.mapInstance?.invalidateSize(), 150);
+  }
+
+  private setCoordinates(lat: number, lng: number, label: string): void {
+    const roundedLat = Number(lat.toFixed(6));
+    const roundedLng = Number(lng.toFixed(6));
+    this.form.patchValue({ latitude: roundedLat, longitude: roundedLng });
+    this.geoStatus.set(`${label}: ${roundedLat}, ${roundedLng}`);
+    if (this.mapMarker && this.mapInstance) {
+      this.mapMarker.setLatLng([roundedLat, roundedLng]);
+      this.mapInstance.setView([roundedLat, roundedLng], 15);
+    }
   }
 
   protected submit(dialog: HTMLDialogElement, fileInput: HTMLInputElement): void {
@@ -112,12 +227,13 @@ export class ShopRegistrationPage {
         aadhaar_number: values.aadhaar_number.trim() || null,
         pan_number: values.pan_number.trim().toUpperCase() || null,
         phone: values.phone.trim() || null,
-        latitude: this.coordinates()?.latitude ?? null,
-        longitude: this.coordinates()?.longitude ?? null,
+        latitude: values.latitude,
+        longitude: values.longitude,
       }, photo);
       this.form.reset();
       fileInput.value = '';
-      this.coordinates.set(null);
+      this.geoStatus.set('');
+      this.mapOpen.set(false);
       dialog.showModal();
     });
   }

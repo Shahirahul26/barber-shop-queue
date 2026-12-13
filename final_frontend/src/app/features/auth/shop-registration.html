@@ -1,7 +1,25 @@
 <section class="wrap grid gap-5 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start">
-  <aside class="rounded-2xl bg-brand p-6 text-white lg:sticky lg:top-6">
-    <h1 class="page-title">Register your shop.</h1>
-    <p class="mt-3 max-w-prose leading-relaxed text-white/85">An admin reviews your application before you can sign in.</p>
+  <aside class="overflow-hidden rounded-2xl bg-brand text-white lg:sticky lg:top-6">
+    <div class="relative aspect-[16/10] w-full overflow-hidden">
+      <img src="/stitch/home/barber_grooming.jpg" alt="GroomNize partner salon & barbershop" class="h-full w-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-t from-brand via-brand/45 to-transparent"></div>
+      <div class="absolute bottom-4 left-4 right-4 flex items-center gap-2.5">
+        <img src="/static/groomnize-icon.png" alt="GroomNize" width="40" height="40" class="size-10 rounded-xl border border-white/25 object-cover shadow-md">
+        <div>
+          <p class="text-xs font-bold tracking-wider uppercase text-accent">GroomNize for Shops</p>
+          <p class="font-headline text-base leading-tight text-white">Less waiting. More great cuts.</p>
+        </div>
+      </div>
+    </div>
+    <div class="grid gap-3 p-6">
+      <h1 class="page-title">Register your shop.</h1>
+      <p class="max-w-prose text-sm leading-relaxed text-white/85">Bring your salon, parlour, or barbershop online with live queues, smart appointment slots, festive offers, and a printable front-desk QR code.</p>
+      <ul class="grid gap-1.5 border-t border-white/15 pt-3 text-xs text-white/85">
+        <li>✓ Live walk-in &amp; online token queue</li>
+        <li>✓ Multi-barber scheduling &amp; combo packages</li>
+        <li>✓ Instant email confirmation once admin approves</li>
+      </ul>
+    </div>
   </aside>
   <div class="panel">
     <h2 class="font-display text-xl">Business, KYC &amp; owner details</h2>
@@ -45,11 +63,31 @@
       <label>Password<input type="password" formControlName="owner_password" autocomplete="new-password" required class="aria-invalid:border-error" [attr.aria-invalid]="fieldError('owner_password') ? true : null" [attr.aria-describedby]="fieldError('owner_password') ? 'shop-registration-owner_password-error' : null">
           @if (fieldError('owner_password'); as error) { <span id="shop-registration-owner_password-error" class="text-body-sm text-error" aria-live="polite">{{ error }}</span> }
         </label>
-      <div class="flex flex-wrap items-center gap-3">
-        <button type="button" class="button-outline" [disabled]="location.pending() || request.pending()" (click)="locate()">Use device location (optional)</button>
-        @if (coordinates()) { <span class="pill" role="status">Location added</span> }
+      <h3 class="border-b border-outline pb-2 font-semibold">Shop location &amp; map (optional)</h3>
+      <div class="grid gap-3 rounded-xl border border-outline bg-surface-container-low p-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="button-outline" [disabled]="location.pending() || request.pending()" (click)="locate()">Detect my current location</button>
+          <button type="button" class="button-outline" [disabled]="location.pending() || request.pending()" (click)="findFromAddress()">Find from address</button>
+          <a class="button-outline" [href]="googleMapsUrl()" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
+          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="toggleMap()">{{ mapOpen() ? 'Hide interactive map' : 'Pick / adjust on interactive map' }}</button>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+          <label>Google Maps link or coordinates<input [formControl]="paste" placeholder="28.4089, 77.3178 or paste Google Maps URL"></label>
+          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="applyCoordinates()">Apply</button>
+        </div>
+        @if (geoStatus()) { <p class="pill justify-self-start" role="status">{{ geoStatus() }}</p> }
+        <app-request-feedback [error]="location.error()" [pending]="location.pending()" />
+        @if (mapOpen()) {
+          <div class="grid gap-2">
+            <p class="text-body-sm text-on-surface-variant">Click anywhere on the map or drag the pin to set your shop's exact coordinates:</p>
+            <div #mapCanvas class="h-64 w-full overflow-hidden rounded-xl border border-outline bg-white"></div>
+          </div>
+        }
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label>Latitude<input type="number" step="any" min="-90" max="90" formControlName="latitude" placeholder="e.g. 28.4089"></label>
+          <label>Longitude<input type="number" step="any" min="-180" max="180" formControlName="longitude" placeholder="e.g. 77.3178"></label>
+        </div>
       </div>
-      <app-request-feedback [error]="location.error()" [pending]="location.pending()" />
       <div>
         <label class="flex items-start gap-2"><input type="checkbox" class="aria-invalid:border-error mt-1" formControlName="terms_accepted" [attr.aria-invalid]="fieldError('terms_accepted') ? true : null" [attr.aria-describedby]="fieldError('terms_accepted') ? 'shop-registration-terms_accepted-error' : null">
         <span>I agree to the <a class="link" routerLink="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>.</span></label>
@@ -66,7 +104,7 @@
       <h2 id="confirmation-title" class="text-xl font-bold">Shop registration successful</h2>
       <button class="button-outline size-11 shrink-0 p-0" aria-label="Close" (click)="close(confirmation)">×</button>
     </div>
-    <p class="muted mt-3 leading-relaxed">Your application was sent to the admin. You can sign in once your shop is approved.</p>
+    <p class="muted mt-3 leading-relaxed">Your shop registration has been submitted to the admin. Once the admin approves your shop, you will receive a confirmation email on your registered email address and can sign in.</p>
     <button class="button mt-5 w-full" (click)="close(confirmation)" autofocus>OK</button>
   </dialog>
 </section>
