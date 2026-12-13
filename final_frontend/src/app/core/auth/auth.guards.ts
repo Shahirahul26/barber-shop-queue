@@ -7,7 +7,8 @@ export const customerGuard: CanActivateFn = () =>
   !!inject(SessionService).customer() || inject(Router).createUrlTree(['/customer/auth']);
 
 export const staffGuard: CanActivateFn = (route) => {
-  const session = inject(SessionService).staff();
+  const sessions = inject(SessionService);
+  const session = sessions.staff();
   const router = inject(Router);
   if (route.data['admin'] && (session?.kind !== 'staff' || !session.admin)) {
     return router.createUrlTree(['/admin/login']);
@@ -17,5 +18,5 @@ export const staffGuard: CanActivateFn = (route) => {
   if (session.needsPassword || session.needsMpin) return router.createUrlTree(['/staff/security']);
   if (route.data['admin']) return session.admin;
   if (route.data['manage'] && !canManageShop(session)) return router.createUrlTree([staffHome(session)]);
-  return !session.admin && session.shopId !== null || router.createUrlTree([session.admin ? '/admin' : '/staff']);
+  return sessions.effectiveShopId() !== null || router.createUrlTree([session.admin ? '/admin' : '/staff']);
 };

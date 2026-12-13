@@ -18,8 +18,10 @@ import { SessionService } from '../../core/auth/session.service';
 })
 export class ShopLinks {
   private readonly staff = inject(SessionService).staff();
+  private readonly isAdmin = this.staff?.kind === 'staff' && this.staff.admin;
   private readonly manager = this.staff?.kind === 'staff' && canManageShop(this.staff);
   protected readonly links = [
+    ...(this.isAdmin ? [{ path: '/admin', label: 'All shops (Admin)', icon: 'admin_panel_settings', manage: false }] : []),
     { path: '/staff/services', label: 'Services', icon: 'spa', manage: true },
     { path: '/staff/packages', label: 'Packages', icon: 'inventory_2', manage: true },
     { path: '/staff/team', label: 'Team & staff', icon: 'badge', manage: true },

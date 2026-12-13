@@ -21,7 +21,7 @@ export class Dashboard {
   private readonly sessions = inject(SessionService);
   private readonly router = inject(Router);
   protected readonly staff = this.sessions.staff() as StaffSession;
-  private readonly shopId = this.staff.shopId!;
+  protected readonly shopId = this.sessions.effectiveShopId()!;
   protected readonly manage = canManageShop(this.staff);
   protected readonly barber = this.staff.role === 'barber';
   protected readonly request = new RequestState();

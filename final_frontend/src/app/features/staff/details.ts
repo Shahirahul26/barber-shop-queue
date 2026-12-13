@@ -10,11 +10,11 @@ import { ShopPage } from './shop-page';
 @Component({ imports: [ShopPage, ReactiveFormsModule, RequestFeedback], templateUrl: './details.html' })
 export class Details {
   private readonly api = inject(ShopManagement);
-  private readonly session = inject(SessionService).staff();
+  private readonly sessions = inject(SessionService);
   private readonly shop = signal<Shop | null>(null);
   protected readonly request = new RequestState();
   protected readonly notice = signal('');
-  protected readonly link = new URL('/customer?shop=' + (this.session?.kind === 'staff' ? this.session.shopId : ''), location.origin).href;
+  protected readonly link = new URL('/customer?shop=' + (this.sessions.effectiveShopId() ?? ''), location.origin).href;
   protected readonly qr = this.api.shopQr();
   protected readonly paste = new FormControl('', { nonNullable: true });
   protected readonly form = inject(FormBuilder).nonNullable.group({

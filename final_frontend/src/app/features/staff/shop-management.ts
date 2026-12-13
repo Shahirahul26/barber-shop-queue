@@ -43,9 +43,9 @@ export class ShopManagement {
   private readonly sessions = inject(SessionService);
 
   private shopUrl(): string {
-    const session = this.sessions.staff();
-    if (session?.kind !== 'staff' || session.shopId === null) throw new Error('No shop is linked to this account.');
-    return '/api/shops/' + session.shopId;
+    const shopId = this.sessions.effectiveShopId();
+    if (shopId === null) throw new Error('No shop is linked to this account.');
+    return '/api/shops/' + shopId;
   }
   private staffUrl(): string { return this.shopUrl().replace('/api/shops/', '/api/staff/shops/'); }
 

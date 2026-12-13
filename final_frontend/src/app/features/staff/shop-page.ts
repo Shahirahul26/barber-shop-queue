@@ -50,8 +50,9 @@ export class ShopPage {
 
   constructor() {
     const api = inject(ShopsService);
-    if (this.staff?.kind === 'staff' && this.staff.shopId !== null) {
-      void api.staffAppointments(this.staff.shopId).then(items => this.appointmentCount.set(items.length)).catch(() => {
+    const shopId = this.sessions.effectiveShopId();
+    if (shopId !== null) {
+      void api.staffAppointments(shopId).then(items => this.appointmentCount.set(items.length)).catch(() => {
         this.appointmentCount.set(null);
       });
     }

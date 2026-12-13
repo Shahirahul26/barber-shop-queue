@@ -37,7 +37,7 @@
       <summary class="cursor-pointer">My account</summary>
       <div class="grid gap-2 pt-2">
         <app-shop-links />
-        <a [routerLink]="['/customer/shops', staff.shopId]">Customer view</a>
+        <a [routerLink]="['/customer/shops', shopId]">Customer view</a>
         <button type="button" class="justify-self-start" (click)="signOut()">Log out</button>
       </div>
     </details>

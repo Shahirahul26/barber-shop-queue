@@ -70,5 +70,5 @@ export function staffHome(session: StaffSession): string {
 }
 
 export function canManageShop(session: StaffSession): boolean {
-  return session.role === 'owner' || session.role === 'manager';
+  return session.admin || session.role === 'owner' || session.role === 'manager';
 }
