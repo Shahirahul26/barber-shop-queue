@@ -14,6 +14,9 @@ import { ShopLinks } from './shop-links';
           <img src="/static/groomnize-icon.png" alt="GroomNize" width="36" height="36" class="size-9 rounded-lg object-cover">GroomNize
         </a>
         <p class="mt-1 hidden text-label-sm uppercase text-white/75 lg:block">Partner portal</p>
+        @if (shopName(); as name) {
+          <p class="font-title text-title-md text-accent">{{ name }}</p>
+        }
         <nav aria-label="Shop operations" class="mt-3 flex flex-wrap gap-2 text-label-lg lg:flex-col">
           <a class="rounded-lg px-2 py-2 hover:bg-primary-container" routerLink="/staff/dashboard">Live queue</a>
           <a class="flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-primary-container" routerLink="/staff/dashboard" [queryParams]="{ view: 'appointments' }">
@@ -47,11 +50,13 @@ export class ShopPage {
   private readonly staff = this.sessions.staff();
   protected readonly canWalkIn = this.staff?.kind === 'staff' && this.staff.role !== 'barber';
   protected readonly appointmentCount = signal<number | null>(null);
+  protected readonly shopName = signal<string>('');
 
   constructor() {
     const api = inject(ShopsService);
     const shopId = this.sessions.effectiveShopId();
     if (shopId !== null) {
+      void api.shop(shopId).then(shop => this.shopName.set(shop.name)).catch(() => {});
       void api.staffAppointments(shopId).then(items => this.appointmentCount.set(items.length)).catch(() => {
         this.appointmentCount.set(null);
       });

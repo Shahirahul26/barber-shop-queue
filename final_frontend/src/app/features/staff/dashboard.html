@@ -10,6 +10,9 @@
       }
     </div>
     <p class="hidden text-label-sm uppercase text-white/75 lg:block">Partner portal</p>
+    @if (shop()?.name; as shopName) {
+      <p class="font-title text-title-md text-accent">{{ shopName }}</p>
+    }
     <nav aria-label="Shop operations" class="flex flex-wrap gap-1.5 lg:mt-4 lg:flex-col">
       <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
         [class]="tab() === 'queue' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
