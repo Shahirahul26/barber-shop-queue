@@ -1,19 +1,5 @@
 <app-customer-header />
 <main>
-  <section id="live-tickets" class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
-    <div class="wrap grid gap-4">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg">Your live tickets</h1><p class="text-body-md text-on-surface-variant">Track your queue positions and upcoming appointments.</p></div>
-        @if (session()) { <button type="button" class="button-outline" [disabled]="tickets.pending()" (click)="refreshTickets()">Refresh</button> }
-      </div>
-      <app-request-feedback [pending]="tickets.pending()" [error]="tickets.error()" />
-      @if (session()) {
-        @if (queues().length || appointments().length) {
-          <app-customer-tickets [queues]="queues()" [appointments]="appointments()" [shopNames]="shopNames()" [busy]="tickets.pending()" (cancel)="cancel($event)" />
-        } @else if (!tickets.pending() && !tickets.error()) { <p class="text-body-md">No active tickets yet.</p> }
-      } @else { <a routerLink="/customer/auth" class="button justify-self-start">Sign in to see your tickets</a> }
-    </div>
-  </section>
   <section id="explore-shops" class="wrap grid gap-5 py-gutter-lg sm:py-section-lg">
     <div class="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
       <div><h2 class="font-display text-display-md-mobile sm:text-display-md">Choose a salon, parlour, or barber</h2><p class="mt-2 text-body-md text-on-surface-variant">Check live wait times or reserve a time slot.</p></div>

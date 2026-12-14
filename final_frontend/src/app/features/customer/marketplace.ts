@@ -7,12 +7,11 @@ import { SavedShopsService } from '../../core/api/saved-shops.service';
 import { ShopsService } from '../../core/api/shops.service';
 import { SessionService } from '../../core/auth/session.service';
 import { CustomerHeader } from '../../shared/customer-header';
-import { CustomerTickets } from '../../shared/customer-tickets';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets],
+  imports: [ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader],
   templateUrl: './marketplace.html',
 })
 export class Marketplace {

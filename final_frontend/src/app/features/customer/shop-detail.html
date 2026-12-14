@@ -31,37 +31,37 @@
               </div>
             }
           </div>
-          <article class="grid w-full overflow-hidden rounded-[24px] border border-outline bg-white shadow-sm md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+          <article class="grid w-full overflow-hidden rounded-[18px] border border-outline bg-white shadow-sm md:grid-cols-[220px_minmax(0,1fr)]"
                    (mouseenter)="flyerPaused.set(true)" (mouseleave)="flyerPaused.set(false)">
-            <div class="relative aspect-[16/10] w-full bg-primary-deep md:aspect-auto md:min-h-56">
+            <div class="relative h-32 w-full bg-primary-deep md:h-36">
               <img [src]="flyer.image_url || shop.photo_url || '/stitch/home/hero_salon_editorial.jpg'" [alt]="flyer.title" class="h-full w-full object-cover">
             </div>
-            <div class="flex min-w-0 flex-col justify-between gap-3 p-4 sm:p-6">
-              <div class="grid gap-2">
+            <div class="flex min-w-0 flex-col justify-between gap-2 p-3.5 sm:px-5 sm:py-4">
+              <div class="grid gap-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded-full bg-accent px-3 py-1 text-label-sm text-on-accent">
+                  <span class="rounded-full bg-accent px-2.5 py-0.5 text-label-sm text-on-accent">
                     {{ flyer.discount_type === 'percent' ? flyer.discount_value + '% OFF' : '₹' + flyer.discount_value + ' OFF' }}
                   </span>
-                  <span class="rounded-md bg-surface-container px-2.5 py-0.5 font-mono text-mono-sm text-primary">{{ flyer.promo_code }}</span>
-                  <span class="text-body-sm text-on-surface-variant">Valid until {{ flyer.valid_until | date:'mediumDate' }}</span>
+                  <span class="rounded-md bg-surface-container px-2 py-0.5 font-mono text-mono-sm text-primary">{{ flyer.promo_code }}</span>
+                  <span class="text-xs text-on-surface-variant">Valid till {{ flyer.valid_until | date:'mediumDate' }}</span>
                 </div>
-                <h3 class="font-headline text-headline-md text-on-surface">{{ flyer.title }}</h3>
+                <h3 class="truncate font-title text-title-lg text-on-surface">{{ flyer.title }}</h3>
                 @if (flyer.description) {
-                  <p class="text-body-md text-on-surface-variant">{{ flyer.description }}</p>
+                  <p class="truncate text-body-sm text-on-surface-variant">{{ flyer.description }}</p>
                 }
               </div>
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 @if (offers().length > 1) {
                   <div class="flex items-center gap-1.5">
                     @for (o of offers(); track o.id; let idx = $index) {
                       <button type="button" [attr.aria-label]="'Show offer ' + (idx + 1)"
-                        class="h-2.5 rounded-full transition-all"
-                        [class]="(flyerIndex() % offers().length) === idx ? 'w-6 bg-primary' : 'w-2.5 bg-outline-strong'"
+                        class="h-2 rounded-full transition-all"
+                        [class]="(flyerIndex() % offers().length) === idx ? 'w-5 bg-primary' : 'w-2 bg-outline-strong'"
                         (click)="flyerIndex.set(idx)"></button>
                     }
                   </div>
                 }
-                <button type="button" class="button ml-auto !bg-accent !text-on-accent" (click)="applyOffer(flyer)">
+                <button type="button" class="button ml-auto !min-h-9 !bg-accent !px-4 !py-1.5 !text-on-accent" (click)="applyOffer(flyer)">
                   {{ shop.appointments_enabled ? 'Apply & Book' : 'Apply Coupon' }}
                 </button>
               </div>
