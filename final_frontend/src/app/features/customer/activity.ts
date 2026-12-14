@@ -48,13 +48,15 @@ import { RequestFeedback } from '../../shared/request-feedback';
             </div>
             @if (!item.rated) {
               <div class="grid gap-3 border-t border-outline pt-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-body-sm font-semibold">Your rating:</span>
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Star rating">
+                  <span class="mr-1 text-body-sm font-semibold">Your rating:</span>
                   @for (star of [1, 2, 3, 4, 5]; track star) {
                     <button type="button"
-                      class="rounded-lg border px-2.5 py-1 text-sm font-semibold transition-colors"
-                      [class]="(ratingStars()[item.public_token] || 5) >= star ? 'border-primary bg-accent text-on-accent' : 'border-outline bg-white text-on-surface-variant'"
-                      (click)="setStar(item.public_token, star)">★ {{ star }}</button>
+                      [attr.aria-label]="'Rate ' + star + ' out of 5 stars'"
+                      [attr.aria-pressed]="(ratingStars()[item.public_token] || 5) >= star"
+                      class="grid size-10 place-items-center rounded-xl border text-xl transition-colors"
+                      [class]="(ratingStars()[item.public_token] || 5) >= star ? 'border-primary bg-accent text-on-accent' : 'border-outline bg-white text-outline-strong hover:text-primary'"
+                      (click)="setStar(item.public_token, star)">★</button>
                   }
                 </div>
                 <textarea rows="2" class="w-full rounded-xl border border-outline p-2.5 text-body-sm"
