@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ShopRatingsResponse } from '../../core/api/shop.models';
@@ -8,7 +8,7 @@ import { AnalyticsReport, ShopManagement } from './shop-management';
 import { ShopPage } from './shop-page';
 
 @Component({
-  imports: [DatePipe, ShopPage, ReactiveFormsModule, RequestFeedback],
+  imports: [DatePipe, TitleCasePipe, ShopPage, ReactiveFormsModule, RequestFeedback],
   template: `
     <app-shop-page title="Analytics">
       <form class="panel grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end" [formGroup]="range" (ngSubmit)="generate()">
@@ -21,10 +21,62 @@ import { ShopPage } from './shop-page';
       @if (report(); as data) {
         <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
           <div class="panel"><dt>Queue entries</dt><dd class="font-mono text-mono-lg">{{ data.total_queue_entries }}</dd></div>
-          <div class="panel"><dt>Completed services</dt><dd class="font-mono text-mono-lg">{{ data.completed_services }}</dd></div>
-          <div class="panel"><dt>Appointments</dt><dd class="font-mono text-mono-lg">{{ data.appointments }}</dd></div>
+          <button type="button" class="panel text-left transition-colors hover:border-primary"
+            [class.border-primary]="detailView() === 'completed'"
+            (click)="detailView.set(detailView() === 'completed' ? null : 'completed')">
+            <dt class="flex items-center justify-between gap-2">Completed services <span class="text-xs text-primary underline">View</span></dt>
+            <dd class="font-mono text-mono-lg">{{ data.completed_services }}</dd>
+          </button>
+          <button type="button" class="panel text-left transition-colors hover:border-primary"
+            [class.border-primary]="detailView() === 'appointments'"
+            (click)="detailView.set(detailView() === 'appointments' ? null : 'appointments')">
+            <dt class="flex items-center justify-between gap-2">Appointments <span class="text-xs text-primary underline">View</span></dt>
+            <dd class="font-mono text-mono-lg">{{ data.appointments }}</dd>
+          </button>
           <div class="panel"><dt>Estimated revenue</dt><dd class="font-mono text-title-lg">₹{{ data.estimated_revenue_rupees }}</dd></div>
         </dl>
+        @if (detailView() === 'completed') {
+          <article class="panel grid gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-headline text-headline-md">Completed services ({{ data.completed_details?.length || 0 }})</h2>
+              <button type="button" class="button-outline !min-h-8 !px-3 !py-1" (click)="detailView.set(null)">Close</button>
+            </div>
+            @for (row of data.completed_details ?? []; track $index) {
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline bg-surface-container-low p-3">
+                <div class="grid gap-0.5">
+                  <p class="font-title text-title-md">{{ row.token }} · {{ row.customer_name }} @if (row.phone) { <span class="text-xs text-on-surface-variant">({{ row.phone }})</span> }</p>
+                  <p class="text-body-sm">{{ row.service_name }}</p>
+                  <p class="text-xs text-on-surface-variant">Completed by: {{ row.barber_name }} · {{ row.source | titlecase }} · {{ row.completed_at | date:'medium' }}</p>
+                  @if (row.promo_code) {
+                    <p class="text-xs font-semibold text-primary">Offer: {{ row.promo_code }} (₹{{ row.discount_rupees }} OFF)</p>
+                  }
+                </div>
+                <span class="font-mono text-title-md text-primary">₹{{ row.price_rupees }}</span>
+              </div>
+            } @empty { <p class="muted">No completed services in this date range.</p> }
+          </article>
+        }
+        @if (detailView() === 'appointments') {
+          <article class="panel grid gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-headline text-headline-md">Appointments ({{ data.appointment_details?.length || 0 }})</h2>
+              <button type="button" class="button-outline !min-h-8 !px-3 !py-1" (click)="detailView.set(null)">Close</button>
+            </div>
+            @for (row of data.appointment_details ?? []; track $index) {
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline bg-surface-container-low p-3">
+                <div class="grid gap-0.5">
+                  <p class="font-title text-title-md">{{ row.token }} · {{ row.customer_name }} @if (row.phone) { <span class="text-xs text-on-surface-variant">({{ row.phone }})</span> }</p>
+                  <p class="text-body-sm">{{ row.service_name }}</p>
+                  <p class="text-xs text-on-surface-variant">Barber: {{ row.barber_name }} · Status: {{ row.status | titlecase }} · {{ row.scheduled_at | date:'medium' }}</p>
+                  @if (row.promo_code) {
+                    <p class="text-xs font-semibold text-primary">Offer: {{ row.promo_code }} (₹{{ row.discount_rupees }} OFF)</p>
+                  }
+                </div>
+                <span class="font-mono text-title-md text-primary">₹{{ row.price_rupees }}</span>
+              </div>
+            } @empty { <p class="muted">No appointments in this date range.</p> }
+          </article>
+        }
         <div class="grid items-start gap-4 lg:grid-cols-2">
           <article class="panel grid gap-3">
             <h2 class="font-headline text-headline-md">Daily revenue</h2>
@@ -70,6 +122,7 @@ export class Analytics {
   private readonly api = inject(ShopManagement);
   protected readonly request = new RequestState();
   protected readonly report = signal<AnalyticsReport | null>(null);
+  protected readonly detailView = signal<'completed' | 'appointments' | null>(null);
   protected readonly shopRatings = signal<ShopRatingsResponse | null>(null);
   protected readonly maxRevenue = computed(() => Math.max(1, ...(this.report()?.daily_revenue ?? []).map(row => row.total_revenue_rupees)));
   private readonly today = new Intl.DateTimeFormat('en-CA').format(new Date());

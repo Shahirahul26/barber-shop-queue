@@ -14,11 +14,21 @@ export type TeamRole = 'barber' | 'manager' | 'receptionist' | 'staff';
 export interface InviteInput { name: string; email: string; role: TeamRole; invite_type: 'barber' | 'staff'; career_started_on: string | null; specialities: string[] }
 export interface Invitation extends InviteInput { id: number; status: string; expires_at: string; invite_url?: string | null }
 export interface StaffIdentity extends StaffMember { email: string; phone: string | null; shop_id: number }
+export interface AnalyticsCompletedItem {
+  token: string; customer_name: string; phone: string | null; service_name: string; barber_name: string;
+  source: string; promo_code: string | null; discount_rupees: number; price_rupees: number; completed_at: string;
+}
+export interface AnalyticsAppointmentItem {
+  token: string; customer_name: string; phone: string | null; service_name: string; barber_name: string;
+  status: string; promo_code: string | null; discount_rupees: number; price_rupees: number; scheduled_at: string;
+}
 export interface AnalyticsReport {
   total_queue_entries: number; completed_services: number; appointments: number; cancelled_appointments: number;
   estimated_revenue_rupees: number; today_revenue_rupees: number; month_revenue_rupees: number;
   daily_revenue: { date: string; total_revenue_rupees: number }[];
   barbers: { barber_id: number; barber_name: string; completed_services: number; appointments: number; estimated_revenue_rupees: number }[];
+  completed_details?: AnalyticsCompletedItem[];
+  appointment_details?: AnalyticsAppointmentItem[];
 }
 export interface ShopDetailsInput {
   name: string; address: string; phone: string | null; gst_number: string | null;

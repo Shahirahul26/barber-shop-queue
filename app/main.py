@@ -3056,12 +3056,18 @@ def shop_analytics(shop_id: int, start_date: date | None = None, end_date: date 
     def in_range(value: datetime | None) -> bool:
         value_date = local_date(value)
         return value_date is not None and range_start <= value_date <= range_end
-    range_entries = [item for item in entries if in_range(item.completed_at or item.joined_at)]
+    range_entries = [item for item in entries if item.status != QueueStatus.CANCELLED and in_range(item.completed_at or item.joined_at)]
     range_appointments = [item for item in appointments if in_range(item.scheduled_at)]
     cancelled_appointments = [item for item in range_appointments if item.status == "cancelled"]
-    completed = [item for item in entries if item.status == QueueStatus.COMPLETED and in_range(item.completed_at)]
-    linked_appointment_ids = {item.appointment_id for item in completed if item.appointment_id}
-    completed_appointments = [item for item in range_appointments if item.status == "completed" and item.id not in linked_appointment_ids]
+    completed = [item for item in entries if item.status == QueueStatus.COMPLETED and in_range(item.completed_at or item.joined_at)]
+    all_linked_appointment_ids = {item.appointment_id for item in entries if item.appointment_id and item.status == QueueStatus.COMPLETED}
+    completed_appointments = [item for item in range_appointments if item.status == "completed" and item.id not in all_linked_appointment_ids]
+    if staff.role == "barber":
+        range_entries = [item for item in range_entries if item.barber_id == staff.barber_id]
+        range_appointments = [item for item in range_appointments if item.barber_id == staff.barber_id]
+        cancelled_appointments = [item for item in cancelled_appointments if item.barber_id == staff.barber_id]
+        completed = [item for item in completed if item.barber_id == staff.barber_id]
+        completed_appointments = [item for item in completed_appointments if item.barber_id == staff.barber_id]
     def queue_entry_price(item: QueueEntry) -> int:
         if item.total_price_rupees is not None:
             return item.total_price_rupees
@@ -3070,14 +3076,16 @@ def shop_analytics(shop_id: int, start_date: date | None = None, end_date: date 
         service = db.get(Service, item.service_id) if item.service_id else None
         return service.price_rupees if service else 0
     def appointment_price(item: Appointment) -> int:
-        return item.total_price_rupees if item.total_price_rupees is not None else db.get(Service, item.service_id).price_rupees
+        if item.total_price_rupees is not None:
+            return item.total_price_rupees
+        service = db.get(Service, item.service_id) if item.service_id else None
+        return service.price_rupees if service else 0
     revenue = sum(queue_entry_price(item) for item in completed) + sum(appointment_price(item) for item in completed_appointments)
     barber_rows = []
     barbers = list(db.scalars(select(Barber).where(Barber.shop_id == shop_id).order_by(Barber.name)).all())
     for barber in barbers:
-        barber_entries = [item for item in entries if item.barber_id == barber.id]
-        barber_completed = [item for item in barber_entries if item.status == QueueStatus.COMPLETED]
-        barber_completed = [item for item in barber_completed if in_range(item.completed_at)]
+        barber_entries = [item for item in entries if item.barber_id == barber.id and item.status != QueueStatus.CANCELLED]
+        barber_completed = [item for item in completed if item.barber_id == barber.id]
         barber_completed_appointments = [item for item in completed_appointments if item.barber_id == barber.id]
         barber_ratings = [item for item in db.scalars(select(Rating).where(Rating.barber_id == barber.id, Rating.barber_stars.is_not(None))).all() if in_range(item.created_at)]
         barber_rows.append({
@@ -3095,7 +3103,22 @@ def shop_analytics(shop_id: int, start_date: date | None = None, end_date: date 
     if staff.role == "barber":
         barber_rows = [row for row in barber_rows if row["barber_id"] == staff.barber_id]
     barber_names = {barber.id: barber.name for barber in barbers}
-    revenue_records = [(item.barber_id, queue_entry_price(item), item.completed_at) for item in completed if item.completed_at]
+    unassigned_completed = [item for item in completed if not item.barber_id]
+    unassigned_appts = [item for item in completed_appointments if not item.barber_id]
+    if staff.role != "barber" and (unassigned_completed or unassigned_appts):
+        barber_rows.append({
+            "barber_id": 0,
+            "barber_name": "Shop Owner / Unassigned",
+            "waiting": sum(item.status == QueueStatus.WAITING and not item.barber_id for item in range_entries),
+            "serving": sum(item.status == QueueStatus.SERVING and not item.barber_id for item in range_entries),
+            "completed_services": len(unassigned_completed) + len(unassigned_appts),
+            "appointments": sum(not item.barber_id for item in range_appointments),
+            "cancelled_appointments": sum(not item.barber_id and item.status == "cancelled" for item in range_appointments),
+            "average_rating": 0,
+            "review_count": 0,
+            "estimated_revenue_rupees": sum(queue_entry_price(item) for item in unassigned_completed) + sum(appointment_price(item) for item in unassigned_appts),
+        })
+    revenue_records = [(item.barber_id, queue_entry_price(item), item.completed_at or item.joined_at) for item in completed]
     revenue_records += [(item.barber_id, appointment_price(item), item.scheduled_at) for item in completed_appointments]
     if staff.role == "barber":
         revenue_records = [record for record in revenue_records if record[0] == staff.barber_id]
@@ -3116,7 +3139,65 @@ def shop_analytics(shop_id: int, start_date: date | None = None, end_date: date 
         daily_rows.append(row)
     today_revenue = daily.get(today.isoformat(), {}).get("total_revenue_rupees", 0)
     month_revenue = sum(row["total_revenue_rupees"] for row in daily.values())
-    return {"range_start": range_start, "range_end": range_end, "total_queue_entries": len(range_entries), "completed_services": len(completed) + len(completed_appointments), "appointments": len(range_appointments), "cancelled_appointments": len(cancelled_appointments), "estimated_revenue_rupees": revenue, "today_revenue_rupees": today_revenue, "month_revenue_rupees": month_revenue, "daily_revenue": daily_rows, "barbers": barber_rows}
+    completed_details = [
+        {
+            "token": f"B{(item.appointment.daily_booking_number or item.appointment.id):02d}" if item.appointment_id and item.appointment else f"A{(item.daily_token_number or item.id):02d}",
+            "customer_name": item.customer_name,
+            "phone": item.phone,
+            "service_name": item.service_names or (item.service.name if item.service else "Service"),
+            "barber_name": barber_names.get(item.barber_id, "Shop Owner") if item.barber_id else "Shop Owner",
+            "source": item.source,
+            "promo_code": item.promo_code,
+            "discount_rupees": item.discount_rupees or 0,
+            "price_rupees": queue_entry_price(item),
+            "completed_at": item.completed_at or item.joined_at,
+        }
+        for item in sorted(completed, key=lambda x: x.completed_at or x.joined_at, reverse=True)
+    ] + [
+        {
+            "token": f"B{(item.daily_booking_number or item.id):02d}",
+            "customer_name": item.customer_name,
+            "phone": item.phone,
+            "service_name": item.service_names or (item.service.name if item.service else "Service"),
+            "barber_name": barber_names.get(item.barber_id, "Shop Owner") if item.barber_id else "Shop Owner",
+            "source": "appointment",
+            "promo_code": item.promo_code,
+            "discount_rupees": item.discount_rupees or 0,
+            "price_rupees": appointment_price(item),
+            "completed_at": item.scheduled_at,
+        }
+        for item in sorted(completed_appointments, key=lambda x: x.scheduled_at, reverse=True)
+    ]
+    appointment_details = [
+        {
+            "token": f"B{(item.daily_booking_number or item.id):02d}",
+            "customer_name": item.customer_name,
+            "phone": item.phone,
+            "service_name": item.service_names or (item.service.name if item.service else "Service"),
+            "barber_name": barber_names.get(item.barber_id, "Shop Owner") if item.barber_id else "Shop Owner",
+            "status": item.status,
+            "promo_code": item.promo_code,
+            "discount_rupees": item.discount_rupees or 0,
+            "price_rupees": appointment_price(item),
+            "scheduled_at": item.scheduled_at,
+        }
+        for item in sorted(range_appointments, key=lambda x: x.scheduled_at, reverse=True)
+    ]
+    return {
+        "range_start": range_start,
+        "range_end": range_end,
+        "total_queue_entries": len(range_entries),
+        "completed_services": len(completed) + len(completed_appointments),
+        "appointments": len(range_appointments),
+        "cancelled_appointments": len(cancelled_appointments),
+        "estimated_revenue_rupees": revenue,
+        "today_revenue_rupees": today_revenue,
+        "month_revenue_rupees": month_revenue,
+        "daily_revenue": daily_rows,
+        "barbers": barber_rows,
+        "completed_details": completed_details,
+        "appointment_details": appointment_details,
+    }
 
 
 @app.websocket("/ws/shops/{shop_id}")
