@@ -28,6 +28,13 @@ export class ShopDetail {
   protected readonly action = new RequestState();
   protected readonly shop = signal<Shop | null>(null);
   protected readonly offers = signal<PublicOffer[]>([]);
+  protected readonly flyerIndex = signal(0);
+  protected readonly flyerPaused = signal(false);
+  protected readonly activeOffer = computed(() => {
+    const list = this.offers();
+    if (!list.length) return null;
+    return list[this.flyerIndex() % list.length];
+  });
   protected readonly shopNames = computed(() => { const shop = this.shop(); return shop ? { [shop.id]: shop.name } : {}; });
   protected readonly slots = signal<Slot[] | null>(null);
   protected readonly notice = signal('');
@@ -70,7 +77,13 @@ export class ShopDetail {
     };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
+    const timer = setInterval(() => {
+      if (!this.flyerPaused() && this.offers().length > 1) {
+        this.flyerIndex.update(i => (i + 1) % this.offers().length);
+      }
+    }, 4000);
     this.destroyRef.onDestroy(() => {
+      clearInterval(timer);
       this.stopWatch?.();
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
@@ -89,6 +102,16 @@ export class ShopDetail {
       this.offers.set(offers);
     });
     if (this.customer()) this.refreshTickets();
+  }
+
+  protected prevFlyer(): void {
+    const len = this.offers().length;
+    if (len > 1) this.flyerIndex.update(i => (i - 1 + len) % len);
+  }
+
+  protected nextFlyer(): void {
+    const len = this.offers().length;
+    if (len > 1) this.flyerIndex.update(i => (i + 1) % len);
   }
 
   protected applyOffer(offer: PublicOffer): void {

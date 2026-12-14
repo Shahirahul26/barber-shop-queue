@@ -14,7 +14,49 @@
             <span class="rounded-full bg-white px-3 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.waiting_count + ' waiting' }}</span>
           </div>
         </div>
-        <img class="h-36 w-full rounded-[24px] object-cover sm:h-52" [src]="shop.photo_url || '/stitch/home/hero_salon_editorial.jpg'" alt="">
+        @if (activeOffer(); as flyer) {
+          <div class="relative h-48 w-full overflow-hidden rounded-[24px] bg-primary-deep shadow-md sm:h-60"
+               (mouseenter)="flyerPaused.set(true)" (mouseleave)="flyerPaused.set(false)">
+            <img class="h-full w-full object-cover transition-all duration-500" [src]="flyer.image_url || shop.photo_url || '/stitch/home/hero_salon_editorial.jpg'" [alt]="flyer.title">
+            <div class="absolute inset-0 bg-gradient-to-t from-primary-deep via-primary-deep/55 to-transparent"></div>
+            <div class="absolute inset-x-4 bottom-4 flex flex-col gap-2 text-white">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-accent px-2.5 py-0.5 text-label-sm text-on-accent">
+                  {{ flyer.discount_type === 'percent' ? flyer.discount_value + '% OFF' : '₹' + flyer.discount_value + ' OFF' }}
+                </span>
+                <span class="rounded-md bg-white/20 px-2 py-0.5 font-mono text-mono-sm">{{ flyer.promo_code }}</span>
+                <span class="text-xs text-white/80">Valid till {{ flyer.valid_until | date:'mediumDate' }}</span>
+              </div>
+              <div class="flex flex-wrap items-end justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="truncate font-headline text-headline-md text-white">{{ flyer.title }}</p>
+                  @if (flyer.description) { <p class="truncate text-xs text-white/85">{{ flyer.description }}</p> }
+                </div>
+                <button type="button" class="button shrink-0 !bg-accent !text-on-accent" (click)="applyOffer(flyer)">
+                  {{ shop.appointments_enabled ? 'Apply & Book' : 'Apply Coupon' }}
+                </button>
+              </div>
+              @if (offers().length > 1) {
+                <div class="flex items-center justify-between pt-1">
+                  <div class="flex gap-1.5">
+                    @for (o of offers(); track o.id; let idx = $index) {
+                      <button type="button" [attr.aria-label]="'Show offer ' + (idx + 1)"
+                        class="h-2 rounded-full transition-all"
+                        [class]="(flyerIndex() % offers().length) === idx ? 'w-5 bg-accent' : 'w-2 bg-white/50'"
+                        (click)="flyerIndex.set(idx)"></button>
+                    }
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" aria-label="Previous offer" class="grid size-7 place-items-center rounded-full bg-black/40 text-white hover:bg-black/60" (click)="prevFlyer()">‹</button>
+                    <button type="button" aria-label="Next offer" class="grid size-7 place-items-center rounded-full bg-black/40 text-white hover:bg-black/60" (click)="nextFlyer()">›</button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <img class="h-36 w-full rounded-[24px] object-cover sm:h-52" [src]="shop.photo_url || '/stitch/home/hero_salon_editorial.jpg'" alt="">
+        }
       </div>
     </section>
 

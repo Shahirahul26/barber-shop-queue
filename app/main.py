@@ -2757,8 +2757,19 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         raise HTTPException(status_code=409, detail=f"{barber.name} is unavailable for the full {total_duration}-minute booking. Choose another barber or slot.")
     if barber is None:
         if not available:
-            raise HTTPException(status_code=409, detail="All barbers are busy during this service slot. Choose another time.")
-        barber = available[0]
+            has_active_barbers = bool(db.scalar(select(Barber.id).where(Barber.shop_id == shop_id, Barber.is_active.is_(True))))
+            if has_active_barbers:
+                raise HTTPException(status_code=409, detail="All barbers are busy during this service slot. Choose another time.")
+            slot_start_utc = payload.scheduled_at.astimezone(timezone.utc)
+            slot_end_utc = slot_start_utc + timedelta(minutes=total_duration + buffer_minutes)
+            for existing in db.scalars(select(Appointment).where(Appointment.shop_id == shop_id, Appointment.status.in_(("booked", "confirmed", "queued", "serving")))).all():
+                ex_start = existing.scheduled_at if existing.scheduled_at.tzinfo else existing.scheduled_at.replace(tzinfo=timezone.utc)
+                ex_buf = getattr(existing, "buffer_minutes", None)
+                ex_end = ex_start + timedelta(minutes=existing.total_duration_minutes + (ex_buf if ex_buf is not None else appointment_buffer_minutes(shop)))
+                if ex_start < slot_end_utc and slot_start_utc < ex_end:
+                    raise HTTPException(status_code=409, detail="This time slot is already booked. Choose another time.")
+        else:
+            barber = available[0]
     existing_conds = [
         Appointment.shop_id == shop_id,
         Appointment.status.in_(("booked", "confirmed", "queued"))

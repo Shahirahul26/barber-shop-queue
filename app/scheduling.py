@@ -166,8 +166,55 @@ def calculate_available_slots_fast(
     # Always evaluate all active barbers in the shop so N-1 capacity is computed shop-wide
     statement = select(Barber).where(Barber.shop_id == shop.id, Barber.is_active.is_(True)).order_by(Barber.id)
     barbers = list(db.scalars(statement).all())
+
+    shop_timezone = shop_zone(shop)
+    opening, closing = shop_window(shop, appointment_date)
+    open_utc = opening.astimezone(timezone.utc)
+    close_utc = closing.astimezone(timezone.utc)
+    cleanup = buffer_minutes if buffer_minutes is not None else appointment_buffer_minutes(shop)
+    default_buf = appointment_buffer_minutes(shop)
+
+    # Solo/owner-operated shop with no separate Barber rows yet: allow 1 slot at a time within shop hours
     if not barbers:
-        return []
+        if barber_id:
+            return []
+        appts = list(db.scalars(select(Appointment).where(
+            Appointment.shop_id == shop.id,
+            Appointment.status.in_(ACTIVE_APPOINTMENTS),
+            Appointment.scheduled_at < close_utc + timedelta(hours=3),
+            Appointment.scheduled_at > open_utc - timedelta(hours=3),
+        )).all())
+        appt_windows = [
+            (
+                aware(a.scheduled_at),
+                aware(a.scheduled_at) + timedelta(minutes=a.total_duration_minutes + (getattr(a, "buffer_minutes", None) if getattr(a, "buffer_minutes", None) is not None else default_buf)),
+            )
+            for a in appts
+        ]
+        serving_windows = [
+            (
+                aware(e.started_at or datetime.now(timezone.utc)),
+                aware(e.started_at or datetime.now(timezone.utc)) + timedelta(minutes=e.total_duration_minutes or (e.service.duration_minutes if e.service else 20)),
+            )
+            for e in db.scalars(select(QueueEntry).where(QueueEntry.shop_id == shop.id, QueueEntry.status == QueueStatus.SERVING)).all()
+        ]
+        now_utc = datetime.now(timezone.utc)
+        slots = []
+        cursor = opening
+        step = timedelta(minutes=duration_minutes + cleanup)
+        while cursor + step <= closing:
+            cursor_utc = cursor.astimezone(timezone.utc)
+            slot_end_utc = cursor_utc + timedelta(minutes=duration_minutes + cleanup)
+            if cursor_utc > now_utc:
+                if not any(s < slot_end_utc and cursor_utc < e for s, e in appt_windows + serving_windows):
+                    slots.append({
+                        "value": cursor.isoformat(),
+                        "label": cursor.strftime("%I:%M %p"),
+                        "available_barbers": 1,
+                        "barber_names": ["Owner"],
+                    })
+            cursor += step
+        return slots
 
     membership_ids = [b.membership_id for b in barbers if b.membership_id]
     barber_services: dict[int, set[int]] = {}
