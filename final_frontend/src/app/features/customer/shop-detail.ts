@@ -1,8 +1,9 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Shop, Slot, VisitSelection } from '../../core/api/shop.models';
+import { PublicOffer, Shop, Slot, VisitSelection } from '../../core/api/shop.models';
 import { ShopsService } from '../../core/api/shops.service';
 import { SessionService } from '../../core/auth/session.service';
 import { CustomerHeader } from '../../shared/customer-header';
@@ -11,7 +12,7 @@ import { Appointment, QueueEntry } from '../../core/api/shop.models';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
-@Component({ imports: [ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html' })
+@Component({ imports: [DatePipe, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html' })
 export class ShopDetail {
   private readonly api = inject(ShopsService);
   private readonly sessions = inject(SessionService);
@@ -26,6 +27,7 @@ export class ShopDetail {
   protected readonly load = new RequestState();
   protected readonly action = new RequestState();
   protected readonly shop = signal<Shop | null>(null);
+  protected readonly offers = signal<PublicOffer[]>([]);
   protected readonly shopNames = computed(() => { const shop = this.shop(); return shop ? { [shop.id]: shop.name } : {}; });
   protected readonly slots = signal<Slot[] | null>(null);
   protected readonly notice = signal('');
@@ -50,12 +52,14 @@ export class ShopDetail {
       this.shopId = nextId;
       this.queue.set([]);
       this.appointments.set([]);
+      this.offers.set([]);
       this.slots.set(null);
       this.notice.set('');
       this.loadShopAndTickets();
       this.stopWatch?.();
       this.stopWatch = this.api.watchShop(nextId, () => {
         void this.api.shop(nextId).then(shop => this.shop.set(shop));
+        void this.api.shopOffers(nextId).then(offers => this.offers.set(offers)).catch(() => {});
         if (this.customer()) this.refreshTickets();
       });
     });
@@ -74,8 +78,26 @@ export class ShopDetail {
   }
 
   private loadShopAndTickets(): void {
-    void this.load.run(async () => this.shop.set(await this.api.shop(this.shopId)));
+    const targetShopId = this.shopId;
+    void this.load.run(async () => {
+      const [shop, offers] = await Promise.all([
+        this.api.shop(targetShopId),
+        this.api.shopOffers(targetShopId).catch(() => [] as PublicOffer[]),
+      ]);
+      if (this.shopId !== targetShopId) return;
+      this.shop.set(shop);
+      this.offers.set(offers);
+    });
     if (this.customer()) this.refreshTickets();
+  }
+
+  protected applyOffer(offer: PublicOffer): void {
+    this.form.controls.promo.setValue(offer.promo_code);
+    if (this.shop()?.appointments_enabled) {
+      this.choose('appointment');
+    }
+    this.notice.set(`Coupon ${offer.promo_code} applied! Choose your services below.`);
+    document.querySelector('#visit-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected choose(mode: 'queue' | 'appointment'): void {

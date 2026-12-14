@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { authenticated } from '../auth/session.interceptor';
-import { Appointment, AppointmentStatus, BookingGuest, CreateService, QueueAction, QueueEntry, Service, Shop, Slot, StaffMember, VisitRequest, VisitSelection } from './shop.models';
+import { Appointment, AppointmentStatus, BookingGuest, CreateService, PublicOffer, QueueAction, QueueEntry, Service, Shop, Slot, StaffMember, VisitRequest, VisitSelection } from './shop.models';
 
 @Injectable({ providedIn: 'root' })
 export class ShopsService {
@@ -13,6 +13,7 @@ export class ShopsService {
     return firstValueFrom(this.http.get<Shop[]>('/api/marketplace/nearby', { params }));
   }
   shop(id: number) { return firstValueFrom(this.http.get<Shop>('/api/shops/' + id)); }
+  shopOffers(id: number) { return firstValueFrom(this.http.get<PublicOffer[]>(`/api/shops/${id}/offers`)); }
 
   async slots(id: number, date: string, selection: VisitSelection): Promise<Slot[]> {
     let params = new HttpParams().set('appointment_date', date);

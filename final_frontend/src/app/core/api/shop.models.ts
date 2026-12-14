@@ -90,3 +90,16 @@ export interface BookingGuest { book_for_other: boolean; age: number | null; }
 export interface VisitRequest extends VisitSelection { customer_name: string; phone: string | null; email?: string | null }
 export interface StaffMember { id: number; name: string; role: string; is_active: boolean }
 export interface CreateService { name: string; duration_minutes: number; price_rupees: number }
+export interface PublicOffer {
+  id: number;
+  title: string;
+  occasion: string;
+  target_gender: string;
+  image_url: string | null;
+  description: string | null;
+  discount_type: 'percent' | 'flat';
+  discount_value: number;
+  promo_code: string;
+  valid_until: string;
+  is_active: boolean;
+}

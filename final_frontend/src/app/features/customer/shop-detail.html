@@ -19,6 +19,36 @@
     </section>
 
     <div class="wrap grid gap-4 py-gutter-lg sm:py-gutter-xl">
+      @if (offers().length) {
+        <section class="grid gap-3">
+          <h2 class="font-headline text-headline-md">Active offers &amp; coupons</h2>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @for (offer of offers(); track offer.id) {
+              <article class="flex flex-col overflow-hidden rounded-[20px] border border-outline bg-white shadow-sm">
+                @if (offer.image_url) {
+                  <img [src]="offer.image_url" [alt]="offer.title" class="h-44 w-full object-cover">
+                }
+                <div class="flex flex-1 flex-col gap-2 p-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="rounded-full bg-accent px-2.5 py-0.5 text-label-sm text-on-accent">
+                      {{ offer.discount_type === 'percent' ? offer.discount_value + '% OFF' : '₹' + offer.discount_value + ' OFF' }}
+                    </span>
+                    <span class="rounded-md bg-surface-container px-2 py-0.5 font-mono text-mono-sm text-primary">{{ offer.promo_code }}</span>
+                  </div>
+                  <h3 class="font-title text-title-md">{{ offer.title }}</h3>
+                  @if (offer.description) {
+                    <p class="text-body-sm text-on-surface-variant">{{ offer.description }}</p>
+                  }
+                  <p class="text-body-sm text-on-surface-variant">Valid until {{ offer.valid_until | date:'mediumDate' }}</p>
+                  <button type="button" class="button mt-auto !bg-accent !text-on-accent" (click)="applyOffer(offer)">
+                    {{ shop.appointments_enabled ? 'Apply & Book' : 'Apply Coupon' }}
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-outline bg-white px-4 py-3">
         <p class="text-body-md">{{ shop.estimated_wait_minutes }} min estimated wait</p>
         <div class="flex flex-wrap gap-2">
@@ -30,7 +60,7 @@
           }
         </div>
       </div>
-      <article class="grid gap-gutter-md rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
+      <article id="visit-form-card" class="grid gap-gutter-md rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
         <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg">{{ mode() === 'queue' ? 'Select service & join live queue' : 'Book an appointment' }}</h2>
         @if (!customer()) {
           <a class="button justify-self-start !bg-accent !text-on-accent" routerLink="/customer/auth" [queryParams]="{ shop: shop.id, mode: mode() }">Sign in to continue</a>
