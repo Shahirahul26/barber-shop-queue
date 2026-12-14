@@ -38,22 +38,25 @@ def queue_metrics(db: Session, shop_id: int, entries: list[QueueEntry] | None = 
     barber_ids = list(db.scalars(select(Barber.id).where(
         Barber.shop_id == shop_id, Barber.is_active.is_(True)
     ).order_by(Barber.id)).all())
-    if not barber_ids:
-        return ({entry.id: {"wait": 0, "ahead": 0, "message": "Service temporarily unavailable"}
-                 for entry in entries}, 0)
+    solo_owner_lane = not barber_ids
+    if solo_owner_lane:
+        barber_ids = [0]
 
     workloads = {barber_id: 0 for barber_id in barber_ids}
     customers_before = {barber_id: 0 for barber_id in barber_ids}
     now = datetime.now(timezone.utc)
     reservations: dict[int, list[Appointment]] = {barber_id: [] for barber_id in barber_ids}
-    for appt in db.scalars(select(Appointment).where(
+    appt_query = select(Appointment).where(
         Appointment.shop_id == shop_id,
-        Appointment.barber_id.in_(barber_ids),
         Appointment.status.in_(("booked", "confirmed", "queued")),
         Appointment.scheduled_at >= now,
-    ).order_by(Appointment.scheduled_at)).all():
-        if appt.barber_id in reservations:
-            reservations[appt.barber_id].append(appt)
+    )
+    if not solo_owner_lane:
+        appt_query = appt_query.where(Appointment.barber_id.in_(barber_ids))
+    for appt in db.scalars(appt_query.order_by(Appointment.scheduled_at)).all():
+        lane_id = 0 if solo_owner_lane else appt.barber_id
+        if lane_id in reservations:
+            reservations[lane_id].append(appt)
 
     PREPARATION_BUFFER_MINUTES = 5
 

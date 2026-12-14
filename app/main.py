@@ -2191,31 +2191,50 @@ async def update_queue_entry(entry_id: int, payload: StaffAction, staff: StaffUs
     entry.status = transitions[payload.action]
     now = datetime.now(timezone.utc)
     if payload.action == "start":
+        active_barbers = list(db.scalars(select(Barber).where(Barber.shop_id == entry.shop_id, Barber.is_active.is_(True)).order_by(Barber.id)).all())
+        if not entry.barber_id and len(active_barbers) == 1:
+            only_barber = active_barbers[0]
+            entry.barber_id = only_barber.id
+            entry.barber_profile_id = only_barber.barber_profile_id
+            entry.barber = only_barber
         service_missing = not entry.service_ids
-        barber_missing = not entry.barber_id
+        solo_owner_mode = not entry.barber_id and len(active_barbers) == 0
+        barber_missing = not entry.barber_id and not solo_owner_mode
         if service_missing and barber_missing:
             raise HTTPException(status_code=400, detail="Please choose a service and assign a barber before starting")
         if service_missing:
             raise HTTPException(status_code=400, detail="Please choose at least one service before starting")
         if barber_missing:
             raise HTTPException(status_code=400, detail="Please assign a barber before starting")
-        if not payload.barber_id:
-            db.scalar(select(Barber).where(Barber.id == entry.barber_id).with_for_update())
-        busy = db.scalar(select(QueueEntry.id).where(QueueEntry.barber_id == entry.barber_id, QueueEntry.status == QueueStatus.SERVING, QueueEntry.id != entry.id))
-        if busy:
-            raise HTTPException(status_code=409, detail="This barber is already serving another customer. Please choose a different barber or wait until this barber is free.")
-        assigned = db.get(Barber, entry.barber_id)
-        if not barber_provides_services(db, assigned, entry.service_ids or []):
-            raise HTTPException(status_code=409, detail="This barber is not assigned to all selected services. Choose another barber or update their services.")
         shop = db.get(Shop, entry.shop_id)
         service_end = now + timedelta(minutes=entry.total_duration_minutes or 20)
-        local_day = now.astimezone(shop_zone(shop)).date()
-        windows = [(start.astimezone(timezone.utc), end.astimezone(timezone.utc)) for start, end in scheduled_windows(db, shop, assigned, local_day)]
-        if settings.environment == "production" and windows and not any(start <= now and service_end <= end for start, end in windows):
-            raise HTTPException(status_code=409, detail="The complete service does not fit within this barber's current shift.")
-        reservation = next_reservation(db, entry.barber_id, now)
-        if reservation and service_end > (reservation.scheduled_at if reservation.scheduled_at.tzinfo else reservation.scheduled_at.replace(tzinfo=timezone.utc)):
-            raise HTTPException(status_code=409, detail=f"This service would overlap the barber's {reservation.scheduled_at.astimezone(shop_zone(shop)).strftime('%I:%M %p')} appointment. Choose another barber or serve it after the appointment.")
+        if solo_owner_mode:
+            busy = db.scalar(select(QueueEntry.id).where(QueueEntry.shop_id == entry.shop_id, QueueEntry.status == QueueStatus.SERVING, QueueEntry.id != entry.id))
+            if busy:
+                raise HTTPException(status_code=409, detail="You are already serving another customer. Complete the current service first.")
+            upcoming = db.scalar(select(Appointment).where(
+                Appointment.shop_id == entry.shop_id,
+                Appointment.status.in_(("booked", "confirmed", "queued", "serving")),
+                Appointment.scheduled_at >= now,
+            ).order_by(Appointment.scheduled_at))
+            if upcoming and service_end > (upcoming.scheduled_at if upcoming.scheduled_at.tzinfo else upcoming.scheduled_at.replace(tzinfo=timezone.utc)):
+                raise HTTPException(status_code=409, detail=f"This service would overlap the {upcoming.scheduled_at.astimezone(shop_zone(shop)).strftime('%I:%M %p')} appointment. Serve it after the appointment.")
+        else:
+            if not payload.barber_id:
+                db.scalar(select(Barber).where(Barber.id == entry.barber_id).with_for_update())
+            busy = db.scalar(select(QueueEntry.id).where(QueueEntry.barber_id == entry.barber_id, QueueEntry.status == QueueStatus.SERVING, QueueEntry.id != entry.id))
+            if busy:
+                raise HTTPException(status_code=409, detail="This barber is already serving another customer. Please choose a different barber or wait until this barber is free.")
+            assigned = db.get(Barber, entry.barber_id)
+            if not barber_provides_services(db, assigned, entry.service_ids or []):
+                raise HTTPException(status_code=409, detail="This barber is not assigned to all selected services. Choose another barber or update their services.")
+            local_day = now.astimezone(shop_zone(shop)).date()
+            windows = [(start.astimezone(timezone.utc), end.astimezone(timezone.utc)) for start, end in scheduled_windows(db, shop, assigned, local_day)]
+            if settings.environment == "production" and windows and not any(start <= now and service_end <= end for start, end in windows):
+                raise HTTPException(status_code=409, detail="The complete service does not fit within this barber's current shift.")
+            reservation = next_reservation(db, entry.barber_id, now)
+            if reservation and service_end > (reservation.scheduled_at if reservation.scheduled_at.tzinfo else reservation.scheduled_at.replace(tzinfo=timezone.utc)):
+                raise HTTPException(status_code=409, detail=f"This service would overlap the barber's {reservation.scheduled_at.astimezone(shop_zone(shop)).strftime('%I:%M %p')} appointment. Choose another barber or serve it after the appointment.")
         entry.started_at = now
     if payload.action == "complete":
         entry.completed_at = now
