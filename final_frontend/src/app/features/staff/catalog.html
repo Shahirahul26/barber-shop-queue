@@ -12,10 +12,6 @@
         <option value="">Default or existing package</option>
         @for (item of packages(); track item.id; let index = $index) { <option [value]="index">{{ item.name }}</option> }
       </select></label>
-    } @else if (!packageMode) {
-      <label>Quick template<select #serviceTemplate (change)="form.patchValue({name: serviceTemplate.value}); serviceTemplate.value = ''">
-        <option value="">Choose a template</option><option>Classic haircut</option><option>Beard trim</option><option>Hair spa</option>
-      </select></label>
     }
     <form class="grid gap-4" [formGroup]="form" (ngSubmit)="save()">
       <label>{{ packageMode ? 'Package name' : 'Service name' }}<input formControlName="name" required></label>

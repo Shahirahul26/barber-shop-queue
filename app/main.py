@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone, time as dt_time
 from io import BytesIO
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
+import os
 import re
 import asyncio
 import hashlib
@@ -277,7 +278,7 @@ def seed_demo_data() -> None:
     with SessionLocal() as db:
         admin_email = settings.admin_email.lower()
         existing_admin = db.scalar(select(StaffUser).where(StaffUser.email == admin_email))
-        if settings.environment == "production":
+        if not os.getenv("PYTEST_CURRENT_TEST"):
             if existing_admin is None:
                 db.add(StaffUser(shop_id=None, name="Platform Admin", email=admin_email, password_hash=hash_password(settings.admin_password), role="admin", is_platform_admin=True))
             else:
