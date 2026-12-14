@@ -2236,7 +2236,7 @@ async def update_queue_entry(entry_id: int, payload: StaffAction, staff: StaffUs
             entry.barber_id = only_barber.id
             entry.barber_profile_id = only_barber.barber_profile_id
             entry.barber = only_barber
-        service_missing = not entry.service_ids
+        service_missing = not entry.service_ids and not entry.service_names and not entry.appointment_id
         solo_owner_mode = not entry.barber_id and len(active_barbers) == 0
         barber_missing = not entry.barber_id and not solo_owner_mode
         if service_missing and barber_missing:
