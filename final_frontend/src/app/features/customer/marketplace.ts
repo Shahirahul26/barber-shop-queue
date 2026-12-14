@@ -25,6 +25,7 @@ export class Marketplace {
   private readonly shops = signal<Shop[]>([]);
   protected readonly queues = signal<QueueEntry[]>([]);
   protected readonly appointments = signal<Appointment[]>([]);
+  protected readonly visitedShopIds = signal<number[]>([]);
   protected readonly nearbyOnly = signal(false);
   protected readonly categories = [
     { value: 'all', label: 'All', icon: 'storefront' },
@@ -36,9 +37,15 @@ export class Marketplace {
   protected readonly shopNames = computed(() => Object.fromEntries(this.shops().map(shop => [shop.id, shop.name])));
   protected readonly visible = computed(() => {
     const needle = this.query().trim().toLowerCase();
-    return this.shops().filter(shop =>
+    const visitedOrder = new Map(this.visitedShopIds().map((id, idx) => [id, idx]));
+    const filtered = this.shops().filter(shop =>
       (this.category() === 'all' || this.category() === shop.gender_type) &&
       [shop.name, shop.address, ...shop.services.map(service => service.name)].join(' ').toLowerCase().includes(needle));
+    return [...filtered].sort((a, b) => {
+      const aRank = visitedOrder.has(a.id) ? visitedOrder.get(a.id)! : Number.MAX_SAFE_INTEGER;
+      const bRank = visitedOrder.has(b.id) ? visitedOrder.get(b.id)! : Number.MAX_SAFE_INTEGER;
+      return aRank - bRank;
+    });
   });
 
   constructor() {
@@ -54,6 +61,13 @@ export class Marketplace {
       this.showAll();
       if (this.session()) {
         this.refreshTickets();
+        void this.api.customerHistory().then(items => {
+          const orderedIds: number[] = [];
+          for (const item of items) {
+            if (!orderedIds.includes(item.shop_id)) orderedIds.push(item.shop_id);
+          }
+          this.visitedShopIds.set(orderedIds);
+        }).catch(() => {});
         const destroyRef = inject(DestroyRef);
         const timer = setInterval(() => {
           if (this.session() && (this.queues().length || this.appointments().length)) void this.loadTickets();

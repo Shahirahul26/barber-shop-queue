@@ -103,3 +103,38 @@ export interface PublicOffer {
   valid_until: string;
   is_active: boolean;
 }
+export interface VisitHistoryItem {
+  token: string;
+  public_token: string;
+  rating_type: 'queue' | 'appointment';
+  rated: boolean;
+  shop_id: number;
+  shop: string;
+  service: string;
+  barber: string;
+  barber_id: number | null;
+  date: string;
+  price_rupees: number;
+}
+export interface RatingInput {
+  queue_public_token?: string | null;
+  appointment_public_token?: string | null;
+  stars: number;
+  comment?: string | null;
+  barber_stars?: number | null;
+  barber_comment?: string | null;
+}
+export interface ShopReview {
+  id: number;
+  stars: number;
+  comment: string | null;
+  barber_name: string | null;
+  barber_stars: number | null;
+  barber_comment: string | null;
+  created_at: string;
+}
+export interface ShopRatingsResponse {
+  average_rating: number;
+  rating_count: number;
+  reviews: ShopReview[];
+}

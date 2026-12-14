@@ -24,7 +24,12 @@
           <a [routerLink]="['/customer/shops', shop.id]" class="relative block aspect-video overflow-hidden">
             <img [src]="image(shop)" [alt]="shop.name" loading="lazy" class="h-full w-full object-cover transition-transform duration-300 hover:scale-105">
             <div class="absolute inset-x-3 top-3 flex flex-wrap justify-between gap-2">
-              <span class="rounded-full bg-white px-3 py-1 text-label-sm">{{ categoryLabel(shop) }}</span>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="rounded-full bg-white px-3 py-1 text-label-sm">{{ categoryLabel(shop) }}</span>
+                @if (visitedShopIds().includes(shop.id)) {
+                  <span class="rounded-full bg-accent px-2.5 py-1 text-label-sm text-on-accent">Visited</span>
+                }
+              </div>
               @if (shop.rating_count) { <span class="rounded-full bg-white px-3 py-1 text-label-sm">★ {{ shop.average_rating }} ({{ shop.rating_count }})</span> }
             </div>
           </a>

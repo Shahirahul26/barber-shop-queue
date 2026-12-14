@@ -153,6 +153,53 @@
             <app-customer-tickets [queues]="queue()" [appointments]="appointments()" [shopNames]="shopNames()" [busy]="ticketRequest.pending()" (cancel)="cancelTicket($event)" />
           } @else if (!ticketRequest.pending() && !ticketRequest.error()) { <p class="text-body-md text-on-surface-variant">No active tickets at this shop.</p> }
         </section>
+        @if (unratedVisits().length) {
+          <section class="grid gap-3 pt-2">
+            <h2 class="font-headline text-headline-md">Rate your completed service</h2>
+            @for (visit of unratedVisits(); track visit.public_token) {
+              <article class="grid gap-3 rounded-[20px] border border-outline bg-white p-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="font-title text-title-md">{{ visit.service }} · {{ visit.token }}</p>
+                    <p class="text-body-sm text-on-surface-variant">{{ visit.barber }} · {{ visit.date | date:'medium' }}</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <button type="button"
+                      class="rounded-lg border px-2.5 py-1 text-sm font-semibold"
+                      [class]="(ratingStars()[visit.public_token] || 5) >= star ? 'border-primary bg-accent text-on-accent' : 'border-outline bg-white text-on-surface-variant'"
+                      (click)="setVisitStar(visit.public_token, star)">★ {{ star }}</button>
+                  }
+                </div>
+                <textarea rows="2" class="w-full rounded-xl border border-outline p-2.5 text-body-sm"
+                  placeholder="Share your feedback about this shop (optional)"
+                  [ngModel]="ratingComments()[visit.public_token] || ''"
+                  (ngModelChange)="setVisitComment(visit.public_token, $event)"></textarea>
+                <button type="button" class="button justify-self-start !bg-accent !text-on-accent" [disabled]="ticketRequest.pending()" (click)="submitVisitFeedback(visit)">Submit rating &amp; feedback</button>
+              </article>
+            }
+          </section>
+        }
+      }
+      @if (shopRatings(); as ratings) {
+        <section class="grid gap-3 pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-headline text-headline-md">Customer ratings &amp; feedback</h2>
+            <span class="rounded-full bg-surface-container px-3 py-1 text-label-lg text-primary">★ {{ ratings.average_rating }} ({{ ratings.rating_count }})</span>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            @for (review of ratings.reviews; track review.id) {
+              <article class="grid gap-1 rounded-[16px] border border-outline bg-white p-4 shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-primary">★ {{ review.stars }}/5 @if (review.barber_name) { · {{ review.barber_name }} }</span>
+                  <span class="text-xs text-on-surface-variant">{{ review.created_at | date:'mediumDate' }}</span>
+                </div>
+                @if (review.comment) { <p class="text-body-sm text-on-surface-variant">{{ review.comment }}</p> }
+              </article>
+            } @empty { <p class="text-body-sm text-on-surface-variant">No reviews yet. Be the first to rate after your visit!</p> }
+          </div>
+        </section>
       }
     </div>
   }

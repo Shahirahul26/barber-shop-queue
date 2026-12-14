@@ -1283,9 +1283,14 @@ def customer_history(request: Request, db: Session = Depends(get_db)):
     customer = optional_customer(request, db)
     if customer is None:
         raise HTTPException(status_code=401, detail="Customer login required")
-    entries = list(db.scalars(select(QueueEntry).options(joinedload(QueueEntry.shop), joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment)).where(QueueEntry.customer_id == customer.id, QueueEntry.status == QueueStatus.COMPLETED)).all())
+    q_conds = [QueueEntry.customer_id == customer.id]
+    a_conds = [Appointment.customer_id == customer.id]
+    if customer.phone:
+        q_conds.append(and_(QueueEntry.customer_id.is_(None), QueueEntry.phone == customer.phone))
+        a_conds.append(and_(Appointment.customer_id.is_(None), Appointment.phone == customer.phone))
+    entries = list(db.scalars(select(QueueEntry).options(joinedload(QueueEntry.shop), joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment)).where(or_(*q_conds), QueueEntry.status == QueueStatus.COMPLETED)).all())
     linked_appointment_ids = {entry.appointment_id for entry in entries if entry.appointment_id}
-    appointments = list(db.scalars(select(Appointment).options(joinedload(Appointment.shop), joinedload(Appointment.service), joinedload(Appointment.barber)).where(Appointment.customer_id == customer.id, Appointment.status == "completed")).all())
+    appointments = list(db.scalars(select(Appointment).options(joinedload(Appointment.shop), joinedload(Appointment.service), joinedload(Appointment.barber)).where(or_(*a_conds), Appointment.status == "completed")).all())
     rated_queue_ids = set(db.scalars(select(Rating.queue_entry_id).where(Rating.queue_entry_id.is_not(None))).all())
     rated_appointment_ids = set(db.scalars(select(Rating.appointment_id).where(Rating.appointment_id.is_not(None))).all())
     rows = [{"token": (f"B{(entry.appointment.daily_booking_number or entry.appointment.id):02d}" if entry.appointment_id else f"A{(entry.daily_token_number or entry.id):02d}"), "public_token": entry.public_token, "rating_type": "queue", "rated": entry.id in rated_queue_ids or entry.appointment_id in rated_appointment_ids, "shop_id": entry.shop_id, "service_id": entry.service_id, "service_ids": entry.service_ids or (entry.appointment.service_ids if entry.appointment else ([entry.service_id] if entry.service_id else [])), "barber_id": entry.barber_id, "shop": entry.shop.name, "service": entry.service_names or (entry.appointment.service_names if entry.appointment else entry.service.name if entry.service else "Service not assigned"), "barber": entry.barber.name if entry.barber else "Not assigned", "date": entry.completed_at or entry.joined_at, "price_rupees": entry.total_price_rupees if entry.total_price_rupees is not None else entry.appointment.total_price_rupees if entry.appointment else entry.service.price_rupees if entry.service else 0} for entry in entries]
@@ -1534,6 +1539,36 @@ def list_shops(db: Session = Depends(get_db)):
         barbers_data = [barber_map[b.id] for b in shop.barbers if b.is_active and b.id in barber_map]
         results.append(_serialize_shop(shop, waiting_count, max((v["wait"] for v in metrics.values()), default=0), barbers_data))
     return results
+
+
+@app.get("/api/shops/{shop_id}/ratings")
+def shop_ratings(shop_id: int, db: Session = Depends(get_db)):
+    if db.get(Shop, shop_id) is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    items = list(db.scalars(
+        select(Rating)
+        .options(joinedload(Rating.barber))
+        .where(Rating.shop_id == shop_id)
+        .order_by(Rating.created_at.desc(), Rating.id.desc())
+        .limit(30)
+    ).all())
+    stars_list = list(db.scalars(select(Rating.stars).where(Rating.shop_id == shop_id)).all())
+    return {
+        "average_rating": round(sum(stars_list) / len(stars_list), 1) if stars_list else 0,
+        "rating_count": len(stars_list),
+        "reviews": [
+            {
+                "id": r.id,
+                "stars": r.stars,
+                "comment": r.comment,
+                "barber_name": r.barber.name if r.barber else None,
+                "barber_stars": r.barber_stars,
+                "barber_comment": r.barber_comment,
+                "created_at": r.created_at,
+            }
+            for r in items
+        ],
+    }
 
 
 @app.get("/api/feedback")

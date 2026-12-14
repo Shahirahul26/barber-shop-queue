@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { authenticated } from '../../core/auth/session.interceptor';
-import { Service, ServicePackage, Shop, StaffMember } from '../../core/api/shop.models';
+import { Service, ServicePackage, Shop, ShopRatingsResponse, StaffMember } from '../../core/api/shop.models';
 import { SessionService } from '../../core/auth/session.service';
 
 export type Discount = 'none' | 'percent' | 'flat';
@@ -70,6 +70,7 @@ export class ShopManagement {
   setStaffStatus(id: number, is_active: boolean) { return firstValueFrom(this.http.patch<StaffMember>('/api/staff/' + id + '/status', { is_active }, authenticated('staff'))); }
   resetStaffPassword(id: number, temporary_password: string) { return firstValueFrom(this.http.patch('/api/staff/' + id + '/password', { temporary_password }, authenticated('staff'))); }
   report(start_date: string, end_date: string) { return firstValueFrom(this.http.get<AnalyticsReport>(this.shopUrl() + '/analytics', { ...authenticated('staff'), params: { start_date, end_date } })); }
+  ratings() { return firstValueFrom(this.http.get<ShopRatingsResponse>(this.shopUrl() + '/ratings')); }
   updateShop(payload: ShopDetailsInput) { return firstValueFrom(this.http.patch<Shop>(this.shopUrl(), payload, authenticated('staff'))); }
   uploadShopPhoto(photo: File) {
     const data = new FormData();

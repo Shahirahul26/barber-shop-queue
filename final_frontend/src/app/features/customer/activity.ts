@@ -1,5 +1,8 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { Appointment, QueueEntry } from '../../core/api/shop.models';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Appointment, QueueEntry, VisitHistoryItem } from '../../core/api/shop.models';
 import { ShopsService } from '../../core/api/shops.service';
 import { CustomerHeader } from '../../shared/customer-header';
 import { CustomerTickets } from '../../shared/customer-tickets';
@@ -7,7 +10,7 @@ import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
 @Component({
-  imports: [RequestFeedback, CustomerHeader, CustomerTickets],
+  imports: [DatePipe, FormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets],
   template: `
     <app-customer-header />
     <main class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
@@ -17,9 +20,54 @@ import { RequestFeedback } from '../../shared/request-feedback';
           <button class="button-outline" (click)="reload()" [disabled]="request.pending()">Refresh</button>
         </div>
         <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+        @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
         @if (queues().length || appointments().length) {
           <app-customer-tickets [busy]="request.pending()" [queues]="queues()" [appointments]="appointments()" (cancel)="cancel($event.token, $event.kind)" />
         } @else if (!request.pending() && !request.error()) { <p class="text-body-md">No active tickets yet.</p> }
+      </section>
+
+      <section class="wrap mt-8 grid gap-4">
+        <div>
+          <h2 class="font-headline text-headline-md">Completed visits &amp; feedback</h2>
+          <p class="text-body-sm text-on-surface-variant">Rate your completed services and share feedback with the shop.</p>
+        </div>
+        @for (item of history(); track item.public_token) {
+          <article class="grid gap-3 rounded-[20px] border border-outline bg-white p-4 shadow-sm sm:p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span class="rounded-xl bg-surface-container px-3 py-2 font-mono text-mono-sm text-primary">{{ item.token }}</span>
+                <div>
+                  <a [routerLink]="['/customer/shops', item.shop_id]" class="font-title text-title-md hover:underline">{{ item.shop }}</a>
+                  <p class="text-body-sm text-on-surface-variant">{{ item.service }} · {{ item.barber }} · ₹{{ item.price_rupees }}</p>
+                  <p class="text-xs text-on-surface-variant">{{ item.date | date:'medium' }}</p>
+                </div>
+              </div>
+              @if (item.rated) {
+                <span class="rounded-full bg-surface-container px-3 py-1 text-label-sm text-primary">Rated ✓</span>
+              }
+            </div>
+            @if (!item.rated) {
+              <div class="grid gap-3 border-t border-outline pt-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-body-sm font-semibold">Your rating:</span>
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <button type="button"
+                      class="rounded-lg border px-2.5 py-1 text-sm font-semibold transition-colors"
+                      [class]="(ratingStars()[item.public_token] || 5) >= star ? 'border-primary bg-accent text-on-accent' : 'border-outline bg-white text-on-surface-variant'"
+                      (click)="setStar(item.public_token, star)">★ {{ star }}</button>
+                  }
+                </div>
+                <textarea rows="2" class="w-full rounded-xl border border-outline p-2.5 text-body-sm"
+                  placeholder="Share your feedback about the shop and service (optional)"
+                  [ngModel]="ratingComments()[item.public_token] || ''"
+                  (ngModelChange)="setComment(item.public_token, $event)"></textarea>
+                <button type="button" class="button justify-self-start !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="submitFeedback(item)">Submit rating &amp; feedback</button>
+              </div>
+            }
+          </article>
+        } @empty {
+          @if (!request.pending()) { <p class="text-body-sm text-on-surface-variant">No completed visits yet.</p> }
+        }
       </section>
     </main>
   `,
@@ -29,6 +77,10 @@ export class Activity {
   protected readonly request = new RequestState();
   protected readonly queues = signal<QueueEntry[]>([]);
   protected readonly appointments = signal<Appointment[]>([]);
+  protected readonly history = signal<VisitHistoryItem[]>([]);
+  protected readonly notice = signal('');
+  protected readonly ratingStars = signal<Record<string, number>>({});
+  protected readonly ratingComments = signal<Record<string, string>>({});
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -49,9 +101,33 @@ export class Activity {
   protected cancel(token: string, kind: 'queue' | 'appointment'): void {
     void this.request.run(async () => { await this.api.cancelVisit(token, kind); await this.load(); });
   }
+  protected setStar(token: string, stars: number): void {
+    this.ratingStars.update(curr => ({ ...curr, [token]: stars }));
+  }
+  protected setComment(token: string, comment: string): void {
+    this.ratingComments.update(curr => ({ ...curr, [token]: comment }));
+  }
+  protected submitFeedback(item: VisitHistoryItem): void {
+    const stars = this.ratingStars()[item.public_token] || 5;
+    const comment = (this.ratingComments()[item.public_token] || '').trim() || null;
+    const payload = item.rating_type === 'queue'
+      ? { queue_public_token: item.public_token, stars, comment, barber_stars: stars, barber_comment: comment }
+      : { appointment_public_token: item.public_token, stars, comment, barber_stars: stars, barber_comment: comment };
+    this.notice.set('');
+    void this.request.run(async () => {
+      await this.api.submitRating(payload);
+      this.notice.set(`Thank you! Your ${stars}★ feedback for ${item.shop} has been saved.`);
+      await this.load();
+    });
+  }
   private async load(): Promise<void> {
-    const [queues, appointments] = await Promise.all([this.api.customerQueues(), this.api.customerAppointments()]);
+    const [queues, appointments, history] = await Promise.all([
+      this.api.customerQueues(),
+      this.api.customerAppointments(),
+      this.api.customerHistory().catch(() => [] as VisitHistoryItem[]),
+    ]);
     this.queues.set(queues);
     this.appointments.set(appointments);
+    this.history.set(history);
   }
 }

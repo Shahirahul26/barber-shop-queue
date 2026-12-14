@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { PublicOffer, Shop, Slot, VisitSelection } from '../../core/api/shop.models';
+import { PublicOffer, Shop, ShopRatingsResponse, Slot, VisitHistoryItem, VisitSelection } from '../../core/api/shop.models';
 import { ShopsService } from '../../core/api/shops.service';
 import { SessionService } from '../../core/auth/session.service';
 import { CustomerHeader } from '../../shared/customer-header';
@@ -12,7 +12,7 @@ import { Appointment, QueueEntry } from '../../core/api/shop.models';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
-@Component({ imports: [DatePipe, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html' })
+@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html' })
 export class ShopDetail {
   private readonly api = inject(ShopsService);
   private readonly sessions = inject(SessionService);
@@ -28,6 +28,10 @@ export class ShopDetail {
   protected readonly action = new RequestState();
   protected readonly shop = signal<Shop | null>(null);
   protected readonly offers = signal<PublicOffer[]>([]);
+  protected readonly shopRatings = signal<ShopRatingsResponse | null>(null);
+  protected readonly unratedVisits = signal<VisitHistoryItem[]>([]);
+  protected readonly ratingStars = signal<Record<string, number>>({});
+  protected readonly ratingComments = signal<Record<string, string>>({});
   protected readonly flyerIndex = signal(0);
   protected readonly flyerPaused = signal(false);
   protected readonly activeOffer = computed(() => {
@@ -93,15 +97,51 @@ export class ShopDetail {
   private loadShopAndTickets(): void {
     const targetShopId = this.shopId;
     void this.load.run(async () => {
-      const [shop, offers] = await Promise.all([
+      const [shop, offers, ratings] = await Promise.all([
         this.api.shop(targetShopId),
         this.api.shopOffers(targetShopId).catch(() => [] as PublicOffer[]),
+        this.api.shopRatings(targetShopId).catch(() => null),
       ]);
       if (this.shopId !== targetShopId) return;
       this.shop.set(shop);
       this.offers.set(offers);
+      this.shopRatings.set(ratings);
     });
-    if (this.customer()) this.refreshTickets();
+    if (this.customer()) {
+      this.refreshTickets();
+      void this.loadUnratedVisits(targetShopId);
+    }
+  }
+
+  private async loadUnratedVisits(targetShopId: number): Promise<void> {
+    const items = await this.api.customerHistory().catch(() => [] as VisitHistoryItem[]);
+    if (this.shopId !== targetShopId) return;
+    this.unratedVisits.set(items.filter(item => item.shop_id === targetShopId && !item.rated));
+  }
+
+  protected setVisitStar(token: string, stars: number): void {
+    this.ratingStars.update(curr => ({ ...curr, [token]: stars }));
+  }
+
+  protected setVisitComment(token: string, comment: string): void {
+    this.ratingComments.update(curr => ({ ...curr, [token]: comment }));
+  }
+
+  protected submitVisitFeedback(item: VisitHistoryItem): void {
+    const stars = this.ratingStars()[item.public_token] || 5;
+    const comment = (this.ratingComments()[item.public_token] || '').trim() || null;
+    const payload = item.rating_type === 'queue'
+      ? { queue_public_token: item.public_token, stars, comment, barber_stars: stars, barber_comment: comment }
+      : { appointment_public_token: item.public_token, stars, comment, barber_stars: stars, barber_comment: comment };
+    void this.ticketRequest.run(async () => {
+      await this.api.submitRating(payload);
+      this.notice.set(`Thank you! Your ${stars}★ feedback has been submitted.`);
+      await Promise.all([
+        this.loadUnratedVisits(this.shopId),
+        this.api.shop(this.shopId).then(shop => this.shop.set(shop)),
+        this.api.shopRatings(this.shopId).then(ratings => this.shopRatings.set(ratings)),
+      ]);
+    });
   }
 
   protected prevFlyer(): void {
@@ -161,6 +201,7 @@ export class ShopDetail {
     if (this.shopId !== targetShopId) return;
     this.queue.set(queue.filter(ticket => ticket.shop_id === targetShopId));
     this.appointments.set(appointments.filter(ticket => ticket.shop_id === targetShopId));
+    void this.loadUnratedVisits(targetShopId);
   }
   protected clearSlots(refreshIfReady = false): void {
     this.slotRequestSeq++;

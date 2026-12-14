@@ -1,12 +1,14 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ShopRatingsResponse } from '../../core/api/shop.models';
 import { RequestFeedback } from '../../shared/request-feedback';
 import { RequestState } from '../../shared/request-state';
 import { AnalyticsReport, ShopManagement } from './shop-management';
 import { ShopPage } from './shop-page';
 
 @Component({
-  imports: [ShopPage, ReactiveFormsModule, RequestFeedback],
+  imports: [DatePipe, ShopPage, ReactiveFormsModule, RequestFeedback],
   template: `
     <app-shop-page title="Analytics">
       <form class="panel grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end" [formGroup]="range" (ngSubmit)="generate()">
@@ -44,6 +46,23 @@ import { ShopPage } from './shop-page';
           </article>
         </div>
       }
+      @if (shopRatings(); as ratings) {
+        <article class="panel grid gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-headline text-headline-md">Customer ratings &amp; feedback</h2>
+            <span class="rounded-full bg-surface-container px-3 py-1 text-label-lg text-primary">★ {{ ratings.average_rating }} ({{ ratings.rating_count }} reviews)</span>
+          </div>
+          @for (review of ratings.reviews; track review.id) {
+            <div class="grid gap-1 rounded-xl border border-outline bg-surface-container-low p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-semibold text-primary">★ {{ review.stars }}/5 @if (review.barber_name) { · {{ review.barber_name }} }</span>
+                <span class="text-xs text-on-surface-variant">{{ review.created_at | date:'mediumDate' }}</span>
+              </div>
+              @if (review.comment) { <p class="text-body-sm">{{ review.comment }}</p> }
+            </div>
+          } @empty { <p class="muted">No customer feedback yet.</p> }
+        </article>
+      }
     </app-shop-page>
   `,
 })
@@ -51,12 +70,16 @@ export class Analytics {
   private readonly api = inject(ShopManagement);
   protected readonly request = new RequestState();
   protected readonly report = signal<AnalyticsReport | null>(null);
+  protected readonly shopRatings = signal<ShopRatingsResponse | null>(null);
   protected readonly maxRevenue = computed(() => Math.max(1, ...(this.report()?.daily_revenue ?? []).map(row => row.total_revenue_rupees)));
   private readonly today = new Intl.DateTimeFormat('en-CA').format(new Date());
   protected readonly range = inject(FormBuilder).nonNullable.group({
     start: [this.today, Validators.required], end: [this.today, Validators.required],
   });
-  constructor() { this.generate(); }
+  constructor() {
+    this.generate();
+    void this.api.ratings().then(r => this.shopRatings.set(r)).catch(() => {});
+  }
   protected generate(): void {
     const { start, end } = this.range.getRawValue();
     if (this.range.invalid || end < start) { this.request.error.set('Choose a valid date range.'); return; }

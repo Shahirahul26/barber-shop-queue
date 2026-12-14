@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { authenticated } from '../auth/session.interceptor';
-import { Appointment, AppointmentStatus, BookingGuest, CreateService, PublicOffer, QueueAction, QueueEntry, Service, Shop, Slot, StaffMember, VisitRequest, VisitSelection } from './shop.models';
+import { Appointment, AppointmentStatus, BookingGuest, CreateService, PublicOffer, QueueAction, QueueEntry, RatingInput, Service, Shop, ShopRatingsResponse, Slot, StaffMember, VisitHistoryItem, VisitRequest, VisitSelection } from './shop.models';
 
 @Injectable({ providedIn: 'root' })
 export class ShopsService {
@@ -14,6 +14,9 @@ export class ShopsService {
   }
   shop(id: number) { return firstValueFrom(this.http.get<Shop>('/api/shops/' + id)); }
   shopOffers(id: number) { return firstValueFrom(this.http.get<PublicOffer[]>(`/api/shops/${id}/offers`)); }
+  shopRatings(id: number) { return firstValueFrom(this.http.get<ShopRatingsResponse>(`/api/shops/${id}/ratings`)); }
+  customerHistory() { return firstValueFrom(this.http.get<VisitHistoryItem[]>('/api/customer-auth/history', authenticated('customer'))); }
+  submitRating(payload: RatingInput) { return firstValueFrom(this.http.post<{ rated: boolean }>('/api/ratings', payload)); }
 
   async slots(id: number, date: string, selection: VisitSelection): Promise<Slot[]> {
     let params = new HttpParams().set('appointment_date', date);
