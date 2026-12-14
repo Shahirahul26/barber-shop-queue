@@ -1547,11 +1547,15 @@ def shop_ratings(shop_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Shop not found")
     items = list(db.scalars(
         select(Rating)
-        .options(joinedload(Rating.barber))
         .where(Rating.shop_id == shop_id)
         .order_by(Rating.created_at.desc(), Rating.id.desc())
         .limit(30)
     ).all())
+    barber_ids = {r.barber_id for r in items if r.barber_id}
+    barber_names = (
+        {b.id: b.name for b in db.scalars(select(Barber).where(Barber.id.in_(barber_ids))).all()}
+        if barber_ids else {}
+    )
     stars_list = list(db.scalars(select(Rating.stars).where(Rating.shop_id == shop_id)).all())
     return {
         "average_rating": round(sum(stars_list) / len(stars_list), 1) if stars_list else 0,
@@ -1561,7 +1565,7 @@ def shop_ratings(shop_id: int, db: Session = Depends(get_db)):
                 "id": r.id,
                 "stars": r.stars,
                 "comment": r.comment,
-                "barber_name": r.barber.name if r.barber else None,
+                "barber_name": barber_names.get(r.barber_id) if r.barber_id else None,
                 "barber_stars": r.barber_stars,
                 "barber_comment": r.barber_comment,
                 "created_at": r.created_at,
