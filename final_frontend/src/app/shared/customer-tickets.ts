@@ -13,13 +13,21 @@ import { Appointment, QueueEntry } from '../core/api/shop.models';
           <div class="flex flex-wrap items-start gap-3">
             <span class="rounded-xl bg-accent px-3 py-2 font-mono text-mono-lg text-on-accent">{{ entry.token }}</span>
             <div class="min-w-0 flex-1">
-              <a class="block font-title text-title-lg hover:underline" [routerLink]="['/customer/shops', entry.shop_id]">{{ shopNames()[entry.shop_id] || entry.service_name }}</a>
+              <a class="block font-title text-title-lg hover:underline" [routerLink]="['/customer/shops', entry.shop_id]">{{ entry.shop_name || shopNames()[entry.shop_id] || 'Shop' }}</a>
               <p class="text-body-sm opacity-85">{{ entry.service_name }} · {{ entry.barber_name || 'First available' }}</p>
+              @if (entry.promo_code) {
+                <p class="mt-1 inline-block rounded-full bg-accent/20 px-2.5 py-0.5 text-label-sm">Offer: {{ entry.promo_code }} (₹{{ entry.discount_rupees || 0 }} OFF)</p>
+              }
             </div>
             <span class="rounded-full bg-surface-container px-3 py-1 text-label-sm text-primary">{{ entry.status | titlecase }}</span>
           </div>
           <div class="grid grid-cols-2 gap-3 border-t border-current/20 pt-3 text-body-sm">
-            <span>{{ entry.ahead_label }}</span><span>{{ entry.estimated_wait_minutes }} min estimated</span>
+            @if (entry.status === 'serving') {
+              <span>In chair now</span><span>Being served</span>
+            } @else {
+              <span>{{ entry.people_ahead ?? 0 }} {{ entry.ahead_label }}</span>
+              <span>{{ entry.estimated_wait_minutes > 0 ? '~' + entry.estimated_wait_minutes + ' min estimated' : 'Next up (~0 min)' }}</span>
+            }
           </div>
           @if (entry.status === 'waiting' || entry.status === 'skipped') {
             <button type="button" class="justify-self-end rounded-xl border border-current/40 px-3 py-2 text-label-lg disabled:opacity-55" [disabled]="busy()" (click)="cancel.emit({ token: entry.public_token, kind: 'queue' })">Leave queue</button>
@@ -31,11 +39,17 @@ import { Appointment, QueueEntry } from '../core/api/shop.models';
           <div class="flex flex-wrap items-start gap-3">
             <span class="rounded-xl bg-surface-container px-3 py-2 font-mono text-mono-lg text-primary">{{ entry.token }}</span>
             <div class="min-w-0 flex-1">
-              <a class="block font-title text-title-lg hover:underline" [routerLink]="['/customer/shops', entry.shop_id]">{{ entry.shop_name || entry.service_name }}</a>
-              <p class="text-body-sm text-on-surface-variant">{{ entry.service_name }} · {{ entry.status | titlecase }}</p>
+              <a class="block font-title text-title-lg hover:underline" [routerLink]="['/customer/shops', entry.shop_id]">{{ entry.shop_name || shopNames()[entry.shop_id] || 'Shop' }}</a>
+              <p class="text-body-sm text-on-surface-variant">{{ entry.service_name }} · {{ entry.barber_name || 'First available' }} · {{ entry.status | titlecase }}</p>
+              @if (entry.promo_code) {
+                <p class="mt-1 inline-block rounded-full bg-surface-container px-2.5 py-0.5 text-label-sm text-primary">Offer: {{ entry.promo_code }} (₹{{ entry.discount_rupees || 0 }} OFF)</p>
+              }
             </div>
           </div>
-          <p class="border-t border-outline pt-3 text-body-sm">{{ entry.scheduled_at | date:'medium' }}</p>
+          <p class="border-t border-outline pt-3 text-body-sm">
+            {{ entry.scheduled_at | date:'medium' }}
+            @if (entry.total_duration_minutes) { · {{ entry.total_duration_minutes }} min }
+          </p>
           @if (entry.status === 'booked' || entry.status === 'confirmed' || entry.status === 'queued') {
             <button type="button" class="button-outline justify-self-end" [disabled]="busy()" (click)="cancel.emit({ token: entry.public_token, kind: 'appointment' })">Cancel appointment</button>
           }

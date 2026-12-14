@@ -340,6 +340,7 @@ class QueueEntryOut(BaseModel):
     public_token: str
     token: str
     shop_id: int
+    shop_name: str | None = None
     service_id: int | None
     service_ids: list[int]
     customer_name: str
@@ -480,7 +481,8 @@ class CustomerAction(BaseModel):
 
 
 class ShopStateUpdate(BaseModel):
-    queue_paused: bool
+    queue_paused: bool | None = None
+    appointments_enabled: bool | None = None
 
 
 class PushKeys(BaseModel):

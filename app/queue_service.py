@@ -16,7 +16,7 @@ def active_queue(db: Session, shop_id: int) -> list[QueueEntry]:
     )
     statement = (
         select(QueueEntry)
-        .options(joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment))
+        .options(joinedload(QueueEntry.shop), joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment))
         .where(QueueEntry.shop_id == shop_id, QueueEntry.status.in_(ACTIVE_STATUSES))
         .order_by(priority_order, QueueEntry.joined_at, QueueEntry.id)
     )
@@ -163,6 +163,7 @@ def _format_queue_entry(
     service_name = entry.service_names or (entry.appointment.service_names if entry.appointment and entry.appointment.service_names else entry.service.name if entry.service else "Service not assigned")
     service_ids = entry.service_ids or (entry.appointment.service_ids if entry.appointment else ([entry.service_id] if entry.service_id else []))
     return {"id": entry.id, "public_token": entry.public_token, "token": token, "shop_id": entry.shop_id,
+            "shop_name": entry.shop.name if entry.shop else None,
             "service_id": entry.service_id, "service_ids": service_ids, "customer_name": entry.customer_name,
             "email": entry.email, "service_name": service_name, "barber_id": entry.barber_id,
             "barber_name": entry.barber.name if entry.barber else None, "status": entry.status,

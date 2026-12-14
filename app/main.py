@@ -1222,7 +1222,7 @@ def customer_active_queues(request: Request, shop_id: int | None = Query(default
         conds.append(and_(QueueEntry.customer_id.is_(None), QueueEntry.phone == customer.phone))
     stmt = (
         select(QueueEntry)
-        .options(joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment))
+        .options(joinedload(QueueEntry.shop), joinedload(QueueEntry.service), joinedload(QueueEntry.barber), joinedload(QueueEntry.appointment))
         .where(
             or_(*conds),
             QueueEntry.source == "online",
@@ -2476,7 +2476,12 @@ def respond_barber_invitation(request_id: int, payload: MembershipRequestAction,
 async def update_shop_state(shop_id: int, payload: ShopStateUpdate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_shop(staff, shop_id)
     shop = db.get(Shop, shop_id)
-    shop.queue_paused = payload.queue_paused
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    if payload.queue_paused is not None:
+        shop.queue_paused = payload.queue_paused
+    if payload.appointments_enabled is not None:
+        shop.appointments_enabled = payload.appointments_enabled
     db.commit()
     await manager.queue_changed(shop_id)
     return get_shop(shop_id, db)

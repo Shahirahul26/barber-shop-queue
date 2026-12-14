@@ -121,6 +121,10 @@ export class Dashboard {
     void this.request.run(async () => this.shop.set(await this.api.pauseQueue(this.shopId, paused)));
   }
 
+  protected pauseAppointments(enabled: boolean): void {
+    void this.request.run(async () => this.shop.set(await this.api.pauseAppointments(this.shopId, enabled)));
+  }
+
   private async reload(): Promise<void> {
     const tab = this.tab();
     const loadAppointments = this.api.staffAppointments(this.shopId).then(items => {

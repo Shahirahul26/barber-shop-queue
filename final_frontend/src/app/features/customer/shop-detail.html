@@ -23,7 +23,11 @@
         <p class="text-body-md">{{ shop.estimated_wait_minutes }} min estimated wait</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" [disabled]="action.pending()" [class]="mode() === 'queue' ? 'button' : 'button-outline'" (click)="choose('queue')">Join live queue</button>
-          @if (shop.appointments_enabled) { <button type="button" [disabled]="action.pending()" [class]="mode() === 'appointment' ? 'button' : 'button-outline'" (click)="choose('appointment')">Book an appointment</button> }
+          @if (shop.appointments_enabled) {
+            <button type="button" [disabled]="action.pending()" [class]="mode() === 'appointment' ? 'button' : 'button-outline'" (click)="choose('appointment')">Book an appointment</button>
+          } @else {
+            <span class="rounded-full bg-warning px-3 py-1.5 text-label-sm text-on-warning">Appointments paused by shop</span>
+          }
         </div>
       </div>
       <article class="grid gap-gutter-md rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
@@ -63,7 +67,7 @@
                 } }
               </fieldset>
               <div class="grid gap-3">
-                <label>Barber or stylist<select formControlName="barber" (change)="clearSlots()"><option [ngValue]="0">First available</option>
+                <label>Barber or stylist<select formControlName="barber" (change)="clearSlots(true)"><option [ngValue]="0">First available</option>
                   @for (barber of shop.barbers; track barber.id) { @if (barber.is_active) { <option [ngValue]="barber.id">{{ barber.name }}</option> } }
                 </select></label>
                 <label>Promo code (optional)<input formControlName="promo" maxlength="30" placeholder="Enter code"></label>
@@ -71,7 +75,7 @@
             </div>
             @if (mode() === 'appointment') {
               <div class="grid items-end gap-3 rounded-[16px] bg-surface-container-low p-4 sm:grid-cols-[1fr_auto]">
-                <label>Appointment date<input type="date" formControlName="date" (change)="clearSlots()"></label>
+                <label>Appointment date<input type="date" [min]="todayDate" formControlName="date" (change)="clearSlots(true)"></label>
                 <button type="button" class="button-outline" [disabled]="action.pending()" (click)="findSlots()">Find available times</button>
                 @if (slots(); as times) {
                   <fieldset class="sm:col-span-2">

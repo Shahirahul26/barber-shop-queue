@@ -35,10 +35,12 @@ export class ShopDetail {
   protected readonly appointments = signal<Appointment[]>([]);
   protected readonly ticketRequest = new RequestState();
   protected readonly selectionKeys = signal<string[]>([]);
+  protected readonly todayDate = new Date().toLocaleDateString('en-CA');
+  private slotRequestSeq = 0;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: [this.customer()?.name ?? '', [Validators.required, Validators.minLength(2)]],
     phone: [this.customer()?.phone ?? ''],
-    age: [0], barber: [0], date: [''], slot: [''], promo: [''],
+    age: [0], barber: [0], date: [this.todayDate], slot: [''], promo: [''],
   });
 
   constructor() {
@@ -80,6 +82,9 @@ export class ShopDetail {
     this.mode.set(mode);
     this.chooseGuest(false);
     this.clearSlots();
+    if (mode === 'appointment' && this.selectionKeys().length && this.form.controls.date.value) {
+      this.findSlots();
+    }
   }
 
   protected chooseGuest(other: boolean): void {
@@ -91,6 +96,9 @@ export class ShopDetail {
   protected toggleService(key: string): void {
     this.selectionKeys.update(values => values.includes(key) ? values.filter(value => value !== key) : [...values, key]);
     this.clearSlots();
+    if (this.mode() === 'appointment' && this.selectionKeys().length && this.form.controls.date.value) {
+      this.findSlots();
+    }
   }
 
   protected refreshTickets(): void { void this.ticketRequest.run(() => this.loadTickets()); }
@@ -109,18 +117,26 @@ export class ShopDetail {
     this.queue.set(queue.filter(ticket => ticket.shop_id === targetShopId));
     this.appointments.set(appointments.filter(ticket => ticket.shop_id === targetShopId));
   }
-  protected clearSlots(): void { this.slots.set(null); this.form.controls.slot.reset(); }
+  protected clearSlots(refreshIfReady = false): void {
+    this.slotRequestSeq++;
+    this.slots.set(null);
+    this.form.controls.slot.reset();
+    if (refreshIfReady && this.mode() === 'appointment' && this.selectionKeys().length && this.form.controls.date.value) {
+      this.findSlots();
+    }
+  }
 
   protected findSlots(): void {
     const { date } = this.form.getRawValue();
     const selection = this.selectionKeys();
     if (!selection.length || !date) { this.action.error.set('Choose a service and a date first.'); return; }
-    this.clearSlots();
+    this.slots.set(null);
+    this.form.controls.slot.reset();
+    const reqId = ++this.slotRequestSeq;
     void this.action.run(async () => {
       const options = this.selection();
       const results = await this.api.slots(this.shopId, date, options);
-      const current = this.form.getRawValue();
-      if (this.selectionKeys() === selection && current.date === date && current.barber === (options.barber_id ?? 0)) this.slots.set(results);
+      if (reqId === this.slotRequestSeq) this.slots.set(results);
     });
   }
 

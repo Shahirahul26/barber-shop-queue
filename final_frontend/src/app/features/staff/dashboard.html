@@ -57,11 +57,14 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="button-outline" [disabled]="request.pending()" (click)="select(tab())">Refresh</button>
-          @if (tab() === 'queue') {
+          @if (tab() === 'queue' || tab() === 'appointments') {
             @if (shop(); as currentShop) { @if (manage) {
-              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pause(!currentShop.queue_paused)">{{ currentShop.queue_paused ? 'Resume joins' : 'Pause new joins' }}</button>
+              @if (tab() === 'queue') {
+                <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pause(!currentShop.queue_paused)">{{ currentShop.queue_paused ? 'Resume joins' : 'Pause new joins' }}</button>
+              }
+              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pauseAppointments(!currentShop.appointments_enabled)">{{ currentShop.appointments_enabled ? 'Pause appointments' : 'Resume appointments' }}</button>
             } }
-            @if (!barber) { <button type="button" class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="select('walkIn')">+ Walk-in token</button> }
+            @if (tab() === 'queue' && !barber) { <button type="button" class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="select('walkIn')">+ Walk-in token</button> }
           }
         </div>
       </div>
@@ -82,6 +85,9 @@
               <div class="min-w-0 flex-1">
                 <h2 class="font-title text-title-lg wrap-break-word">{{ entry.customer_name }}</h2>
                 <p class="text-body-sm text-on-surface-variant">{{ entry.service_name }} · {{ entry.barber_name || 'Unassigned' }}</p>
+                @if (entry.promo_code) {
+                  <p class="mt-1 inline-block rounded-full bg-accent/30 px-2.5 py-0.5 text-label-sm text-primary">Offer applied: {{ entry.promo_code }} (₹{{ entry.discount_rupees || 0 }} OFF)</p>
+                }
               </div>
               <span class="rounded-full bg-surface-container px-3 py-1 text-label-sm text-primary">{{ entry.status | titlecase }}</span>
             </div>
@@ -168,6 +174,9 @@
           </form>
         </article>
       } @else if (tab() === 'appointments') {
+        @if (shop() && !shop()?.appointments_enabled) {
+          <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">New appointment bookings are currently paused for this shop.</p>
+        }
         @for (item of appointments(); track item.id) {
           <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
             <div class="flex min-w-0 flex-wrap items-start gap-3">
@@ -176,6 +185,9 @@
                 <h2 class="font-title text-title-lg wrap-break-word">{{ item.customer_name }}</h2>
                 <p class="text-body-sm text-on-surface-variant">{{ item.service_name }} · {{ item.barber_name || 'First available' }}</p>
                 <p class="mt-1 text-body-sm">{{ item.scheduled_at | date:'EEE, d MMM · h:mm a' }} · {{ item.status | titlecase }}</p>
+                @if (item.promo_code) {
+                  <p class="mt-1 inline-block rounded-full bg-accent/30 px-2.5 py-0.5 text-label-sm text-primary">Offer applied: {{ item.promo_code }} (₹{{ item.discount_rupees || 0 }} OFF)</p>
+                }
               </div>
             </div>
             <div class="flex flex-wrap gap-2">

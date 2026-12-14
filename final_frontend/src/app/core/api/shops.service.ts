@@ -15,9 +15,13 @@ export class ShopsService {
   shop(id: number) { return firstValueFrom(this.http.get<Shop>('/api/shops/' + id)); }
 
   async slots(id: number, date: string, selection: VisitSelection): Promise<Slot[]> {
-    let params = new HttpParams().set('appointment_date', date).appendAll({
-      service_ids: selection.service_ids, package_ids: selection.package_ids,
-    });
+    let params = new HttpParams().set('appointment_date', date);
+    if (selection.service_ids.length || selection.package_ids.length) {
+      params = params.appendAll({
+        service_ids: selection.service_ids,
+        package_ids: selection.package_ids,
+      });
+    }
     if (selection.barber_id) params = params.set('barber_id', selection.barber_id);
     return (await firstValueFrom(this.http.get<{ slots: Slot[] }>(`/api/shops/${id}/appointment-slots`, { params }))).slots;
   }
@@ -74,6 +78,9 @@ export class ShopsService {
   }
   pauseQueue(id: number, queue_paused: boolean) {
     return firstValueFrom(this.http.patch<Shop>(`/api/shops/${id}/state`, { queue_paused }, authenticated('staff')));
+  }
+  pauseAppointments(id: number, appointments_enabled: boolean) {
+    return firstValueFrom(this.http.patch<Shop>(`/api/shops/${id}/state`, { appointments_enabled }, authenticated('staff')));
   }
   team(id: number) { return firstValueFrom(this.http.get<StaffMember[]>(`/api/shops/${id}/staff`, authenticated('staff'))); }
   createService(id: number, service: CreateService) {

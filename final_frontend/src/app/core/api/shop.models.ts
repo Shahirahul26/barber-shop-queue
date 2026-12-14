@@ -64,19 +64,24 @@ export interface Visit {
   token: string;
   public_token: string;
   shop_id: number;
+  shop_name?: string | null;
   customer_name: string;
   service_name: string;
   barber_name: string | null;
   barber_id: number | null;
+  promo_code?: string | null;
+  discount_rupees?: number;
+  total_price_rupees?: number | null;
 }
 export interface QueueEntry extends Visit {
   status: QueueStatus;
+  people_ahead?: number | null;
   estimated_wait_minutes: number;
   ahead_label: string;
 }
 export interface Appointment extends Visit {
   scheduled_at: string;
-  shop_name: string | null;
+  total_duration_minutes?: number;
   status: AppointmentStatus | 'queued';
 }
 export interface Slot { value: string; label: string; available_barbers: number }
