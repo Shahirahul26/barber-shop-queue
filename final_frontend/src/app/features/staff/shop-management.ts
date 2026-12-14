@@ -71,6 +71,11 @@ export class ShopManagement {
   resetStaffPassword(id: number, temporary_password: string) { return firstValueFrom(this.http.patch('/api/staff/' + id + '/password', { temporary_password }, authenticated('staff'))); }
   report(start_date: string, end_date: string) { return firstValueFrom(this.http.get<AnalyticsReport>(this.shopUrl() + '/analytics', { ...authenticated('staff'), params: { start_date, end_date } })); }
   updateShop(payload: ShopDetailsInput) { return firstValueFrom(this.http.patch<Shop>(this.shopUrl(), payload, authenticated('staff'))); }
+  uploadShopPhoto(photo: File) {
+    const data = new FormData();
+    data.append('photo', photo);
+    return firstValueFrom(this.http.post<Shop>(this.shopUrl() + '/photo', data, authenticated('staff')));
+  }
   shopQr(): string { return this.shopUrl() + '/qr'; }
   me() { return firstValueFrom(this.http.get<StaffIdentity>('/api/auth/staff-profile', authenticated('staff'))); }
   updateMe(name: string) { return firstValueFrom(this.http.patch<StaffIdentity>('/api/auth/staff-profile', { name }, authenticated('staff'))); }

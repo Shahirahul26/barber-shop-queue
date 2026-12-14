@@ -4,6 +4,17 @@
   <div class="grid items-start gap-4 lg:grid-cols-[7fr_5fr]">
     <form class="panel order-2 grid gap-4 lg:order-1" [formGroup]="form" (ngSubmit)="save()">
       <h2 class="font-headline text-headline-md">Shop profile</h2>
+      <div class="grid gap-3 rounded-xl border border-outline bg-surface-container-low p-3 sm:grid-cols-[auto_1fr] sm:items-center">
+        @if (shop()?.photo_url; as photoUrl) {
+          <img [src]="photoUrl" [alt]="shop()?.name || 'Shop photo'" class="h-24 w-36 rounded-xl border border-outline object-cover">
+        } @else {
+          <div class="grid h-24 w-36 place-items-center rounded-xl border border-dashed border-outline bg-white text-xs text-on-surface-variant">No shop photo</div>
+        }
+        <label class="grid gap-1">Shop photo (visible to customers)
+          <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="request.pending()" (change)="uploadPhoto($event)">
+          <span class="text-xs text-on-surface-variant">JPG, PNG, or WebP · max 5 MB</span>
+        </label>
+      </div>
       <label>Shop name<input formControlName="name" required></label>
       <div class="grid gap-3 sm:grid-cols-2">
         <label>Shop category<select formControlName="gender_type"><option value="unisex">Unisex</option><option value="women">Women</option><option value="men">Men</option></select></label>

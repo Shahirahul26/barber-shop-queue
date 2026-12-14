@@ -11,7 +11,7 @@ import { ShopPage } from './shop-page';
 export class Details {
   private readonly api = inject(ShopManagement);
   private readonly sessions = inject(SessionService);
-  private readonly shop = signal<Shop | null>(null);
+  protected readonly shop = signal<Shop | null>(null);
   protected readonly request = new RequestState();
   protected readonly notice = signal('');
   protected readonly link = new URL('/customer?shop=' + (this.sessions.effectiveShopId() ?? ''), location.origin).href;
@@ -61,6 +61,22 @@ export class Details {
     }
     this.form.patchValue({ latitude: Number(match[1]), longitude: Number(match[2]) });
     this.request.error.set('');
+  }
+
+  protected uploadPhoto(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.item(0);
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
+      this.request.error.set('Choose a non-empty JPG, PNG, or WebP image (5 MB or smaller).');
+      input.value = '';
+      return;
+    }
+    void this.request.run(async () => {
+      this.shop.set(await this.api.uploadShopPhoto(file));
+      this.notice.set('Shop photo updated.');
+      input.value = '';
+    });
   }
 
   protected save(): void {
