@@ -190,8 +190,8 @@
             <h2 class="font-headline text-headline-md">Customer ratings &amp; feedback</h2>
             <span class="rounded-full bg-surface-container px-3 py-1 text-label-lg text-primary">★ {{ ratings.average_rating }} ({{ ratings.rating_count }})</span>
           </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            @for (review of ratings.reviews; track review.id) {
+          <div class="grid gap-3 sm:grid-cols-3">
+            @for (review of ratings.reviews.slice(0, 3); track review.id) {
               <article class="grid gap-1 rounded-[16px] border border-outline bg-white p-4 shadow-sm">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-semibold text-primary">★ {{ review.stars }}/5 @if (review.barber_name) { · {{ review.barber_name }} }</span>

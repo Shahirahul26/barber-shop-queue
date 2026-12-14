@@ -1548,7 +1548,7 @@ def shop_ratings(shop_id: int, db: Session = Depends(get_db)):
     items = list(db.scalars(
         select(Rating)
         .where(Rating.shop_id == shop_id)
-        .order_by(Rating.created_at.desc(), Rating.id.desc())
+        .order_by(Rating.stars.desc(), Rating.created_at.desc(), Rating.id.desc())
         .limit(30)
     ).all())
     barber_ids = {r.barber_id for r in items if r.barber_id}
