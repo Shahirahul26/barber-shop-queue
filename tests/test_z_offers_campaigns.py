@@ -79,13 +79,17 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
         assert public_offers.status_code == 200
         assert any(o["promo_code"] == "DIWALI20" for o in public_offers.json())
 
-        val = client.get(f"/api/shops/1/offers/validate?code=diwali20&service_ids={svc_id}")
+        wrong_val = client.get(f"/api/shops/1/offers/validate?code=diwali20&service_ids={svc_id}")
+        assert wrong_val.status_code == 404
+        assert wrong_val.json()["detail"] == "Promo code 'diwali20' is invalid or inactive for this shop"
+
+        val = client.get(f"/api/shops/1/offers/validate?code=DIWALI20&service_ids={svc_id}")
         assert val.status_code == 200
         expected_disc = round(svc_price * 20 / 100)
         assert val.json()["discount_rupees"] == expected_disc
         assert val.json()["final_price_rupees"] == max(0, svc_price - expected_disc)
 
-        # 3. Join live queue with promo code (redemption #1)
+        # 3. Join live queue with exact promo code (redemption #1)
         q_res = client.post(
             "/api/shops/1/queue",
             json={
@@ -95,7 +99,7 @@ def test_festival_offers_promo_redemption_and_campaign_broadcast(monkeypatch):
                 "service_id": svc_id,
                 "service_ids": [svc_id],
                 "source": "online",
-                "promo_code": "diwali20",
+                "promo_code": "DIWALI20",
             },
         )
         assert q_res.status_code == 201

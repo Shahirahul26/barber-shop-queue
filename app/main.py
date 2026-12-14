@@ -1937,9 +1937,9 @@ def _apply_shop_promo(
 ) -> tuple[Offer | None, str | None, int, int | None]:
     if not promo_code or not promo_code.strip():
         return None, None, 0, total_price
-    code = promo_code.strip().upper()
+    code = promo_code.strip()
     offer = db.scalar(select(Offer).where(Offer.shop_id == shop_id, Offer.promo_code == code))
-    if offer is None or not offer.is_active:
+    if offer is None or not offer.is_active or offer.promo_code != code:
         raise HTTPException(status_code=404, detail=f"Promo code '{code}' is invalid or inactive for this shop")
     now = datetime.now(timezone.utc)
     valid_from = _ensure_utc(offer.valid_from)
