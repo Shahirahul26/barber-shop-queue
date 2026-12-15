@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SessionService } from '../../core/auth/session.service';
@@ -7,7 +8,7 @@ import { RequestState } from '../../shared/request-state';
 import { ShopManagement } from './shop-management';
 import { ShopPage } from './shop-page';
 
-@Component({ imports: [ShopPage, ReactiveFormsModule, RequestFeedback], templateUrl: './details.html' })
+@Component({ imports: [DatePipe, ShopPage, ReactiveFormsModule, RequestFeedback], templateUrl: './details.html' })
 export class Details {
   private readonly api = inject(ShopManagement);
   private readonly sessions = inject(SessionService);
@@ -17,6 +18,11 @@ export class Details {
   protected readonly link = new URL('/customer?shop=' + (this.sessions.effectiveShopId() ?? ''), location.origin).href;
   protected readonly qr = this.api.shopQr();
   protected readonly paste = new FormControl('', { nonNullable: true });
+  protected readonly todayDate = new Date().toLocaleDateString('en-CA');
+  protected readonly closedDateForm = inject(FormBuilder).nonNullable.group({
+    closed_date: [this.todayDate, Validators.required],
+    reason: ['', Validators.maxLength(200)],
+  });
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     address: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(240)]],
@@ -76,6 +82,28 @@ export class Details {
       this.shop.set(await this.api.uploadShopPhoto(file));
       this.notice.set('Shop photo updated.');
       input.value = '';
+    });
+  }
+
+  protected addClosedDate(): void {
+    const { closed_date, reason } = this.closedDateForm.getRawValue();
+    if (!closed_date || closed_date < this.todayDate) {
+      this.request.error.set('Choose today or a future date to mark closed.');
+      return;
+    }
+    this.notice.set('');
+    void this.request.run(async () => {
+      this.shop.set(await this.api.addClosedDate(closed_date, reason.trim() || null));
+      this.closedDateForm.patchValue({ reason: '' });
+      this.notice.set('Closed date saved.');
+    });
+  }
+
+  protected removeClosedDate(id: number): void {
+    this.notice.set('');
+    void this.request.run(async () => {
+      this.shop.set(await this.api.removeClosedDate(id));
+      this.notice.set('Closed date removed.');
     });
   }
 

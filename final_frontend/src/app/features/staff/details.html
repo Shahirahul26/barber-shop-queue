@@ -41,16 +41,40 @@
       <label>Timezone<input formControlName="timezone" required></label>
       <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">Save shop details</button>
     </form>
-    <article class="panel order-1 grid justify-items-center gap-4 text-center lg:order-2">
-      <h2 class="font-headline text-headline-md">Shop QR code</h2>
-      <img [src]="qr" width="176" height="176" alt="QR code for the customer shop page">
-      <p class="text-body-sm">Print &amp; place at your front desk.</p>
-      <label class="w-full text-left">Shop link<input #shopLink readonly [value]="link"></label>
-      <div class="flex flex-wrap justify-center gap-2">
-        <button type="button" class="button-outline" [disabled]="request.pending()" (click)="copy(shopLink)">Copy shop link</button>
-        <a class="button-outline" [href]="qr" target="_blank" rel="noopener noreferrer">Open QR for printing</a>
-        @if (canShare) { <button class="button-outline" (click)="share()">Share shop link</button> }
-      </div>
-    </article>
+    <div class="order-1 grid gap-4 lg:order-2">
+      <article class="panel grid justify-items-center gap-4 text-center">
+        <h2 class="font-headline text-headline-md">Shop QR code</h2>
+        <img [src]="qr" width="176" height="176" alt="QR code for the customer shop page">
+        <p class="text-body-sm">Print &amp; place at your front desk.</p>
+        <label class="w-full text-left">Shop link<input #shopLink readonly [value]="link"></label>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="copy(shopLink)">Copy shop link</button>
+          <a class="button-outline" [href]="qr" target="_blank" rel="noopener noreferrer">Open QR for printing</a>
+          @if (canShare) { <button class="button-outline" (click)="share()">Share shop link</button> }
+        </div>
+      </article>
+      <article class="panel grid gap-3">
+        <h2 class="font-headline text-headline-md">Closed dates &amp; holidays</h2>
+        <p class="text-body-sm text-on-surface-variant">Close the shop for a specific date while keeping other days open for bookings.</p>
+        <form class="grid gap-3" [formGroup]="closedDateForm" (ngSubmit)="addClosedDate()">
+          <label>Closed date<input type="date" [min]="todayDate" formControlName="closed_date" required></label>
+          <label>Reason (optional)<input formControlName="reason" maxlength="200" placeholder="e.g. Shop closed for festival"></label>
+          <button class="button !bg-accent !text-on-accent justify-self-start" [disabled]="request.pending()">Mark closed</button>
+        </form>
+        @if ((shop()?.closed_dates?.length ?? 0) > 0) {
+          <div class="grid gap-2 border-t border-outline pt-3">
+            @for (item of shop()?.closed_dates ?? []; track item.id) {
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-container-low p-2.5 text-body-sm">
+                <div>
+                  <p class="font-semibold">{{ item.closed_date | date:'EEE, d MMM y' }}</p>
+                  @if (item.reason) { <p class="text-xs text-on-surface-variant">{{ item.reason }}</p> }
+                </div>
+                <button type="button" class="button-outline !min-h-8 !px-3 !py-1" [disabled]="request.pending()" (click)="removeClosedDate(item.id)">Reopen</button>
+              </div>
+            }
+          </div>
+        }
+      </article>
+    </div>
   </div>
 </app-shop-page>

@@ -34,7 +34,7 @@ from .config import settings, validate_production_settings
 from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, send_shop_approval_email, send_team_invite_email, smtp_is_configured, test_smtp_connection
 from .sms_service import send_customer_otp_sms, sms_is_configured
 from .database import Base, SessionLocal, engine, get_db
-from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, StaffUser, TeamInvitation, TrustedDeviceSession
+from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, ShopClosedDate, StaffUser, TeamInvitation, TrustedDeviceSession
 from .media_service import save_media_asset
 from .notifications import notify_queue_milestones, send_offer_push_notifications
 from .queue_service import active_queue, estimated_waits, queue_metrics, queue_view, queue_views_batch
@@ -42,7 +42,7 @@ from .realtime import manager
 from .schemas import (
     AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest, age_from_dob,
     AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
-    PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServicePackageCreate, ServicePackageOut, ServicePackageUpdate, ServiceUpdate, ShopOut,
+    PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServicePackageCreate, ServicePackageOut, ServicePackageUpdate, ServiceUpdate, ShopClosedDateCreate, ShopClosedDateOut, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
     StaffProfileUpdate, StaffSelfUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut,
 )
@@ -1461,8 +1461,19 @@ def logout_all_staff(staff: StaffUser = Depends(current_staff), db: Session = De
     return {"message": "Signed out from all trusted devices"}
 
 
+def _shop_closed_notice(closed: ShopClosedDate) -> str:
+    label = closed.closed_date.strftime("%d %b %Y")
+    return f"Shop is closed on {label}" + (f" ({closed.reason})" if closed.reason else "")
+
+
 def _serialize_shop(shop: Shop, waiting_count: int, estimated_wait_minutes: int, barbers_data: list[dict]) -> dict:
     ratings = [item.stars for item in shop.ratings]
+    local_today = datetime.now(shop_zone(shop)).date()
+    upcoming_closed = sorted(
+        [cd for cd in getattr(shop, "closed_dates", []) if cd.closed_date >= local_today],
+        key=lambda cd: cd.closed_date,
+    )
+    today_closed = next((cd for cd in upcoming_closed if cd.closed_date == local_today), None)
     return {
         "id": shop.id,
         "name": shop.name,
@@ -1483,6 +1494,9 @@ def _serialize_shop(shop: Shop, waiting_count: int, estimated_wait_minutes: int,
         "closes_at": shop.closes_at,
         "queue_paused": shop.queue_paused,
         "appointments_enabled": getattr(shop, "appointments_enabled", True),
+        "is_closed_today": today_closed is not None,
+        "today_closed_reason": today_closed.reason if today_closed else None,
+        "closed_dates": upcoming_closed,
         "photo_url": shop.photo_url,
         "gender_type": getattr(shop, "gender_type", "unisex") or "unisex",
         "waiting_count": waiting_count,
@@ -1495,7 +1509,7 @@ def _serialize_shop(shop: Shop, waiting_count: int, estimated_wait_minutes: int,
 
 @app.get("/api/shops/{shop_id}", response_model=ShopOut)
 def get_shop(shop_id: int, db: Session = Depends(get_db)):
-    shop = db.scalar(select(Shop).options(selectinload(Shop.services), selectinload(Shop.packages), selectinload(Shop.barbers), selectinload(Shop.ratings)).where(Shop.id == shop_id))
+    shop = db.scalar(select(Shop).options(selectinload(Shop.services), selectinload(Shop.packages), selectinload(Shop.barbers), selectinload(Shop.ratings), selectinload(Shop.closed_dates)).where(Shop.id == shop_id))
     if shop is None:
         raise HTTPException(status_code=404, detail="Shop not found")
     entries = active_queue(db, shop_id)
@@ -1509,7 +1523,7 @@ def get_shop(shop_id: int, db: Session = Depends(get_db)):
 def list_shops(db: Session = Depends(get_db)):
     shops = list(db.scalars(
         select(Shop)
-        .options(selectinload(Shop.services), selectinload(Shop.packages), selectinload(Shop.barbers), selectinload(Shop.ratings))
+        .options(selectinload(Shop.services), selectinload(Shop.packages), selectinload(Shop.barbers), selectinload(Shop.ratings), selectinload(Shop.closed_dates))
         .where(Shop.approval_status == "approved")
         .order_by(Shop.name)
     ).all())
@@ -2086,6 +2100,9 @@ async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Ses
         shop_timezone = ZoneInfo("Asia/Kolkata")
     local_now = datetime.now(shop_timezone)
     queue_day = local_now.date()
+    closed_today = db.scalar(select(ShopClosedDate).where(ShopClosedDate.shop_id == shop_id, ShopClosedDate.closed_date == queue_day))
+    if closed_today:
+        raise HTTPException(status_code=409, detail=_shop_closed_notice(closed_today))
     next_token_number = (db.scalar(select(func.max(QueueEntry.daily_token_number)).where(
         QueueEntry.shop_id == shop_id, QueueEntry.queue_day == queue_day
     )) or 0) + 1
@@ -2546,6 +2563,42 @@ async def update_shop_state(shop_id: int, payload: ShopStateUpdate, staff: Staff
     return get_shop(shop_id, db)
 
 
+@app.post("/api/shops/{shop_id}/closed-dates", response_model=ShopOut)
+async def add_shop_closed_date(shop_id: int, payload: ShopClosedDateCreate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    shop = db.get(Shop, shop_id)
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    local_today = datetime.now(shop_zone(shop)).date()
+    if payload.closed_date < local_today:
+        raise HTTPException(status_code=422, detail="Closed date cannot be in the past")
+    reason = payload.reason.strip() if payload.reason and payload.reason.strip() else None
+    existing = db.scalar(select(ShopClosedDate).where(ShopClosedDate.shop_id == shop_id, ShopClosedDate.closed_date == payload.closed_date))
+    if existing:
+        existing.reason = reason
+    else:
+        db.add(ShopClosedDate(shop_id=shop_id, closed_date=payload.closed_date, reason=reason))
+    audit(db, "shop.closed_date_added", staff, shop_id, f"{payload.closed_date.isoformat()}: {reason or ''}")
+    db.commit()
+    await manager.queue_changed(shop_id)
+    return get_shop(shop_id, db)
+
+
+@app.delete("/api/shops/{shop_id}/closed-dates/{closed_date_id}", response_model=ShopOut)
+async def delete_shop_closed_date(shop_id: int, closed_date_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    require_owner(staff)
+    row = db.scalar(select(ShopClosedDate).where(ShopClosedDate.id == closed_date_id, ShopClosedDate.shop_id == shop_id))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Closed date not found")
+    db.delete(row)
+    audit(db, "shop.closed_date_removed", staff, shop_id, row.closed_date.isoformat())
+    db.commit()
+    await manager.queue_changed(shop_id)
+    return get_shop(shop_id, db)
+
+
 @app.get("/api/admin/shops", response_model=list[ShopOut])
 def admin_shops(staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
     require_platform_admin(staff)
@@ -2728,7 +2781,10 @@ def appointment_slots(shop_id: int, appointment_date: date, service_ids: list[in
     if not services and not packages:
         raise HTTPException(status_code=400, detail="Select at least one service or package")
     if not getattr(shop, "appointments_enabled", True):
-        return {"date": appointment_date.isoformat(), "service_duration_minutes": 0, "slots": []}
+        return {"date": appointment_date.isoformat(), "service_duration_minutes": 0, "slots": [], "closed": False, "closed_reason": None}
+    closed_row = db.scalar(select(ShopClosedDate).where(ShopClosedDate.shop_id == shop_id, ShopClosedDate.closed_date == appointment_date))
+    if closed_row:
+        return {"date": appointment_date.isoformat(), "service_duration_minutes": 0, "slots": [], "closed": True, "closed_reason": closed_row.reason}
     duration_minutes = sum(service.duration_minutes for service in services) + sum(pkg.total_duration_minutes for pkg in packages)
     if barber and (barber.shop_id != shop_id or not barber.is_active):
         raise HTTPException(status_code=400, detail="Selected barber is unavailable")
@@ -2791,6 +2847,9 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
         shop_timezone = timezone.utc
     local_appointment = payload.scheduled_at.astimezone(shop_timezone)
     booking_day = local_appointment.date()
+    closed_day = db.scalar(select(ShopClosedDate).where(ShopClosedDate.shop_id == shop_id, ShopClosedDate.closed_date == booking_day))
+    if closed_day:
+        raise HTTPException(status_code=409, detail=_shop_closed_notice(closed_day))
     next_booking_number = (db.scalar(select(func.max(Appointment.daily_booking_number)).where(
         Appointment.shop_id == shop_id, Appointment.booking_day == booking_day
     )) or 0) + 1

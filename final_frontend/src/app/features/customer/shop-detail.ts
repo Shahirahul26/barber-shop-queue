@@ -27,6 +27,12 @@ export class ShopDetail {
   protected readonly load = new RequestState();
   protected readonly action = new RequestState();
   protected readonly shop = signal<Shop | null>(null);
+  protected readonly closedDates = computed(() => this.shop()?.closed_dates ?? []);
+  protected readonly selectedClosedDate = signal<string>('');
+  protected readonly closedDateInfo = computed(() => {
+    const selected = this.selectedClosedDate();
+    return this.closedDates().find(cd => cd.closed_date === selected) ?? null;
+  });
   protected readonly offers = signal<PublicOffer[]>([]);
   protected readonly shopRatings = signal<ShopRatingsResponse | null>(null);
   protected readonly unratedVisits = signal<VisitHistoryItem[]>([]);
@@ -57,6 +63,10 @@ export class ShopDetail {
   });
 
   constructor() {
+    this.selectedClosedDate.set(this.todayDate);
+    this.form.controls.date.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(val => {
+      this.selectedClosedDate.set(val || '');
+    });
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const nextId = Number(params.get('id'));
       if (!nextId) return;

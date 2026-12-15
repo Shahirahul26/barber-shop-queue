@@ -28,6 +28,12 @@ export interface Barber {
   is_active: boolean;
 }
 
+export interface ShopClosedDate {
+  id: number;
+  closed_date: string;
+  reason: string | null;
+}
+
 export interface Shop {
   id: number;
   name: string;
@@ -50,6 +56,9 @@ export interface Shop {
   longitude?: number | null;
   queue_paused: boolean;
   appointments_enabled: boolean;
+  is_closed_today?: boolean;
+  today_closed_reason?: string | null;
+  closed_dates?: ShopClosedDate[];
   approval_status: 'pending' | 'approved' | 'suspended';
   services: Service[];
   packages: ServicePackage[];

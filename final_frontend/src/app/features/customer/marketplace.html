@@ -35,7 +35,14 @@
           </a>
           <div class="flex flex-1 flex-col gap-3 p-4 sm:p-5">
             <div><h3 class="font-title text-title-lg"><a [routerLink]="['/customer/shops', shop.id]" class="hover:underline">{{ shop.name }}</a></h3><p class="text-body-sm text-on-surface-variant">{{ shop.address }} · {{ shop.opens_at }}–{{ shop.closes_at }}</p></div>
-            <p class="flex flex-wrap gap-2 text-label-sm"><span class="rounded-full bg-surface-container px-2.5 py-1">{{ shop.waiting_count }} waiting</span><span class="rounded-full bg-surface-container-low px-2.5 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.estimated_wait_minutes + ' min estimated' }}</span></p>
+            <p class="flex flex-wrap gap-2 text-label-sm">
+              @if (shop.is_closed_today) {
+                <span class="rounded-full bg-warning px-2.5 py-1 text-on-warning">Closed today{{ shop.today_closed_reason ? ' · ' + shop.today_closed_reason : '' }}</span>
+              } @else {
+                <span class="rounded-full bg-surface-container px-2.5 py-1">{{ shop.waiting_count }} waiting</span>
+                <span class="rounded-full bg-surface-container-low px-2.5 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.estimated_wait_minutes + ' min estimated' }}</span>
+              }
+            </p>
             <ul class="grid gap-1 text-body-sm">
               @for (service of shop.services.slice(0, 3); track service.id) { <li class="flex justify-between gap-2"><span>{{ service.name }}</span><span>₹{{ service.price_rupees }}</span></li> }
             </ul>

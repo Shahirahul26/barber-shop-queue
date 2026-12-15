@@ -11,8 +11,20 @@
           <div class="flex flex-wrap gap-2 text-label-sm">
             @if (shop.rating_count) { <span class="rounded-full bg-white px-3 py-1">★ {{ shop.average_rating }} ({{ shop.rating_count }})</span> }
             <span class="rounded-full bg-white px-3 py-1">{{ shop.opens_at }}–{{ shop.closes_at }}</span>
-            <span class="rounded-full bg-white px-3 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.waiting_count + ' waiting' }}</span>
+            @if (shop.is_closed_today) {
+              <span class="rounded-full bg-warning px-3 py-1 text-on-warning">Closed today{{ shop.today_closed_reason ? ' · ' + shop.today_closed_reason : '' }}</span>
+            } @else {
+              <span class="rounded-full bg-white px-3 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.waiting_count + ' waiting' }}</span>
+            }
           </div>
+          @if (shop.closed_dates?.length) {
+            <p class="text-body-sm text-on-surface-variant">
+              Upcoming closed dates:
+              @for (cd of shop.closed_dates; track cd.id; let last = $last) {
+                <span class="font-semibold text-on-surface">{{ cd.closed_date | date:'d MMM y' }}</span>@if (cd.reason) { ({{ cd.reason }}) }@if (!last) { · }
+              }
+            </p>
+          }
         </div>
         <img class="h-44 w-full rounded-[24px] object-cover sm:h-56" [src]="shop.photo_url || '/stitch/home/hero_salon_editorial.jpg'" [alt]="shop.name">
       </div>
@@ -130,18 +142,29 @@
                 @if (slots(); as times) {
                   <fieldset class="sm:col-span-2">
                     <legend class="mb-2 text-title-md">Available times</legend>
-                    <div class="flex flex-wrap gap-2">
-                      @for (time of times; track time.value) {
-                        <button type="button" [class]="form.controls.slot.value === time.value ? 'button' : 'button-outline'" [attr.aria-pressed]="form.controls.slot.value === time.value" (click)="form.controls.slot.setValue(time.value)">{{ time.label }}</button>
-                      } @empty { <p class="text-body-sm text-on-surface-variant">No times available. Try another date.</p> }
-                    </div>
+                    @if (closedDateInfo(); as closed) {
+                      <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">
+                        Closed on {{ closed.closed_date | date:'d MMM y' }}{{ closed.reason ? ' — ' + closed.reason : '' }}. Please choose another date.
+                      </p>
+                    } @else {
+                      <div class="flex flex-wrap gap-2">
+                        @for (time of times; track time.value) {
+                          <button type="button" [class]="form.controls.slot.value === time.value ? 'button' : 'button-outline'" [attr.aria-pressed]="form.controls.slot.value === time.value" (click)="form.controls.slot.setValue(time.value)">{{ time.label }}</button>
+                        } @empty { <p class="text-body-sm text-on-surface-variant">No times available. Try another date.</p> }
+                      </div>
+                    }
                   </fieldset>
                 }
               </div>
             }
             <app-request-feedback [pending]="action.pending()" [error]="action.error()" />
             @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
-            <button class="button !bg-accent !text-on-accent sm:justify-self-end" [disabled]="action.pending() || (mode() === 'queue' && shop.queue_paused)">{{ mode() === 'queue' ? 'Join queue' : 'Confirm booking' }}</button>
+            @if (mode() === 'queue' && shop.is_closed_today) {
+              <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">
+                Shop is closed today{{ shop.today_closed_reason ? ' (' + shop.today_closed_reason + ')' : '' }}. You can book an appointment for another open date.
+              </p>
+            }
+            <button class="button !bg-accent !text-on-accent sm:justify-self-end" [disabled]="action.pending() || (mode() === 'queue' && (shop.queue_paused || shop.is_closed_today))">{{ mode() === 'queue' ? 'Join queue' : 'Confirm booking' }}</button>
           </form>
         }
       </article>

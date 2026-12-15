@@ -51,6 +51,18 @@ class Shop(Base):
     appointments: Mapped[list["Appointment"]] = relationship(back_populates="shop")
     ratings: Mapped[list["Rating"]] = relationship(back_populates="shop")
     packages: Mapped[list["ServicePackage"]] = relationship(back_populates="shop")
+    closed_dates: Mapped[list["ShopClosedDate"]] = relationship(back_populates="shop", cascade="all, delete-orphan")
+
+
+class ShopClosedDate(Base):
+    __tablename__ = "shop_closed_dates"
+    __table_args__ = (UniqueConstraint("shop_id", "closed_date", name="uq_shop_closed_date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), index=True)
+    closed_date: Mapped[date] = mapped_column(Date, index=True)
+    reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    shop: Mapped["Shop"] = relationship(back_populates="closed_dates")
 
 
 class PlatformSetting(Base):

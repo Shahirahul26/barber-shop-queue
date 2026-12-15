@@ -362,6 +362,18 @@ class QueueEntryOut(BaseModel):
     joined_at: datetime
 
 
+class ShopClosedDateCreate(BaseModel):
+    closed_date: date
+    reason: str | None = Field(default=None, max_length=200)
+
+
+class ShopClosedDateOut(BaseModel):
+    id: int
+    closed_date: date
+    reason: str | None = None
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ShopOut(BaseModel):
     id: int
     name: str
@@ -382,6 +394,9 @@ class ShopOut(BaseModel):
     closes_at: str
     queue_paused: bool
     appointments_enabled: bool = True
+    is_closed_today: bool = False
+    today_closed_reason: str | None = None
+    closed_dates: list[ShopClosedDateOut] = []
     photo_url: str | None
     gender_type: str = "unisex"
     waiting_count: int

@@ -82,6 +82,12 @@ export class ShopManagement {
   report(start_date: string, end_date: string) { return firstValueFrom(this.http.get<AnalyticsReport>(this.shopUrl() + '/analytics', { ...authenticated('staff'), params: { start_date, end_date } })); }
   ratings() { return firstValueFrom(this.http.get<ShopRatingsResponse>(this.shopUrl() + '/ratings')); }
   updateShop(payload: ShopDetailsInput) { return firstValueFrom(this.http.patch<Shop>(this.shopUrl(), payload, authenticated('staff'))); }
+  addClosedDate(closed_date: string, reason: string | null) {
+    return firstValueFrom(this.http.post<Shop>(this.shopUrl() + '/closed-dates', { closed_date, reason }, authenticated('staff')));
+  }
+  removeClosedDate(closedDateId: number) {
+    return firstValueFrom(this.http.delete<Shop>(this.shopUrl() + '/closed-dates/' + closedDateId, authenticated('staff')));
+  }
   uploadShopPhoto(photo: File) {
     const data = new FormData();
     data.append('photo', photo);
