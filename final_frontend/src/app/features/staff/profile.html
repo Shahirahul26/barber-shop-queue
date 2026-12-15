@@ -1,0 +1,86 @@
+<app-shop-page title="Profile">
+  <section class="relative isolate flex min-w-0 items-center gap-4 overflow-hidden rounded-3xl bg-linear-to-br from-primary-deep via-primary to-primary-container px-5 py-8 text-white sm:gap-6 sm:p-10">
+    <svg aria-hidden="true" class="absolute -right-16 top-1/2 -z-10 size-96 -translate-y-1/2 text-accent/15" viewBox="0 0 400 400" fill="none" stroke="currentColor">
+      @for (radius of [60, 76, 92, 108, 124, 140, 156, 172, 188]; track radius) {
+        <circle cx="200" cy="200" [attr.r]="radius"/>
+      }
+    </svg>
+    <span aria-hidden="true" class="grid size-16 shrink-0 place-items-center rounded-full bg-accent font-display text-2xl text-primary ring-4 ring-white/15 sm:size-24 sm:text-4xl">{{ initials() }}</span>
+    <div class="min-w-0 [overflow-wrap:anywhere]">
+      @if (profile(); as staff) {
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold">
+          <span class="material-symbols-outlined text-accent text-base!" aria-hidden="true">badge</span>{{ staff.role | titlecase }}
+        </span>
+      }
+      <h2 class="mt-2 font-display text-2xl leading-tight sm:text-4xl">{{ profile()?.name || 'Staff profile' }}</h2>
+      <p class="mt-1 text-sm text-white/80 sm:text-base">{{ shop()?.name }}</p>
+    </div>
+  </section>
+
+  <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  <div class="grid min-w-0 gap-4 xl:grid-cols-[7fr_5fr]">
+    <section class="panel flex min-w-0 flex-col gap-6">
+      <h2 class="flex items-center gap-3 font-headline text-headline-md text-primary">
+        <span class="material-symbols-outlined rounded-xl bg-surface-green p-2" aria-hidden="true">person</span>
+        Personal details
+      </h2>
+      <form class="grid gap-4" (submit)="$event.preventDefault(); save()">
+        <label>Full name
+          <input [formControl]="name" required autocomplete="name" maxlength="100" (input)="notice.set('')">
+        </label>
+        <div class="flex flex-wrap items-center gap-3">
+          <button class="button !bg-accent !text-on-accent" [disabled]="request.pending() || !profile()">Save changes</button>
+          @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
+        </div>
+      </form>
+      <div class="border-t border-outline pt-5">
+        <h3 class="mb-4 flex items-center gap-2 text-label-lg text-primary">
+          Contact details
+          <span class="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-1 text-xs font-normal text-ink-muted">
+            <span class="material-symbols-outlined text-sm!" aria-hidden="true">lock</span>Read only
+          </span>
+        </h3>
+        <dl class="grid gap-4 rounded-2xl bg-surface p-4">
+          <div>
+            <dt class="flex items-center gap-2 text-sm text-ink-muted"><span class="material-symbols-outlined text-lg!" aria-hidden="true">mail</span>Email address</dt>
+            <dd class="mt-1 font-semibold [overflow-wrap:anywhere]">{{ profile()?.email || 'Not provided' }}</dd>
+          </div>
+          <div class="border-t border-outline pt-4">
+            <dt class="flex items-center gap-2 text-sm text-ink-muted"><span class="material-symbols-outlined text-lg!" aria-hidden="true">call</span>Mobile number</dt>
+            <dd class="mt-1 font-semibold">{{ profile()?.phone || 'Not provided' }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="grid min-w-0 content-start gap-4">
+      <article class="panel grid gap-4">
+        <h2 class="font-headline text-headline-md text-primary">Linked shop</h2>
+        <div class="flex items-start gap-4">
+          @if (shop()?.photo_url; as photo) {
+            <img class="size-16 shrink-0 rounded-2xl object-cover sm:size-20" [src]="photo" alt="">
+          } @else {
+            <span class="material-symbols-outlined grid! size-16 shrink-0 place-items-center rounded-2xl bg-surface-green text-3xl! text-primary" aria-hidden="true">storefront</span>
+          }
+          <div class="min-w-0 [overflow-wrap:anywhere]">
+            <h3 class="text-title-lg">{{ shop()?.name }}</h3>
+            <p class="muted mt-1 text-body-sm">{{ shop()?.address }}</p>
+          </div>
+        </div>
+      </article>
+      <section class="panel grid gap-4">
+        <h2 class="flex items-center gap-3 font-headline text-headline-md text-primary">
+          <span class="material-symbols-outlined rounded-xl bg-surface-green p-2" aria-hidden="true">shield</span>
+          Security &amp; session
+        </h2>
+        <a class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-surface-green px-4 py-3 text-sm font-semibold text-primary hover:underline" routerLink="/staff/settings">
+          Change password or MPIN
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </a>
+        <button class="button-outline gap-2 border-red-200 text-error hover:bg-red-50" [disabled]="request.pending()" (click)="signOutAll()">
+          <span class="material-symbols-outlined text-lg!" aria-hidden="true">logout</span>Sign out all devices
+        </button>
+      </section>
+    </div>
+  </div>
+</app-shop-page>
