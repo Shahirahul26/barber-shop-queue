@@ -65,39 +65,83 @@
       </form>
     </div>
   </dialog>
-  <section class="grid gap-3">
-    @let count = packageMode ? packages().length : services().length;
-    @if (count) {
+  @let icon = packageMode ? 'redeem' : 'spa';
+  <section class="grid min-w-0 gap-4">
+    @if (rows().length) {
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="font-headline text-headline-md">{{ packageMode ? 'Packages' : 'Active services' }} ({{ count }})</h2>
-        <button class="button !bg-accent !text-on-accent" (click)="openForm()">{{ addLabel }}</button>
+        <h2 class="mr-auto flex items-center gap-2 font-headline text-headline-md text-primary">
+          {{ packageMode ? 'Packages' : 'Active services' }} <span class="pill">{{ visibleRows().length }}</span>
+        </h2>
+        <label class="relative w-full sm:w-64">
+          <span aria-hidden="true" class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">search</span>
+          <input type="search" [attr.aria-label]="searchLabel" [placeholder]="searchLabel" class="!pl-11"
+                 [value]="searchQuery()" (input)="searchQuery.set($event.target.value); deleteId.set(null)">
+        </label>
+        <button class="button gap-1 !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="openForm()">
+          <span class="material-symbols-outlined text-xl!" aria-hidden="true">add</span>{{ addLabel }}
+        </button>
       </div>
-    } @else if (!request.pending() && !request.error()) {
-      <article class="panel grid min-h-56 place-content-center justify-items-center gap-4 text-center">
-        <h2 class="font-headline text-headline-md">{{ packageMode ? 'No packages added' : 'No services added' }}</h2>
-        <button class="button !bg-accent !text-on-accent" (click)="openForm()">{{ addLabel }}</button>
-      </article>
     }
-    @if (packageMode) {
-      @for (item of packages(); track item.id) {
-        <article class="panel flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">{{ item.total_duration_minutes }} min · ₹{{ item.offer_price_rupees }}</p></div>
-          <div class="flex gap-2"><button class="button-outline" (click)="editPackage(item)">Edit</button><button class="button-outline !text-error" (click)="deleteId.set(item.id)">Delete</button></div>
-        </article>
-      }
-    } @else {
-      @for (item of services(); track item.id) {
-        <article class="panel flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">{{ item.duration_minutes }} min · ₹{{ item.price_rupees }}</p></div>
-          <div class="flex gap-2"><button class="button-outline" (click)="editService(item)">Edit</button><button class="button-outline !text-error" (click)="deleteId.set(item.id)">Delete</button></div>
-        </article>
-      }
-    }
-    @if (deleteId() !== null) {
-      <div class="panel flex flex-wrap items-center gap-2" role="group" aria-label="Confirm deletion">
-        <p class="mr-auto">Delete this {{ packageMode ? 'package' : 'service' }}?</p>
-        <button class="button-outline" (click)="deleteId.set(null)">Keep it</button>
-        <button class="button !bg-error" [disabled]="request.pending()" (click)="remove()">Confirm delete</button>
+    @if (rows().length || (!request.pending() && !request.error())) {
+      <div class="catalog-menu">
+        <h2 class="menu-heading">{{ packageMode ? 'Package' : 'Service' }}</h2>
+        <ul>
+          @for (row of visibleRows(); track row.id) {
+            <li class="menu-row">
+              <div class="menu-name">
+                <span aria-hidden="true" class="material-symbols-outlined menu-icon">{{ icon }}</span>
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-headline leading-tight">{{ row.name }}</h3>
+                  @if (row.items.length) {
+                    <p class="mt-0.5 text-xs text-white/80">
+                      @for (part of row.items; track $index) {
+                        {{ part.name }}@if (!$last) { &middot; }
+                      }
+                    </p>
+                  }
+                </div>
+              </div>
+              <div class="menu-price">
+                <strong>&#8377;{{ row.price }}</strong>
+                @if (row.original > row.price) {
+                  <div class="text-xs text-[#f5dca5]">
+                    <s>&#8377;{{ row.original }}</s> &middot; &#8377;{{ row.original - row.price }} off
+                  </div>
+                }
+              </div>
+              <span class="menu-time">
+                <span class="material-symbols-outlined text-base!" aria-hidden="true">schedule</span>{{ row.minutes }} min
+              </span>
+              <div class="menu-actions">
+                <button title="Edit" [attr.aria-label]="'Edit ' + row.name" [disabled]="request.pending()" (click)="row.edit()">
+                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">edit</span>
+                </button>
+                <button title="Delete" class="text-error" [attr.aria-label]="'Delete ' + row.name" [disabled]="request.pending()" (click)="deleteId.set(row.id)">
+                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">delete</span>
+                </button>
+              </div>
+              @if (deleteId() === row.id) {
+                <div class="col-span-full mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-red-50 p-3 text-primary" role="group" aria-label="Confirm deletion">
+                  <p class="mr-auto text-sm font-semibold [overflow-wrap:anywhere]">Delete {{ row.name }}?</p>
+                  <button class="button-outline" [disabled]="request.pending()" (click)="deleteId.set(null)">Keep</button>
+                  <button class="button !bg-error" [disabled]="request.pending()" (click)="remove()">Confirm delete</button>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="py-6 text-center">
+              @if (rows().length) {
+                <p role="status">No matching {{ packageMode ? 'packages' : 'services' }} found.</p>
+                <button class="mt-2 text-accent underline underline-offset-4" (click)="searchQuery.set('')">Clear search</button>
+              } @else {
+                <p role="status">{{ packageMode ? 'No packages added' : 'No services added' }}</p>
+                <button class="button mt-3 gap-1 !bg-accent !text-on-accent" (click)="openForm()">
+                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">add</span>{{ addLabel }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
       </div>
     }
   </section>

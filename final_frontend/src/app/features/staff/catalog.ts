@@ -7,7 +7,7 @@ import { RequestState } from '../../shared/request-state';
 import { Discount, PackageItem, ShopManagement } from './shop-management';
 import { ShopPage } from './shop-page';
 
-@Component({ imports: [ShopPage, ReactiveFormsModule, FormsModule, RouterLink, RequestFeedback], templateUrl: './catalog.html' })
+@Component({ imports: [ShopPage, ReactiveFormsModule, FormsModule, RouterLink, RequestFeedback], templateUrl: './catalog.html', styleUrl: './catalog.css' })
 export class Catalog {
   private readonly api = inject(ShopManagement);
   private readonly forms = inject(FormBuilder).nonNullable;
@@ -18,6 +18,26 @@ export class Catalog {
   protected readonly notice = signal('');
   protected readonly services = signal<Service[]>([]);
   protected readonly packages = signal<ServicePackage[]>([]);
+  protected readonly rows = computed(() => {
+    const entries = this.packageMode ? this.packages() : this.services();
+    return entries.map(entry => {
+      const bundle = 'offer_price_rupees' in entry;
+      const price = bundle ? entry.offer_price_rupees : entry.price_rupees;
+      return {
+        id: entry.id, name: entry.name, price,
+        original: entry.sell_price_rupees ?? price,
+        minutes: bundle ? entry.total_duration_minutes : entry.duration_minutes,
+        items: bundle ? entry.items ?? [] : [],
+        edit: () => bundle ? this.editPackage(entry) : this.editService(entry),
+      };
+    });
+  });
+  protected readonly searchLabel = this.packageMode ? 'Search packages' : 'Search services';
+  protected readonly searchQuery = signal('');
+  protected readonly visibleRows = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    return query ? this.rows().filter(row => row.name.toLowerCase().includes(query)) : this.rows();
+  });
   protected readonly editId = signal<number | null>(null);
   protected readonly items = signal<PackageItem[]>([]);
   protected readonly suggestedDuration = computed(() => this.items().reduce((sum, item) => sum + item.duration_minutes, 0));
@@ -129,6 +149,7 @@ export class Catalog {
         await this.api.saveService({ ...pricing, duration_minutes: duration }, this.editId());
       }
       this.closeForm();
+      this.searchQuery.set('');
       this.notice.set(this.packageMode ? 'Package saved.' : 'Service saved.');
       await this.load();
     });
