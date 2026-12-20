@@ -1,80 +1,147 @@
 <app-shop-page title="Services &amp; Packages">
-  <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  @if (!editor.open) {
+    <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  }
   @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
-  <article class="panel grid gap-4">
-    <h2 class="font-headline text-headline-md">{{ editId() !== null ? (packageMode ? 'Edit package' : 'Edit service') : 'Add Service / Package' }}</h2>
-    <nav class="flex flex-wrap gap-2" aria-label="Catalog type">
-      <a routerLink="/staff/services" [class]="!packageMode ? 'button !bg-accent !text-on-accent' : 'button-outline'">Service</a>
-      <a routerLink="/staff/packages" [class]="packageMode ? 'button !bg-accent !text-on-accent' : 'button-outline'">Package</a>
-    </nav>
-    @if (packageMode && packages().length) {
-      <label>Quick template<select (change)="template.value && editPackage(packages()[+template.value], true); template.value = ''" #template>
-        <option value="">Default or existing package</option>
-        @for (item of packages(); track item.id; let index = $index) { <option [value]="index">{{ item.name }}</option> }
-      </select></label>
-    }
-    <form class="grid gap-4" [formGroup]="form" (ngSubmit)="save()">
-      <label>{{ packageMode ? 'Package name' : 'Service name' }}<input formControlName="name" required></label>
-      @if (packageMode) {
-        <label>Day Before (optional)<input formControlName="label" placeholder="e.g. 1D / 2D"></label>
-        <fieldset class="grid gap-2 rounded-xl border border-outline p-3">
-          <legend class="px-1 font-semibold">Package items</legend>
-          @for (item of items(); track $index) {
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-2">
-              <span class="text-body-sm">{{ item.name }} · {{ item.duration_minutes }} min · ₹{{ item.sell_price_rupees }}</span>
-              <button type="button" class="link text-sm" (click)="removeItem($index)">Remove</button>
-            </div>
-          }
-          <div class="flex flex-wrap items-end gap-2">
-            <label class="min-w-32 flex-1">Choose service<select [formControl]="chosenService"><option [ngValue]="0">Select a service</option>
-              @for (item of services(); track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }
-            </select></label>
-            <button type="button" class="button-outline" (click)="addService()">+ Add service</button>
-            <button type="button" class="button-outline" (click)="showCustom.set(!showCustom())">+ Custom item</button>
-          </div>
-          @if (showCustom()) {
-            <div class="grid items-end gap-2 sm:grid-cols-4" [formGroup]="custom">
-              <label>Item name<input formControlName="name"></label><label>Minutes<input type="number" formControlName="minutes"></label>
-              <label>Price (₹)<input type="number" formControlName="price"></label><button type="button" class="button-outline" (click)="addCustom()">Add item</button>
-            </div>
-          }
-        </fieldset>
+  <nav class="flex flex-wrap gap-2" aria-label="Catalog type">
+    <a [attr.aria-current]="!packageMode ? 'page' : null" routerLink="/staff/services" [class]="!packageMode ? 'button !bg-accent !text-on-accent' : 'button-outline'">Service</a>
+    <a [attr.aria-current]="packageMode ? 'page' : null" routerLink="/staff/packages" [class]="packageMode ? 'button !bg-accent !text-on-accent' : 'button-outline'">Package</a>
+  </nav>
+  <dialog #editor aria-labelledby="catalog-title" (cancel)="$event.preventDefault(); reset()"
+          class="panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain backdrop:bg-black/50">
+    <div class="grid gap-4">
+      <header class="flex items-center justify-between gap-3">
+        <h2 id="catalog-title" class="font-headline text-headline-md">{{ editId() !== null ? (packageMode ? 'Edit package' : 'Edit service') : addLabel }}</h2>
+        <button type="button" class="button-outline !w-11 shrink-0 !p-0 !text-2xl" aria-label="Close dialog"
+                [disabled]="request.pending()" (click)="reset()"><span aria-hidden="true">&times;</span></button>
+      </header>
+      @if (editor.open) {
+        <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
       }
-      <div class="grid gap-4 sm:grid-cols-2">
-        <label>{{ packageMode ? 'Total duration (minutes)' : 'Duration (minutes)' }}<input type="number" formControlName="duration" min="5" required></label>
-        <label>Sell price (₹)<input type="number" formControlName="price" min="0" required></label>
-        <label>Discount type<select formControlName="discount"><option value="none">None</option><option value="percent">Percentage</option><option value="flat">Flat amount</option></select></label>
-        @if (form.controls.discount.value !== 'none') { <label>Discount value<input type="number" formControlName="value" min="0"></label> }
+      @if (packageMode && packages().length) {
+        <label>Quick template<select (change)="template.value && editPackage(packages()[+template.value], true); template.value = ''" #template>
+          <option value="">Default or existing package</option>
+          @for (item of packages(); track item.id; let index = $index) { <option [value]="index">{{ item.name }}</option> }
+        </select></label>
+      }
+      <form class="grid gap-4" [formGroup]="form" (ngSubmit)="save()">
+        <label>{{ packageMode ? 'Package name' : 'Service name' }}<input formControlName="name" required></label>
+        @if (packageMode) {
+          <label>Day Before (optional)<input formControlName="label" placeholder="e.g. 1D / 2D"></label>
+          <fieldset class="grid gap-2 rounded-xl border border-outline p-3">
+            <legend class="px-1 font-semibold">Package items</legend>
+            @for (item of items(); track $index) {
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-container p-2">
+                <span class="text-body-sm">{{ item.name }} · {{ item.duration_minutes }} min · ₹{{ item.sell_price_rupees }}</span>
+                <button type="button" class="link text-sm" (click)="removeItem($index)">Remove</button>
+              </div>
+            }
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="min-w-32 flex-1">Choose service<select [formControl]="chosenService"><option [ngValue]="0">Select a service</option>
+                @for (item of services(); track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }
+              </select></label>
+              <button type="button" class="button-outline" (click)="addService()">+ Add service</button>
+              <button type="button" class="button-outline" (click)="showCustom.set(!showCustom())">+ Custom item</button>
+            </div>
+            @if (showCustom()) {
+              <div class="grid items-end gap-2 sm:grid-cols-4" [formGroup]="custom">
+                <label>Item name<input formControlName="name"></label><label>Minutes<input type="number" formControlName="minutes"></label>
+                <label>Price (₹)<input type="number" formControlName="price"></label><button type="button" class="button-outline" (click)="addCustom()">Add item</button>
+              </div>
+            }
+          </fieldset>
+        }
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label>{{ packageMode ? 'Total duration (minutes)' : 'Duration (minutes)' }}<input type="number" formControlName="duration" min="5" required></label>
+          <label>Sell price (₹)<input type="number" formControlName="price" min="0" required></label>
+          <label>Discount type<select formControlName="discount"><option value="none">None</option><option value="percent">Percentage</option><option value="flat">Flat amount</option></select></label>
+          @if (form.controls.discount.value !== 'none') { <label>Discount value<input type="number" formControlName="value" min="0"></label> }
+        </div>
+        <p class="rounded-xl bg-surface-container p-3 text-title-md">Offer price: ₹{{ previewPrice() }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">{{ editId() !== null ? 'Save changes' : packageMode ? 'Add package' : 'Add service' }}</button>
+          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="reset()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  @let icon = packageMode ? 'redeem' : 'spa';
+  <section class="grid min-w-0 gap-4">
+    @if (rows().length) {
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="mr-auto flex items-center gap-2 font-headline text-headline-md text-primary">
+          {{ packageMode ? 'Packages' : 'Active services' }} <span class="pill">{{ visibleRows().length }}</span>
+        </h2>
+        <label class="relative w-full sm:w-64">
+          <span aria-hidden="true" class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">search</span>
+          <input type="search" [attr.aria-label]="searchLabel" [placeholder]="searchLabel" class="!pl-11"
+                 [value]="searchQuery()" (input)="searchQuery.set($event.target.value); deleteId.set(null)">
+        </label>
+        <button class="button gap-1 !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="openForm()">
+          <span class="material-symbols-outlined text-xl!" aria-hidden="true">add</span>{{ addLabel }}
+        </button>
       </div>
-      <p class="rounded-xl bg-surface-container p-3 text-title-md">Offer price: ₹{{ previewPrice() }}</p>
-      <div class="flex flex-wrap gap-2">
-        <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">{{ editId() !== null ? 'Save changes' : packageMode ? 'Add package' : 'Add service' }}</button>
-        @if (editId() !== null) { <button type="button" class="button-outline" (click)="reset()">Cancel edit</button> }
-      </div>
-    </form>
-  </article>
-  <section class="grid gap-3">
-    <h2 class="font-headline text-headline-md">{{ packageMode ? 'Packages (' + packages().length + ')' : 'Active services (' + services().length + ')' }}</h2>
-    @if (packageMode) {
-      @for (item of packages(); track item.id) {
-        <article class="panel flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">{{ item.total_duration_minutes }} min · ₹{{ item.offer_price_rupees }}</p></div>
-          <div class="flex gap-2"><button class="button-outline" (click)="editPackage(item)">Edit</button><button class="button-outline !text-error" (click)="deleteId.set(item.id)">Delete</button></div>
-        </article>
-      } @empty { @if (!request.pending()) { <p class="muted">No packages yet.</p> } }
-    } @else {
-      @for (item of services(); track item.id) {
-        <article class="panel flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">{{ item.duration_minutes }} min · ₹{{ item.price_rupees }}</p></div>
-          <div class="flex gap-2"><button class="button-outline" (click)="editService(item)">Edit</button><button class="button-outline !text-error" (click)="deleteId.set(item.id)">Delete</button></div>
-        </article>
-      } @empty { @if (!request.pending()) { <p class="muted">No services yet.</p> } }
     }
-    @if (deleteId() !== null) {
-      <div class="panel flex flex-wrap items-center gap-2" role="group" aria-label="Confirm deletion">
-        <p class="mr-auto">Delete this {{ packageMode ? 'package' : 'service' }}?</p>
-        <button class="button-outline" (click)="deleteId.set(null)">Keep it</button>
-        <button class="button !bg-error" [disabled]="request.pending()" (click)="remove()">Confirm delete</button>
+    @if (rows().length || (!request.pending() && !request.error())) {
+      <div class="catalog-menu">
+        <h2 class="menu-heading">{{ packageMode ? 'Package' : 'Service' }}</h2>
+        <ul>
+          @for (row of visibleRows(); track row.id) {
+            <li class="menu-row">
+              <div class="menu-name">
+                <span aria-hidden="true" class="material-symbols-outlined menu-icon">{{ icon }}</span>
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-headline leading-tight">{{ row.name }}</h3>
+                  @if (row.items.length) {
+                    <p class="mt-0.5 text-xs text-white/80">
+                      @for (part of row.items; track $index) {
+                        {{ part.name }}@if (!$last) { &middot; }
+                      }
+                    </p>
+                  }
+                </div>
+              </div>
+              <div class="menu-price">
+                <strong>&#8377;{{ row.price }}</strong>
+                @if (row.original > row.price) {
+                  <div class="text-xs text-[#f5dca5]">
+                    <s>&#8377;{{ row.original }}</s> &middot; &#8377;{{ row.original - row.price }} off
+                  </div>
+                }
+              </div>
+              <span class="menu-time">
+                <span class="material-symbols-outlined text-base!" aria-hidden="true">schedule</span>{{ row.minutes }} min
+              </span>
+              <div class="menu-actions">
+                <button title="Edit" [attr.aria-label]="'Edit ' + row.name" [disabled]="request.pending()" (click)="row.edit()">
+                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">edit</span>
+                </button>
+                <button title="Delete" class="text-error" [attr.aria-label]="'Delete ' + row.name" [disabled]="request.pending()" (click)="deleteId.set(row.id)">
+                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">delete</span>
+                </button>
+              </div>
+              @if (deleteId() === row.id) {
+                <div class="col-span-full mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-red-50 p-3 text-primary" role="group" aria-label="Confirm deletion">
+                  <p class="mr-auto text-sm font-semibold [overflow-wrap:anywhere]">Delete {{ row.name }}?</p>
+                  <button class="button-outline" [disabled]="request.pending()" (click)="deleteId.set(null)">Keep</button>
+                  <button class="button !bg-error" [disabled]="request.pending()" (click)="remove()">Confirm delete</button>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="py-6 text-center">
+              @if (rows().length) {
+                <p role="status">No matching {{ packageMode ? 'packages' : 'services' }} found.</p>
+                <button class="mt-2 text-accent underline underline-offset-4" (click)="searchQuery.set('')">Clear search</button>
+              } @else {
+                <p role="status">{{ packageMode ? 'No packages added' : 'No services added' }}</p>
+                <button class="button mt-3 gap-1 !bg-accent !text-on-accent" (click)="openForm()">
+                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">add</span>{{ addLabel }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
       </div>
     }
   </section>

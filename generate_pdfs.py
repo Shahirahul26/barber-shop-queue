@@ -367,7 +367,7 @@ def build_presentation_pdf(output_path: Path):
     # ==========================================
     story.append(Paragraph("07 · ZERO RISK TRIAL", badge_style))
     story.append(Paragraph("Try It This Weekend. Pay ₹0.", title_style))
-    story.append(Paragraph("We set up your custom QR standee, staff logins, and digital service menu for free.", subtitle_style))
+    story.append(Paragraph("We set up your custom QR standee, staff logins, and digital service for free.", subtitle_style))
 
     t8_data = [
         [
@@ -375,7 +375,7 @@ def build_presentation_pdf(output_path: Path):
                       "✓ <b>1 Custom Acrylic QR Standee</b> for your counter / reception desk<br/>"
                       "✓ <b>Mirror QR Stickers</b> for styling stations<br/>"
                       "✓ <b>Staff & Barber Tablet / Mobile Login accounts</b> with 1-tap MPIN<br/>"
-                      "✓ <b>Digital Service Menu</b> with duration & price configuration<br/>"
+                      "✓ <b>Digital Service</b> with duration & price configuration<br/>"
                       "✓ <b>10-Minute Staff Training</b> by our dedicated onboarding specialist<br/><br/>"
                       "<b>OUR GUARANTEE:</b> If you don't save at least 5 walk-away customers this weekend, you pay nothing.", card_body_style),
             Paragraph("<b>GET STARTED TODAY:</b><br/><br/>"

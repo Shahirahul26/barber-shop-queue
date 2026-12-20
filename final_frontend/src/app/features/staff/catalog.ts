@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, ElementRef, inject, signal, computed, viewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Service, ServicePackage } from '../../core/api/shop.models';
@@ -7,15 +7,37 @@ import { RequestState } from '../../shared/request-state';
 import { Discount, PackageItem, ShopManagement } from './shop-management';
 import { ShopPage } from './shop-page';
 
-@Component({ imports: [ShopPage, ReactiveFormsModule, FormsModule, RouterLink, RequestFeedback], templateUrl: './catalog.html' })
+@Component({ imports: [ShopPage, ReactiveFormsModule, FormsModule, RouterLink, RequestFeedback], templateUrl: './catalog.html', styleUrl: './catalog.css' })
 export class Catalog {
   private readonly api = inject(ShopManagement);
   private readonly forms = inject(FormBuilder).nonNullable;
   protected readonly packageMode = inject(ActivatedRoute).snapshot.data['packages'] === true;
+  protected readonly addLabel = this.packageMode ? 'Add Package' : 'Add Service';
+  private readonly editor = viewChild.required<ElementRef<HTMLDialogElement>>('editor');
   protected readonly request = new RequestState();
   protected readonly notice = signal('');
   protected readonly services = signal<Service[]>([]);
   protected readonly packages = signal<ServicePackage[]>([]);
+  protected readonly rows = computed(() => {
+    const entries = this.packageMode ? this.packages() : this.services();
+    return entries.map(entry => {
+      const bundle = 'offer_price_rupees' in entry;
+      const price = bundle ? entry.offer_price_rupees : entry.price_rupees;
+      return {
+        id: entry.id, name: entry.name, price,
+        original: entry.sell_price_rupees ?? price,
+        minutes: bundle ? entry.total_duration_minutes : entry.duration_minutes,
+        items: bundle ? entry.items ?? [] : [],
+        edit: () => bundle ? this.editPackage(entry) : this.editService(entry),
+      };
+    });
+  });
+  protected readonly searchLabel = this.packageMode ? 'Search packages' : 'Search services';
+  protected readonly searchQuery = signal('');
+  protected readonly visibleRows = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    return query ? this.rows().filter(row => row.name.toLowerCase().includes(query)) : this.rows();
+  });
   protected readonly editId = signal<number | null>(null);
   protected readonly items = signal<PackageItem[]>([]);
   protected readonly suggestedDuration = computed(() => this.items().reduce((sum, item) => sum + item.duration_minutes, 0));
@@ -67,7 +89,19 @@ export class Catalog {
     this.setSuggestedTotals();
   }
 
+  protected openForm(): void {
+    this.notice.set('');
+    this.request.error.set('');
+    this.deleteId.set(null);
+    const dialog = this.editor().nativeElement;
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }
+  }
+
   protected editService(service: Service): void {
+    this.openForm();
     this.editId.set(service.id);
     this.form.setValue({
       name: service.name, duration: service.duration_minutes, price: service.sell_price_rupees ?? service.price_rupees,
@@ -76,6 +110,7 @@ export class Catalog {
   }
 
   protected editPackage(item: ServicePackage, asTemplate = false): void {
+    this.openForm();
     this.editId.set(asTemplate ? null : item.id);
     this.items.set([...(item.items ?? [])]);
     this.form.setValue({
@@ -84,7 +119,20 @@ export class Catalog {
     });
   }
 
-  protected reset(): void { this.form.reset(); this.items.set([]); this.editId.set(null); }
+  protected reset(): void {
+    if (!this.request.pending()) this.closeForm();
+  }
+
+  private closeForm(): void {
+    this.editor().nativeElement.close();
+    this.request.error.set('');
+    this.form.reset();
+    this.custom.reset();
+    this.chosenService.reset();
+    this.showCustom.set(false);
+    this.items.set([]);
+    this.editId.set(null);
+  }
 
   protected save(): void {
     const { name, duration, price, discount, value, label } = this.form.getRawValue();
@@ -100,7 +148,8 @@ export class Catalog {
       } else {
         await this.api.saveService({ ...pricing, duration_minutes: duration }, this.editId());
       }
-      this.reset();
+      this.closeForm();
+      this.searchQuery.set('');
       this.notice.set(this.packageMode ? 'Package saved.' : 'Service saved.');
       await this.load();
     });
@@ -112,7 +161,6 @@ export class Catalog {
     void this.request.run(async () => {
       if (this.packageMode) await this.api.deletePackage(id); else await this.api.deleteService(id);
       this.deleteId.set(null);
-      if (this.editId() === id) this.reset();
       await this.load();
     });
   }

@@ -1,0 +1,105 @@
+.profile-page {
+  padding-block: 28px 48px;
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+}
+.identity {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 26px;
+  padding: 38px;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 90% 140%, #486849, transparent 65%), linear-gradient(110deg, #0c3027, #1b4b3b);
+  color: white;
+}
+.identity svg {
+  position: absolute; z-index: -1; right: 0; top: 0;
+  width: 60%; height: 100%; color: #f1d69940;
+}
+.monogram {
+  display: grid; place-items: center;
+  width: 86px; aspect-ratio: 1; border-radius: 50%;
+  color: var(--color-primary);
+  background: linear-gradient(135deg, #fffae7, #e8c886);
+  outline: 1px solid #f5d59d99; outline-offset: 5px;
+  font: 2rem var(--font-display);
+}
+.eyebrow { font-size: .72rem; text-transform: uppercase; letter-spacing: .16em; color: #f2d59d; font-weight: 700; }
+h1 { margin-top: 5px; font: clamp(1.5rem,3vw,2.25rem)/1.2 var(--font-display); }
+.visits, .sign-out, .lock, h2, dt, .saved-row, .saved-row a {
+  display: flex; align-items: center; gap: 10px;
+}
+.visits {
+  background: #fffaf0; color: var(--color-primary);
+  padding: 12px 16px; border-radius: 14px; font-size: .9rem; font-weight: 600;
+}
+.visits:hover { background: #f9e4b9; }
+.visits:focus-visible { outline-color: white; }
+.material-symbols-outlined { font-size: 20px; }
+.profile-layout {
+  margin-top: 20px;
+  display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  gap: 20px; align-items: start;
+}
+.panel { min-width: 0; border-radius: 20px; box-shadow: 0 5px 20px #193d3008; }
+h2 { font: 1.3rem var(--font-headline); }
+h2 > .material-symbols-outlined { background: var(--color-surface-green); padding: 9px; border-radius: 12px; }
+h3 { font: 1.08rem var(--font-headline); }
+form { margin-top: 20px; }
+label { min-width: 0; }
+input, select { min-height: 46px; color: var(--color-ink); }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.contact { margin-top: 24px; border-top: 1px solid var(--color-outline); padding-top: 20px; }
+.lock, dt { font-size: .8rem; gap: 6px; color: var(--color-ink-muted); }
+.lock span { font-size: 15px; }
+dl {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px;
+  margin-top: 12px; background: var(--color-surface); padding: 16px; border-radius: 14px;
+}
+dt span { font-size: 17px; }
+dd { margin-top: 4px; font-size: .93rem; font-weight: 600; }
+.saved-row { padding-block: 12px; }
+.saved-row a { min-width: 0; flex: 1; }
+.saved-row a:hover strong { text-decoration: underline; }
+.saved-row img, .shop-placeholder {
+  display: grid; place-items: center; background: var(--color-surface-green);
+  width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 12px;
+}
+.saved-row button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.saved-row button span { font-variation-settings: 'FILL' 1; }
+.saved-row button:hover, .sign-out:hover { background: #fff1ef; color: var(--color-error); }
+.empty-shops { text-align: center; margin: 24px auto 6px; max-width: 30ch; }
+.empty-shops p { margin-top: 5px; }
+.shop-preview { display: flex; justify-content: center; padding-block: 8px 20px; }
+.shop-preview img {
+  width: 70px; height: 80px; object-fit: cover; border: 3px solid white;
+  border-radius: 14px; box-shadow: 0 4px 12px #133b3026;
+}
+.shop-preview img:first-child { transform: rotate(-12deg); }
+.shop-preview img:last-child { transform: rotate(12deg); }
+.shop-preview img:nth-child(2) { margin: 0 -12px; z-index: 1; transform: translateY(-7px); }
+.sign-out {
+  justify-content: center; min-height: 46px; color: var(--color-error);
+  border-radius: 14px; font-size: .9rem; font-weight: 600;
+}
+@media (max-width: 850px) {
+  .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+}
+@media (max-width: 640px) {
+  .profile-page { padding-block: 16px 28px; }
+  .identity { grid-template-columns: auto minmax(0,1fr); gap: 12px 16px; padding: 22px; border-radius: 18px; }
+  .identity svg { width: 80%; opacity: .6; }
+  .monogram { width: 54px; font-size: 1.3rem; outline-offset: 3px; }
+  .eyebrow { font-size: .65rem; }
+  h1 { font-size: 1.32rem; }
+  .visits { grid-column: 1/-1; justify-content: center; padding: 10px; min-height: 44px; font-size: .85rem; }
+  h2 { font-size: 1.12rem; }
+  .panel { padding: 16px; }
+  .form-actions .button { flex: 1; }
+  dl { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 12px; }
+  .contact { margin-top: 18px; padding-top: 16px; }
+}

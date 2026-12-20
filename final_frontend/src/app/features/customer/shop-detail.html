@@ -1,40 +1,48 @@
 <app-customer-header />
-<main>
+<main class="wrap pb-12">
+  <a routerLink="/customer" class="inline-flex items-center gap-2 py-4 text-sm font-semibold text-primary hover:underline">
+    <span class="material-symbols-outlined text-lg!" aria-hidden="true">arrow_back</span>All shops
+  </a>
   <app-request-feedback [pending]="load.pending()" [error]="load.error()" />
   @if (shop(); as shop) {
-    <section class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
-      <div class="wrap grid items-center gap-4 lg:grid-cols-[7fr_5fr]">
-        <div class="grid gap-3">
-          <a routerLink="/customer" class="link w-fit text-label-lg">← All shops</a>
-          <h1 class="font-display text-display-md-mobile sm:text-display-md">{{ shop.name }}</h1>
-          <p class="text-body-md text-on-surface-variant">{{ shop.address }}</p>
-          <div class="flex flex-wrap gap-2 text-label-sm">
-            @if (shop.rating_count) { <span class="rounded-full bg-white px-3 py-1">★ {{ shop.average_rating }} ({{ shop.rating_count }})</span> }
-            <span class="rounded-full bg-white px-3 py-1">{{ shop.opens_at }}–{{ shop.closes_at }}</span>
-            @if (shop.is_closed_today) {
-              <span class="rounded-full bg-warning px-3 py-1 text-on-warning">Closed today{{ shop.today_closed_reason ? ' · ' + shop.today_closed_reason : '' }}</span>
-            } @else {
-              <span class="rounded-full bg-white px-3 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.waiting_count + ' waiting' }}</span>
-            }
-          </div>
-          @if (shop.closed_dates?.length) {
-            <p class="text-body-sm text-on-surface-variant">
-              Upcoming closed dates:
-              @for (cd of shop.closed_dates; track cd.id; let last = $last) {
-                <span class="font-semibold text-on-surface">{{ cd.closed_date | date:'d MMM y' }}</span>@if (cd.reason) { ({{ cd.reason }}) }@if (!last) { · }
-              }
+    @let fallback = '/stitch/home/' + (shop.gender_type === 'men' ? 'barber_grooming.jpg' : shop.gender_type === 'women' ? 'parlour_styling.jpg' : 'hero_salon_editorial.jpg');
+    <section class="shop-banner">
+      <div class="shop-photo">
+        <img [src]="shop.photo_url || fallback" (error)="photo.src.endsWith(fallback) || (photo.src = fallback)" #photo alt="" fetchpriority="high">
+        @if (shop.rating_count) {
+          <span class="rating">★ {{ shop.average_rating }} <span class="font-normal">({{ shop.rating_count }} ratings)</span></span>
+        }
+      </div>
+      <div class="shop-info">
+        <p class="eyebrow">{{ shop.gender_type === 'men' ? 'Men’s salon' : shop.gender_type === 'women' ? 'Women’s salon' : 'Unisex salon' }}</p>
+        <h1 class="font-display text-3xl leading-tight sm:text-4xl">{{ shop.name }}</h1>
+        <p class="info-line"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ shop.address }}</p>
+        <p class="info-line"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ shop.opens_at }} – {{ shop.closes_at }}</p>
+        <div class="queue-strip">
+          @if (shop.is_closed_today || shop.queue_paused) {
+            <p class="font-semibold text-amber-100">{{ shop.is_closed_today ? 'Closed today' : 'Queue paused' }}
+              @if (shop.is_closed_today && shop.today_closed_reason) { · {{ shop.today_closed_reason }} }
             </p>
+          } @else {
+            <div><small>Estimated wait</small><strong>{{ shop.estimated_wait_minutes }} min</strong></div>
+            <div><small>In the queue</small><strong>{{ shop.waiting_count }} waiting</strong></div>
           }
         </div>
-        <img class="h-44 w-full rounded-[24px] object-cover sm:h-56" [src]="shop.photo_url || '/stitch/home/hero_salon_editorial.jpg'" [alt]="shop.name">
       </div>
     </section>
-
-    <div class="wrap grid gap-4 py-gutter-lg sm:py-gutter-xl">
+    @if (shop.closed_dates?.length) {
+      <p class="mt-3 rounded-xl bg-warning p-3 text-sm text-on-warning">
+        <strong>Upcoming closures</strong> ·
+        @for (cd of shop.closed_dates; track cd.id; let last = $last) {
+          {{ cd.closed_date | date:'d MMM y' }}@if (cd.reason) { ({{ cd.reason }}) }@if (!last) { · }
+        }
+      </p>
+    }
+    <div class="grid min-w-0 gap-6 pt-6">
       @if (activeOffer(); as flyer) {
         <section class="grid gap-3">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="font-headline text-headline-md">Active offers &amp; coupons</h2>
+            <h2 class="font-headline text-headline-md">Offers</h2>
             @if (offers().length > 1) {
               <div class="flex items-center gap-2">
                 <button type="button" aria-label="Previous offer" class="button-outline !min-h-8 !px-2.5 !py-1" (click)="prevFlyer()">‹</button>
@@ -57,9 +65,9 @@
                   <span class="rounded-md bg-surface-container px-2 py-0.5 font-mono text-mono-sm text-primary">{{ flyer.promo_code }}</span>
                   <span class="text-xs text-on-surface-variant">Valid till {{ flyer.valid_until | date:'mediumDate' }}</span>
                 </div>
-                <h3 class="truncate font-title text-title-lg text-on-surface">{{ flyer.title }}</h3>
+                <h3 class="[overflow-wrap:anywhere] font-title text-title-lg text-on-surface">{{ flyer.title }}</h3>
                 @if (flyer.description) {
-                  <p class="truncate text-body-sm text-on-surface-variant">{{ flyer.description }}</p>
+                  <p class="[overflow-wrap:anywhere] text-body-sm text-on-surface-variant">{{ flyer.description }}</p>
                 }
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -73,100 +81,163 @@
                     }
                   </div>
                 }
-                <button type="button" class="button ml-auto !min-h-9 !bg-accent !px-4 !py-1.5 !text-on-accent" (click)="applyOffer(flyer)">
-                  {{ shop.appointments_enabled ? 'Apply & Book' : 'Apply Coupon' }}
-                </button>
+                @if (customer()) {
+                  <button type="button" class="button ml-auto !bg-accent !text-on-accent" (click)="applyOffer(flyer)">
+                    {{ shop.appointments_enabled ? 'Apply to appointment' : 'Apply coupon' }}
+                  </button>
+                } @else {
+                  <a class="link ml-auto" routerLink="/customer/auth" [queryParams]="{ shop: shop.id, mode: mode() }">Sign in to use coupons</a>
+                }
               </div>
             </div>
           </article>
         </section>
       }
-      <div class="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-outline bg-white px-4 py-3">
-        <p class="text-body-md">{{ shop.estimated_wait_minutes }} min estimated wait</p>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" [disabled]="action.pending()" [class]="mode() === 'queue' ? 'button' : 'button-outline'" (click)="choose('queue')">Join live queue</button>
-          @if (shop.appointments_enabled) {
-            <button type="button" [disabled]="action.pending()" [class]="mode() === 'appointment' ? 'button' : 'button-outline'" (click)="choose('appointment')">Book an appointment</button>
-          } @else {
-            <span class="rounded-full bg-warning px-3 py-1.5 text-label-sm text-on-warning">Appointments paused by shop</span>
-          }
+      <article id="visit-form-card" class="scroll-mt-28">
+        <div class="visit-heading">
+          <h2 class="font-headline text-2xl text-primary">Plan your visit</h2>
+          <div class="visit-options" role="group" aria-label="Visit type">
+            <button type="button" [disabled]="action.pending()" [attr.aria-pressed]="mode() === 'queue'" (click)="choose('queue')">
+              <span class="material-symbols-outlined" aria-hidden="true">groups</span>Live queue
+            </button>
+            @if (shop.appointments_enabled) {
+              <button type="button" [disabled]="action.pending()" [attr.aria-pressed]="mode() === 'appointment'" (click)="choose('appointment')">
+                <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>Appointment
+              </button>
+            }
+          </div>
         </div>
-      </div>
-      <article id="visit-form-card" class="grid gap-gutter-md rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
-        <h2 class="font-headline text-headline-lg-mobile sm:text-headline-lg">{{ mode() === 'queue' ? 'Select service & join live queue' : 'Book an appointment' }}</h2>
-        @if (!customer()) {
-          <a class="button justify-self-start !bg-accent !text-on-accent" routerLink="/customer/auth" [queryParams]="{ shop: shop.id, mode: mode() }">Sign in to continue</a>
-        } @else {
-          <form class="grid gap-gutter-md" [formGroup]="form" (ngSubmit)="submit()">
-            @if (mode() === 'appointment') {
-              <p class="text-body-sm text-on-surface-variant">Opening hours: {{ shop.opens_at }} to {{ shop.closes_at }} ({{ shop.timezone }}). Choosing a stylist is optional.</p>
-              <div class="flex w-fit flex-wrap gap-2 rounded-xl bg-surface-container-low p-1" aria-label="Booking for">
-                <button type="button" [disabled]="action.pending()" [class]="!forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(false)">For myself</button>
-                <button type="button" [disabled]="action.pending()" [class]="forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(true)">Someone else</button>
-              </div>
+        @if (!shop.appointments_enabled) {
+          <p class="muted mb-3 text-sm">Appointments are paused at this shop.</p>
+        }
+        <div class="visit-layout">
+          <div class="grid min-w-0 content-start gap-4">
+            @if (menu().length) {
+              <label class="relative">
+                <span class="material-symbols-outlined pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary" aria-hidden="true">search</span>
+                <input type="search" class="!pl-12" placeholder="Search services and packages"
+                       aria-label="Search services and packages" [value]="menuSearch()"
+                       (input)="menuSearch.set($event.target.value)">
+              </label>
             }
-            @if (forOther() || !customer()?.name) {
-              <div class="grid gap-3 rounded-[16px] bg-surface-container-low p-4 sm:grid-cols-3">
-                <label>{{ forOther() ? 'Guest name' : 'Your name' }}<input formControlName="name" required></label>
-                @if (forOther()) { <label>Guest age<input type="number" min="1" max="120" formControlName="age"></label> }
-                <label>Phone (optional)<input type="tel" formControlName="phone"></label>
-              </div>
+            @for (group of visibleMenu(); track group.title) {
+              <section class="service-list">
+                <h3 class="menu-title font-headline">
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ group.title === 'Services' ? 'content_cut' : 'redeem' }}</span>
+                  {{ group.title }}
+                  <span class="menu-count">{{ group.items.length }}</span>
+                </h3>
+                @for (item of group.items; track item.key) {
+                  @let checked = selectionKeys().includes(item.key);
+                  <label class="service-row" [class.picked]="checked" [class.selectable]="customer()">
+                    <span class="item-info">
+                      <span class="item-name">{{ item.name }}</span>
+                      @if (item.detail) { <span class="item-detail">{{ item.detail }}</span> }
+                      <span class="item-meta">
+                        <span class="duration"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ item.minutes }} min</span>
+                        @if (item.original && item.original > item.price) {
+                          <span class="saving">Save ₹{{ item.original - item.price }}</span>
+                        }
+                      </span>
+                    </span>
+                    <span class="item-price">
+                      ₹{{ item.price }}
+                      @if (item.original && item.original > item.price) { <s class="muted block text-xs font-normal">₹{{ item.original }}</s> }
+                    </span>
+                    @if (customer()) {
+                      <input type="checkbox" class="sr-only" [checked]="checked" [disabled]="action.pending()" (change)="toggleService(item.key)">
+                      <span class="pick-mark" aria-hidden="true"></span>
+                    }
+                  </label>
+                }
+              </section>
+            } @empty {
+              @if (menu().length) {
+                <div class="panel text-center">
+                  <p role="status">No matching services or packages.</p>
+                  <button type="button" class="link mt-2" (click)="menuSearch.set('')">Clear search</button>
+                </div>
+              } @else {
+                <p class="panel muted">No services or packages are available right now.</p>
+              }
             }
-            <div class="grid items-start gap-4 lg:grid-cols-[7fr_5fr]">
-              <fieldset class="grid min-w-0 gap-2">
-                <legend class="mb-2 text-title-md">Choose services or packages</legend>
-                @for (service of shop.services; track service.id) { @if (service.is_active) {
-                  <label class="flex items-center gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="selectionKeys().includes('service:' + service.id)">
-                    <input type="checkbox" [checked]="selectionKeys().includes('service:' + service.id)" (change)="toggleService('service:' + service.id)">
-                    <span class="flex-1">{{ service.name }}<small class="block text-on-surface-variant">{{ service.duration_minutes }} min</small></span><span>₹{{ service.price_rupees }}</span>
-                  </label>
-                } }
-                @for (item of shop.packages; track item.id) { @if (item.is_active) {
-                  <label class="flex items-center gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="selectionKeys().includes('package:' + item.id)">
-                    <input type="checkbox" [checked]="selectionKeys().includes('package:' + item.id)" (change)="toggleService('package:' + item.id)">
-                    <span class="flex-1">{{ item.name }}<small class="block text-on-surface-variant">{{ item.total_duration_minutes }} min</small></span><span>₹{{ item.offer_price_rupees }}</span>
-                  </label>
-                } }
-              </fieldset>
-              <div class="grid gap-3">
+            @if (selected().length) {
+              <button type="button" class="review-visit" (click)="visitPanel.focus()">
+                <span>{{ selected().length }} selected · ₹{{ subtotal() }}</span>
+                <span>Review visit ↓</span>
+              </button>
+            }
+          </div>
+          <aside #visitPanel tabindex="-1" class="visit-panel scroll-mt-28">
+            <h3 class="font-headline text-xl text-primary">{{ mode() === 'queue' ? 'Join the live queue' : 'Book an appointment' }}</h3>
+            @if (!customer()) {
+              <p class="muted text-sm">Sign in to select services and {{ mode() === 'queue' ? 'get your queue number.' : 'choose a time.' }}</p>
+              <a class="button !bg-accent !text-on-accent" routerLink="/customer/auth" [queryParams]="{ shop: shop.id, mode: mode() }">Sign in to continue</a>
+            } @else {
+              <form class="grid min-w-0 gap-4" [formGroup]="form" (ngSubmit)="submit()">
+                <div class="summary" aria-live="polite">
+                  @if (selected().length) {
+                    @for (item of selected(); track item.key) {
+                      <p><span>{{ item.name }}</span><span>₹{{ item.price }}</span></p>
+                    }
+                    <p class="border-t border-primary/20 pt-2 font-bold"><span>Subtotal · {{ duration() }} min</span><span>₹{{ subtotal() }}</span></p>
+                    @if (form.controls.promo.value) { <small>Before promo code discounts</small> }
+                  } @else {
+                    <p>Select one or more services or packages to see your subtotal.</p>
+                  }
+                </div>
+                @if (mode() === 'appointment') {
+                  <p class="text-body-sm text-on-surface-variant">Times shown in {{ shop.timezone }}.</p>
+                  <div class="flex w-fit flex-wrap gap-2 rounded-xl bg-surface-container-low p-1" aria-label="Booking for">
+                    <button type="button" [disabled]="action.pending()" [class]="!forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(false)">For myself</button>
+                    <button type="button" [disabled]="action.pending()" [class]="forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(true)">Someone else</button>
+                  </div>
+                }
+                @if (forOther() || !customer()?.name) {
+                  <div class="grid gap-3 rounded-[16px] bg-surface-container-low p-4 sm:grid-cols-2">
+                    <label>{{ forOther() ? 'Guest name' : 'Your name' }}<input formControlName="name" required></label>
+                    @if (forOther()) { <label>Guest age<input type="number" min="1" max="120" formControlName="age"></label> }
+                    <label>Phone (optional)<input type="tel" formControlName="phone"></label>
+                  </div>
+                }
                 <label>Barber or stylist<select formControlName="barber" (change)="clearSlots(true)"><option [ngValue]="0">First available</option>
                   @for (barber of shop.barbers; track barber.id) { @if (barber.is_active) { <option [ngValue]="barber.id">{{ barber.name }}</option> } }
                 </select></label>
                 <label>Promo code (optional)<input formControlName="promo" maxlength="30" placeholder="Enter code"></label>
-              </div>
-            </div>
-            @if (mode() === 'appointment') {
-              <div class="grid items-end gap-3 rounded-[16px] bg-surface-container-low p-4 sm:grid-cols-[1fr_auto]">
-                <label>Appointment date<input type="date" [min]="todayDate" formControlName="date" (change)="clearSlots(true)"></label>
-                <button type="button" class="button-outline" [disabled]="action.pending()" (click)="findSlots()">Find available times</button>
-                @if (slots(); as times) {
-                  <fieldset class="sm:col-span-2">
-                    <legend class="mb-2 text-title-md">Available times</legend>
-                    @if (closedDateInfo(); as closed) {
-                      <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">
-                        Closed on {{ closed.closed_date | date:'d MMM y' }}{{ closed.reason ? ' — ' + closed.reason : '' }}. Please choose another date.
-                      </p>
-                    } @else {
-                      <div class="flex flex-wrap gap-2">
-                        @for (time of times; track time.value) {
-                          <button type="button" [class]="form.controls.slot.value === time.value ? 'button' : 'button-outline'" [attr.aria-pressed]="form.controls.slot.value === time.value" (click)="form.controls.slot.setValue(time.value)">{{ time.label }}</button>
-                        } @empty { <p class="text-body-sm text-on-surface-variant">No times available. Try another date.</p> }
-                      </div>
+                @if (mode() === 'appointment') {
+                  <div class="grid items-end gap-3 rounded-[16px] bg-surface-container-low p-4 ">
+                    <label>Appointment date<input type="date" [min]="todayDate" formControlName="date" (change)="clearSlots(true)"></label>
+                    <button type="button" class="button-outline" [disabled]="action.pending()" (click)="findSlots()">Find available times</button>
+                    @if (slots(); as times) {
+                      <fieldset class="min-w-0">
+                        <legend class="mb-2 text-title-md">Available times</legend>
+                        @if (closedDateInfo(); as closed) {
+                          <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">
+                            Closed on {{ closed.closed_date | date:'d MMM y' }}{{ closed.reason ? ' — ' + closed.reason : '' }}. Please choose another date.
+                          </p>
+                        } @else {
+                          <div class="flex flex-wrap gap-2">
+                            @for (time of times; track time.value) {
+                              <button type="button" [class]="form.controls.slot.value === time.value ? 'button' : 'button-outline'" [attr.aria-pressed]="form.controls.slot.value === time.value" (click)="form.controls.slot.setValue(time.value)">{{ time.label }}</button>
+                            } @empty { <p class="text-body-sm text-on-surface-variant">No times available. Try another date.</p> }
+                          </div>
+                        }
+                      </fieldset>
                     }
-                  </fieldset>
+                  </div>
                 }
-              </div>
+                <app-request-feedback [pending]="action.pending()" [error]="action.error()" />
+                @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
+                @if (mode() === 'queue' && (shop.is_closed_today || shop.queue_paused)) {
+                  <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">
+                    {{ shop.is_closed_today ? 'Closed today.' : 'The queue is paused.' }} @if (shop.appointments_enabled) { Choose Appointment to check available dates. }
+                  </p>
+                }
+                <button class="button !bg-accent !text-on-accent" [disabled]="!selected().length || action.pending() || (mode() === 'queue' && (shop.queue_paused || shop.is_closed_today))">{{ mode() === 'queue' ? 'Join queue' : 'Confirm booking' }}</button>
+              </form>
             }
-            <app-request-feedback [pending]="action.pending()" [error]="action.error()" />
-            @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
-            @if (mode() === 'queue' && shop.is_closed_today) {
-              <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">
-                Shop is closed today{{ shop.today_closed_reason ? ' (' + shop.today_closed_reason + ')' : '' }}. You can book an appointment for another open date.
-              </p>
-            }
-            <button class="button !bg-accent !text-on-accent sm:justify-self-end" [disabled]="action.pending() || (mode() === 'queue' && (shop.queue_paused || shop.is_closed_today))">{{ mode() === 'queue' ? 'Join queue' : 'Confirm booking' }}</button>
-          </form>
-        }
+          </aside>
+        </div>
       </article>
       @if (customer()) {
         <section class="grid gap-3 pt-2">

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RequestFeedback } from '../../shared/request-feedback';
 import { RequestState } from '../../shared/request-state';
@@ -10,6 +10,9 @@ import { ShopPage } from './shop-page';
 export class Offers {
   private readonly api = inject(ShopManagement);
   private readonly forms = inject(FormBuilder).nonNullable;
+  private readonly editor = viewChild.required<ElementRef<HTMLDialogElement>>('editor');
+  protected readonly broadcastTab = signal(false);
+  protected readonly loaded = signal(false);
   protected readonly request = new RequestState();
   protected readonly notice = signal('');
   protected readonly offers = signal<Offer[]>([]);
@@ -48,6 +51,38 @@ export class Offers {
 
   constructor() { void this.request.run(() => this.load()); }
 
+  protected selectTab(broadcast: boolean): void {
+    this.broadcastTab.set(broadcast);
+    this.confirmDelete.set(null);
+    this.notice.set('');
+  }
+
+  protected openEditor(): void {
+    this.confirmDelete.set(null);
+    this.notice.set('');
+    this.request.error.set('');
+    const dialog = this.editor().nativeElement;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+
+  protected dismiss(): void {
+    if (this.request.pending()) return;
+    this.notice.set('');
+    this.request.error.set('');
+    this.closeEditor();
+  }
+
+  private closeEditor(): void {
+    this.editor().nativeElement.close();
+    this.form.reset();
+    this.image.set(null);
+    this.message.reset();
+    this.templateName.reset();
+    this.templateId.set(null);
+    this.confirmSend.set(false);
+  }
+
   protected upload(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.item(0);
@@ -71,8 +106,7 @@ export class Offers {
     void this.request.run(async () => {
       await this.api.createOffer({ ...value, title: value.title.trim(), promo_code: value.promo_code.toUpperCase(),
         valid_until: until.toISOString(), description: description.trim() || null, image_url: this.image() });
-      this.form.reset();
-      this.image.set(null);
+      this.closeEditor();
       this.notice.set('Coupon created.');
       await this.load();
     });
@@ -120,6 +154,7 @@ export class Offers {
     this.confirmSend.set(false);
     void this.request.run(async () => {
       const campaign = await this.api.broadcast({ ...this.message.getRawValue(), template_id: this.templateId() });
+      this.closeEditor();
       this.notice.set('Broadcast finished. Sent ' + campaign.sent_count + ', failed ' + campaign.failed_count + '.');
       await this.load();
     });
@@ -128,5 +163,6 @@ export class Offers {
   private async load(): Promise<void> {
     const [offers, templates, campaigns] = await Promise.all([this.api.offers(), this.api.templates(), this.api.campaigns()]);
     this.offers.set(offers); this.templates.set(templates); this.campaigns.set(campaigns);
+    this.loaded.set(true);
   }
 }
