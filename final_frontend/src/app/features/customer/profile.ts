@@ -14,6 +14,7 @@ import { RequestState } from '../../shared/request-state';
 @Component({
   imports: [CustomerHeader, ReactiveFormsModule, RouterLink, RequestFeedback],
   templateUrl: './profile.html',
+  styleUrl: './profile.css',
 })
 export class Profile {
   private readonly auth = inject(AuthService);
@@ -21,6 +22,10 @@ export class Profile {
   private readonly router = inject(Router);
   private readonly shops = inject(ShopsService);
   protected readonly saved = inject(SavedShopsService);
+  protected readonly photoFailed = signal(new Set<number>());
+  protected hidePhoto(id: number): void {
+    this.photoFailed.update(ids => new Set(ids).add(id));
+  }
   protected readonly profile = signal<CustomerProfile | null>(null);
   protected readonly request = new RequestState();
   protected readonly savedRequest = new RequestState();
@@ -38,9 +43,17 @@ export class Profile {
     void this.request.run(async () => {
       const profile = await this.auth.customerProfile();
       this.profile.set(profile);
-      this.form.setValue({ name: profile.name ?? '', date_of_birth: profile.date_of_birth ?? '', gender: profile.gender ?? '' });
+      this.resetDetails();
     });
     if (this.saved.ids().length) void this.savedRequest.run(async () => this.available.set(await this.shops.list()));
+  }
+
+  protected resetDetails(): void {
+    const profile = this.profile();
+    if (!profile) return;
+    this.form.reset({ name: profile.name ?? '', date_of_birth: profile.date_of_birth ?? '', gender: profile.gender ?? '' });
+    this.status.set('');
+    this.request.error.set('');
   }
 
   protected save(): void {
@@ -53,6 +66,7 @@ export class Profile {
     void this.request.run(async () => {
       const profile = await this.auth.updateCustomerProfile({ name: name.trim(), date_of_birth, gender });
       this.profile.set(profile);
+      this.resetDetails();
       const session = this.sessions.customer();
       if (session) this.sessions.acceptCustomer({ access_token: session.token, customer: profile });
       this.status.set('Personal details saved.');

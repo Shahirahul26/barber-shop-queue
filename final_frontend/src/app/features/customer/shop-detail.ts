@@ -12,7 +12,7 @@ import { Appointment, QueueEntry } from '../../core/api/shop.models';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
-@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html' })
+@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html', styleUrl: './shop-detail.css' })
 export class ShopDetail {
   private readonly api = inject(ShopsService);
   private readonly sessions = inject(SessionService);
@@ -54,6 +54,34 @@ export class ShopDetail {
   protected readonly appointments = signal<Appointment[]>([]);
   protected readonly ticketRequest = new RequestState();
   protected readonly selectionKeys = signal<string[]>([]);
+  protected readonly menu = computed(() => {
+    const shop = this.shop();
+    if (!shop) return [];
+    return [
+      { title: 'Services', items: shop.services.filter(s => s.is_active).map(s => ({
+        key: 'service:' + s.id, name: s.name, minutes: s.duration_minutes, price: s.price_rupees,
+        original: s.sell_price_rupees, detail: '',
+      })) },
+      { title: 'Packages', items: shop.packages.filter(p => p.is_active).map(p => ({
+        key: 'package:' + p.id, name: p.name, minutes: p.total_duration_minutes, price: p.offer_price_rupees,
+        original: p.sell_price_rupees, detail: p.items?.map(item => item.name).join(' · '),
+      })) },
+    ].filter(group => group.items.length);
+  });
+  protected readonly menuSearch = signal('');
+  protected readonly visibleMenu = computed(() => {
+    const query = this.menuSearch().trim().toLowerCase();
+    if (!query) return this.menu();
+    return this.menu().map(group => ({
+      ...group,
+      items: group.items.filter(item =>
+        item.name.toLowerCase().includes(query) || item.detail?.toLowerCase().includes(query)),
+    })).filter(group => group.items.length);
+  });
+  protected readonly selected = computed(() => this.menu().flatMap(group =>
+    group.items.filter(item => this.selectionKeys().includes(item.key))));
+  protected readonly subtotal = computed(() => this.selected().reduce((sum, item) => sum + item.price, 0));
+  protected readonly duration = computed(() => this.selected().reduce((sum, item) => sum + item.minutes, 0));
   protected readonly todayDate = new Date().toLocaleDateString('en-CA');
   private slotRequestSeq = 0;
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -71,6 +99,8 @@ export class ShopDetail {
       const nextId = Number(params.get('id'));
       if (!nextId) return;
       this.shopId = nextId;
+      this.selectionKeys.set([]);
+      this.menuSearch.set('');
       this.queue.set([]);
       this.appointments.set([]);
       this.offers.set([]);
@@ -114,6 +144,7 @@ export class ShopDetail {
       ]);
       if (this.shopId !== targetShopId) return;
       this.shop.set(shop);
+      if (!shop.appointments_enabled) this.mode.set('queue');
       this.offers.set(offers);
       this.shopRatings.set(ratings);
     });
@@ -237,6 +268,12 @@ export class ShopDetail {
   }
 
   protected submit(): void {
+    if (this.selected().length !== this.selectionKeys().length) {
+      this.selectionKeys.set(this.selected().map(item => item.key));
+      this.clearSlots();
+      this.action.error.set('The menu changed. Please review your selection.');
+      return;
+    }
     if (this.form.invalid || !this.customer() || !this.selectionKeys().length || this.form.controls.name.value.trim().length < 2) {
       this.action.error.set('Enter your name and choose a service or package.');
       return;

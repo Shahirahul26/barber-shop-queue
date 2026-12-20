@@ -1,51 +1,117 @@
 <app-customer-header />
-<main>
-  <section class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
-    <div class="wrap flex flex-wrap items-center gap-4">
-      <div class="grid size-16 shrink-0 place-items-center rounded-[24px] bg-primary text-title-lg text-white">{{ initials() }}</div>
-      <div>
-        <h1 class="font-display text-display-md-mobile sm:text-display-md">{{ profile()?.name || 'Customer profile' }}</h1>
-        <p class="text-body-md text-on-surface-variant">{{ profile()?.email }}</p>
-      </div>
+<main class="wrap profile-page">
+  <header class="identity">
+    <svg aria-hidden="true" viewBox="0 0 550 200" fill="none" stroke="currentColor" preserveAspectRatio="none">
+      @for (step of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]; track step) {
+        <path d="M-30 230 C150 230 160 50 325 112 S510 205 590 10" [attr.transform]="'rotate(' + (-step * 2.2) + ' 300 105)'"/>
+      }
+    </svg>
+    <div class="monogram" aria-hidden="true">{{ initials() }}</div>
+    <div class="min-w-0">
+      <p class="eyebrow">My profile</p>
+      <h1>{{ profile()?.name || 'Customer profile' }}</h1>
     </div>
-  </section>
-  <section class="wrap grid gap-4 py-gutter-lg sm:py-section-lg lg:grid-cols-[7fr_5fr]">
-    <article class="grid content-start gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
-      <h2 class="font-headline text-headline-md">Personal details</h2>
+    <a class="visits" routerLink="/customer/activity">
+      <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+      My visits
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+    </a>
+  </header>
+
+  <div class="profile-layout">
+    <section class="panel">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">person</span>Personal details</h2>
       @if (profile(); as details) {
-        <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
-          <label class="sm:col-span-2">Full name<input formControlName="name" autocomplete="name" required></label>
-          <label>Email address<input type="email" [value]="details.email ?? ''" readonly></label>
-          <label>Phone<input type="tel" [value]="details.phone ?? ''" readonly></label>
-          <label>Date of birth<input type="date" formControlName="date_of_birth" required></label>
-          <label>Gender<select formControlName="gender" required>
-            <option value="">Select…</option><option value="female">Female</option><option value="male">Male</option>
-            <option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option>
-          </select></label>
-          <button class="button !bg-accent !text-on-accent sm:col-span-2 sm:justify-self-start" [disabled]="request.pending()">Save changes</button>
+        <form [formGroup]="form" (ngSubmit)="save()" (input)="status.set('')">
+          <fieldset class="grid min-w-0 gap-4 sm:grid-cols-2" [disabled]="request.pending()">
+            <label class="sm:col-span-2">Full name
+              <input formControlName="name" autocomplete="name" maxlength="100" required>
+            </label>
+            <label>Date of birth<input type="date" formControlName="date_of_birth" autocomplete="bday" required></label>
+            <label>Gender
+              <select formControlName="gender" required>
+                <option value="">Select gender</option><option value="female">Female</option><option value="male">Male</option>
+                <option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option>
+              </select>
+            </label>
+          </fieldset>
+          <div class="form-actions">
+            <button class="button gap-2 !bg-accent !text-on-accent hover:!bg-accent-hover" [disabled]="request.pending()">
+              <span class="material-symbols-outlined" aria-hidden="true">check</span>Save changes
+            </button>
+            @if (form.dirty) {
+              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="resetDetails()">Cancel</button>
+            }
+          </div>
         </form>
       }
       <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
-      @if (status()) { <p role="status" class="text-body-md text-primary">{{ status() }}</p> }
-    </article>
-    <div class="grid content-start gap-4">
-      <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 sm:p-6">
-        <h2 class="font-headline text-headline-md">Saved salons &amp; parlours</h2>
-        <app-request-feedback [pending]="savedRequest.pending()" [error]="savedRequest.error()" />
-        @for (shop of savedShops(); track shop.id) {
-          <div class="flex items-center justify-between gap-2 border-b border-outline pb-2 text-body-md">
-            <a class="link" [routerLink]="['/customer/shops', shop.id]">{{ shop.name }}</a>
-            <button type="button" class="button-outline" (click)="saved.toggle(shop.id)">Remove</button>
+      @if (status()) { <p role="status" class="pill mt-3">{{ status() }}</p> }
+      @if (profile(); as details) {
+        <section class="contact">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3>Contact details</h3>
+            <span class="lock"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Read only</span>
           </div>
-        } @empty {
-          @if (!savedRequest.pending() && !savedRequest.error()) { <p class="text-body-sm text-on-surface-variant">No shops saved on this device.</p> }
+          <dl>
+            <div>
+              <dt><span class="material-symbols-outlined" aria-hidden="true">mail</span>Email address</dt>
+              <dd>{{ details.email || 'Not provided' }}</dd>
+            </div>
+            <div>
+              <dt><span class="material-symbols-outlined" aria-hidden="true">call</span>Phone</dt>
+              <dd>{{ details.phone || 'Not provided' }}</dd>
+            </div>
+          </dl>
+        </section>
+      }
+    </section>
+
+    <aside class="grid min-w-0 content-start gap-4">
+      <section class="panel">
+        <h2><span class="material-symbols-outlined" aria-hidden="true">favorite</span>Saved shops
+          @if (savedShops().length) { <span class="pill ml-auto">{{ savedShops().length }}</span> }
+        </h2>
+        <app-request-feedback [pending]="savedRequest.pending()" [error]="savedRequest.error()" />
+        @if (savedShops().length) {
+          <ul class="mt-3 divide-y divide-outline">
+            @for (shop of savedShops(); track shop.id) {
+              <li class="saved-row">
+                <a [routerLink]="['/customer/shops', shop.id]">
+                  @if (shop.photo_url && !photoFailed().has(shop.id)) {
+                    <img [src]="shop.photo_url" alt="" loading="lazy" (error)="hidePhoto(shop.id)">
+                  } @else {
+                    <span class="material-symbols-outlined shop-placeholder" aria-hidden="true">storefront</span>
+                  }
+                  <span class="min-w-0">
+                    <strong>{{ shop.name }}</strong>
+                    <span class="muted mt-0.5 line-clamp-2 text-sm">{{ shop.address }}</span>
+                  </span>
+                </a>
+                <button type="button" [attr.aria-label]="'Remove ' + shop.name + ' from saved shops'" title="Remove from saved shops" (click)="saved.toggle(shop.id)">
+                  <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (!savedRequest.pending() && !savedRequest.error()) {
+          <div class="empty-shops">
+            <div class="shop-preview" aria-hidden="true">
+              <img src="/stitch/home/barber_grooming.jpg" alt="">
+              <img src="/stitch/home/hero_salon_editorial.jpg" alt="">
+              <img src="/stitch/home/parlour_styling.jpg" alt="">
+            </div>
+            <h3>No saved shops yet</h3>
+            <p class="muted text-sm">Choose <strong>Save shop</strong> while browsing to keep your favourites on this device.</p>
+          </div>
         }
-        <a class="link text-body-sm" routerLink="/customer">Explore shops</a>
-      </article>
-      <article class="grid gap-3 rounded-[24px] border border-outline bg-surface-container-low p-4 sm:p-6">
-        <h2 class="font-headline text-headline-md">Security &amp; session</h2>
-        <button type="button" class="button-outline justify-self-start" (click)="signOut()">Sign out</button>
-      </article>
-    </div>
-  </section>
+        <a class="button-outline mt-4 w-full gap-2" routerLink="/customer">Explore shops
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </a>
+      </section>
+      <button type="button" class="sign-out" (click)="signOut()">
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span>Sign out
+      </button>
+    </aside>
+  </div>
 </main>
