@@ -1,84 +1,57 @@
 <app-customer-header />
-<main>
-  <section class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
-    <div class="wrap flex flex-wrap items-center gap-4">
-      <div class="grid size-16 shrink-0 place-items-center rounded-[24px] bg-primary text-title-lg text-white">{{ initials() }}</div>
-      <div>
-        <h1 class="font-display text-display-md-mobile sm:text-display-md">{{ profile()?.name || 'Customer profile' }}</h1>
-        <p class="text-body-md text-on-surface-variant">{{ profile()?.email }}</p>
-      </div>
+<main class="wrap profile-page">
+  <header class="identity">
+    <svg aria-hidden="true" viewBox="0 0 550 200" fill="none" stroke="currentColor" preserveAspectRatio="none">
+      @for (step of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]; track step) {
+        <path d="M-30 230 C150 230 160 50 325 112 S510 205 590 10" [attr.transform]="'rotate(' + (-step * 2.2) + ' 300 105)'"/>
+      }
+    </svg>
+    <div class="monogram" aria-hidden="true">{{ initials() }}</div>
+    <div class="min-w-0">
+      <p class="eyebrow">My profile</p>
+      <h1>{{ profile()?.name || 'Customer profile' }}</h1>
     </div>
-  </section>
-  <section class="wrap grid gap-4 py-gutter-lg sm:py-section-lg lg:grid-cols-[7fr_5fr]">
-    <article class="grid content-start gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
-      <h2 class="font-headline text-headline-md">Personal details</h2>
+    <a class="visits" routerLink="/customer/activity">
+      <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+      My visits
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+    </a>
+  </header>
+
+  <div class="profile-layout">
+    <section class="panel">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">person</span>Personal details</h2>
       @if (profile(); as details) {
-        <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()">
-          <label class="sm:col-span-2">Full name<input formControlName="name" autocomplete="name" required></label>
-          <label>Email address<input type="email" [value]="details.email ?? ''" readonly></label>
-          <label>Phone<input type="tel" [value]="details.phone ?? ''" readonly></label>
-          <label>Date of birth<input type="date" formControlName="date_of_birth" required></label>
-          <label>Gender<select formControlName="gender" required>
-            <option value="">Select…</option><option value="female">Female</option><option value="male">Male</option>
-            <option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option>
-          </select></label>
-          <button class="button !bg-accent !text-on-accent sm:col-span-2 sm:justify-self-start" [disabled]="request.pending()">Save changes</button>
+        <form [formGroup]="form" (ngSubmit)="save()" (input)="status.set('')">
+          <fieldset class="grid min-w-0 gap-4 sm:grid-cols-2" [disabled]="request.pending()">
+            <label class="sm:col-span-2">Full name
+              <input formControlName="name" autocomplete="name" maxlength="100" required>
+            </label>
+            <label>Date of birth<input type="date" formControlName="date_of_birth" autocomplete="bday" required></label>
+            <label>Gender
+              <select formControlName="gender" required>
+                <option value="">Select gender</option><option value="female">Female</option><option value="male">Male</option>
+                <option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option>
+              </select>
+            </label>
+          </fieldset>
+          <div class="form-actions">
+            <button class="button gap-2 !bg-accent !text-on-accent hover:!bg-accent-hover" [disabled]="request.pending()">
+              <span class="material-symbols-outlined" aria-hidden="true">check</span>Save changes
+            </button>
+            @if (form.dirty) {
+              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="resetDetails()">Cancel</button>
+            }
+          </div>
         </form>
       }
       <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
       @if (status()) { <p role="status" class="text-body-md text-primary">{{ status() }}</p> }
-    </article>
-    <div class="grid content-start gap-4">
-      <!-- Phase 1 Wallet & Referrals disabled for now
-      <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-headline text-headline-md">GroomNize Wallet &amp; Referrals</h2>
-          @if (wallet(); as w) {
-            <span class="rounded-full bg-accent px-3 py-1 font-mono text-title-md text-on-accent">₹{{ w.wallet_balance_rupees }}</span>
-          }
-        </div>
-        <app-request-feedback [pending]="walletRequest.pending()" [error]="walletRequest.error()" />
-        @if (walletNotice()) { <p role="status" class="pill">{{ walletNotice() }}</p> }
-        @if (wallet(); as w) {
-          <div class="grid gap-2 rounded-[16px] bg-surface-container-low p-4">
-            <p class="text-body-sm text-on-surface-variant">
-              Share your code! When a friend registers and completes their first service, you earn <strong>₹{{ w.referrer_reward_rupees }}</strong> and they get <strong>₹{{ w.referee_welcome_rupees }}</strong> in wallet tokens.
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="rounded-xl border border-outline bg-white px-3 py-2 font-mono text-title-md text-primary">{{ w.referral_code }}</span>
-              <button type="button" class="button-outline" (click)="copyReferralCode()">Copy code</button>
-            </div>
-            <p class="text-xs text-on-surface-variant">Referrals: {{ w.total_referrals }} joined · {{ w.rewarded_referrals }} rewarded</p>
-          </div>
-          @if (!w.referred_by_applied) {
-            <div class="flex flex-wrap items-end gap-2">
-              <label class="min-w-40 flex-1">Have a friend's referral code?
-                <input [formControl]="referralInput" maxlength="24" placeholder="e.g. GRMN-AB12CD">
-              </label>
-              <button type="button" class="button !bg-accent !text-on-accent" [disabled]="walletRequest.pending()" (click)="applyReferral()">Apply</button>
-            </div>
-          }
-          @if (w.transactions.length) {
-            <div class="grid gap-2 border-t border-outline pt-3">
-              <h3 class="text-title-md">Recent wallet activity</h3>
-              @for (tx of w.transactions.slice(0, 8); track tx.id) {
-                <div class="flex items-center justify-between gap-2 text-body-sm">
-                  <div class="min-w-0">
-                    <p class="truncate font-medium">{{ tx.note || tx.tx_type }}</p>
-                    <p class="text-xs text-on-surface-variant">{{ tx.created_at | date:'mediumDate' }}</p>
-                  </div>
-                  <span class="shrink-0 font-mono font-semibold" [class]="tx.amount_rupees >= 0 ? 'text-primary' : 'text-error'">
-                    {{ tx.amount_rupees >= 0 ? '+' : '' }}₹{{ tx.amount_rupees }}
-                  </span>
-                </div>
-              }
-            </div>
-          }
-        }
-      </article>
-      -->
-      <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 sm:p-6">
-        <h2 class="font-headline text-headline-md">Saved salons &amp; parlours</h2>
+    </section>
+
+    <aside class="grid content-start gap-4">
+      <section class="panel grid gap-4">
+        <h2><span class="material-symbols-outlined" aria-hidden="true">bookmark</span>Saved salons &amp; parlours</h2>
         <app-request-feedback [pending]="savedRequest.pending()" [error]="savedRequest.error()" />
         @for (shop of savedShops(); track shop.id) {
           <div class="flex items-center justify-between gap-2 border-b border-outline pb-2 text-body-md">
@@ -88,12 +61,13 @@
         } @empty {
           @if (!savedRequest.pending() && !savedRequest.error()) { <p class="text-body-sm text-on-surface-variant">No shops saved on this device.</p> }
         }
-        <a class="link text-body-sm" routerLink="/customer">Explore shops</a>
-      </article>
-      <article class="grid gap-3 rounded-[24px] border border-outline bg-surface-container-low p-4 sm:p-6">
-        <h2 class="font-headline text-headline-md">Security &amp; session</h2>
-        <button type="button" class="button-outline justify-self-start" (click)="signOut()">Sign out</button>
-      </article>
-    </div>
-  </section>
+        <a class="button-outline mt-2 w-full gap-2" routerLink="/customer">Explore shops
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </a>
+      </section>
+      <button type="button" class="sign-out" (click)="signOut()">
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span>Sign out
+      </button>
+    </aside>
+  </div>
 </main>

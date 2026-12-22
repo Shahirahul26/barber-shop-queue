@@ -1,8 +1,18 @@
 <app-shop-page title="Team &amp; Staff">
-  <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  @if (!inviteDialog.open) {
+    <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+  }
   @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
-  <article class="panel grid gap-4">
-    <h2 class="font-headline text-headline-md">Invite staff &amp; stylists</h2>
+  <dialog #inviteDialog aria-labelledby="invite-title" (cancel)="$event.preventDefault(); closeInvite()"
+          class="panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto overscroll-contain backdrop:bg-black/50 open:grid gap-4">
+    <header class="flex items-center justify-between gap-3">
+      <h2 id="invite-title" class="font-headline text-headline-md">Add Staff</h2>
+      <button type="button" class="button-outline !w-11 shrink-0 !p-0 !text-2xl" aria-label="Close dialog"
+              [disabled]="request.pending()" (click)="closeInvite()"><span aria-hidden="true">&times;</span></button>
+    </header>
+    @if (inviteDialog.open) {
+      <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+    }
     <p class="muted text-body-sm">Team members accept their invitation by email.</p>
     <form class="grid gap-4 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="invite()">
       <label>Full name<input formControlName="name" required></label>
@@ -12,27 +22,65 @@
         <label>Start date<input type="date" formControlName="start"></label>
         <label class="sm:col-span-2">Specialities (comma separated)<input formControlName="specialities"></label>
       }
-      <button class="button !bg-accent !text-on-accent sm:col-span-2 sm:justify-self-start" [disabled]="request.pending()">Send invite link</button>
+      <div class="flex flex-wrap gap-2 sm:col-span-2">
+        <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">Send invite link</button>
+        <button type="button" class="button-outline" [disabled]="request.pending()" (click)="closeInvite()">Cancel</button>
+      </div>
     </form>
-  </article>
+  </dialog>
   <section class="grid gap-3">
-    <h2 class="font-headline text-headline-md">Team members ({{ members().length }})</h2>
-    @for (item of invitations(); track item.id) {
-      <article class="panel flex flex-wrap items-center justify-between gap-3">
-        <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">Pending invitation · {{ item.role | titlecase }} · expires {{ item.expires_at | date:'mediumDate' }}</p></div>
-        <button type="button" class="button-outline" [disabled]="request.pending()" (click)="cancel(item.id)">Cancel invite</button>
+    @if (hasStaff() || invitations().length) {
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-headline text-headline-md">Team members ({{ members().length }})</h2>
+        <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="openInvite()">Add Staff</button>
+      </div>
+    } @else if (loaded()) {
+      <article class="panel grid min-h-56 place-content-center justify-items-center gap-4 text-center">
+        <h2 class="font-headline text-headline-md">No staff added</h2>
+        <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="openInvite()">Add Staff</button>
       </article>
     }
-    @for (member of members(); track member.id) {
-      <article class="panel flex flex-wrap items-center justify-between gap-3">
-        <div><h3 class="text-title-lg">{{ member.name }}</h3><p class="text-body-sm">{{ member.role | titlecase }} · {{ member.is_active ? 'Active' : 'Inactive' }}</p></div>
-        @if (member.role !== 'owner') {
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="button-outline" [disabled]="request.pending()" (click)="password.reset(); resetTarget.set(member)">Reset password</button>
-            <button type="button" class="button-outline" [disabled]="request.pending()" (click)="toggle(member)">{{ member.is_active ? 'Deactivate' : 'Activate' }}</button>
-          </div>
+    @if (members().length || invitations().length) {
+      <div class="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @for (member of members(); track member.id) {
+          <article class="panel flex min-w-0 flex-col gap-4 !p-4 text-center [overflow-wrap:anywhere]">
+            <div class="relative flex aspect-video items-center justify-center rounded-xl"
+                 [class]="member.role === 'owner' ? 'bg-primary' : 'bg-surface-green'">
+              <span class="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-primary">
+                <span class="size-2 rounded-full" [class]="member.is_active ? 'bg-emerald-600' : 'bg-stone-400'"></span>
+                {{ member.is_active ? 'Active' : 'Inactive' }}
+              </span>
+              <span aria-hidden="true" class="mt-5 grid size-16 place-items-center rounded-full font-headline text-2xl font-bold shadow-sm ring-4 ring-white/40"
+                    [class]="member.role === 'owner' ? 'bg-accent text-primary' : 'bg-primary text-white'">{{ initials(member.name) }}</span>
+            </div>
+            <div class="my-auto">
+              <h3 class="font-headline text-title-lg text-primary">{{ member.name }}</h3>
+              <p class="text-body-sm text-on-surface-variant">{{ member.role | titlecase }}</p>
+            </div>
+            @if (member.role !== 'owner') {
+              <div class="grid grid-cols-2 gap-2 border-t border-outline pt-3">
+                <button type="button" class="button-outline !px-1 !text-xs" [disabled]="request.pending()" (click)="password.reset(); resetTarget.set(member)">Reset password</button>
+                <button type="button" class="button-outline !px-1 !text-xs" [class.text-error]="member.is_active" [disabled]="request.pending()" (click)="toggle(member)">{{ member.is_active ? 'Deactivate' : 'Activate' }}</button>
+              </div>
+            }
+          </article>
         }
-      </article>
+        @for (item of invitations(); track item.id) {
+          <article class="panel flex min-w-0 flex-col gap-4 !p-4 text-center [overflow-wrap:anywhere]">
+            <div class="relative flex aspect-video items-center justify-center rounded-xl bg-amber-50">
+              <span class="absolute right-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-amber-800">Pending invitation</span>
+              <span aria-hidden="true" class="mt-5 grid size-16 place-items-center rounded-full bg-amber-100 font-headline text-2xl font-bold text-amber-900 ring-4 ring-white">{{ initials(item.name) }}</span>
+            </div>
+            <div class="my-auto">
+              <h3 class="font-headline text-title-lg text-primary">{{ item.name }}</h3>
+              <p class="text-body-sm text-on-surface-variant">{{ item.role | titlecase }} · Expires {{ item.expires_at | date:'mediumDate' }}</p>
+            </div>
+            <div class="grid border-t border-outline pt-3">
+              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="cancel(item.id)">Cancel invite</button>
+            </div>
+          </article>
+        }
+      </div>
     }
   </section>
   @if (resetTarget(); as member) {

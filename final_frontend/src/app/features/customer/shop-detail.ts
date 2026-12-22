@@ -13,7 +13,7 @@ import { Appointment, QueueEntry } from '../../core/api/shop.models';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
-@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets, QuickCustomerAuth], templateUrl: './shop-detail.html' })
+@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets, QuickCustomerAuth], templateUrl: './shop-detail.html', styleUrl: './shop-detail.css' })
 export class ShopDetail {
   private readonly api = inject(ShopsService);
   private readonly sessions = inject(SessionService);
@@ -57,8 +57,25 @@ export class ShopDetail {
   protected readonly selectionKeys = signal<string[]>([]);
   protected readonly showQuickAuth = signal(false);
   protected readonly catalogTab = signal<'services' | 'packages'>('services');
-  protected readonly activeServices = computed(() => (this.shop()?.services ?? []).filter(service => service.is_active));
-  protected readonly activePackages = computed(() => (this.shop()?.packages ?? []).filter(item => item.is_active));
+  protected readonly menuSearch = signal('');
+  protected readonly activeServices = computed(() => {
+    const q = this.menuSearch().trim().toLowerCase();
+    return (this.shop()?.services ?? []).filter(service => service.is_active && (!q || service.name.toLowerCase().includes(q) || (service.description ?? '').toLowerCase().includes(q)));
+  });
+  protected readonly activePackages = computed(() => {
+    const q = this.menuSearch().trim().toLowerCase();
+    return (this.shop()?.packages ?? []).filter(item => item.is_active && (!q || item.name.toLowerCase().includes(q) || (item.items ?? []).some(s => s.name.toLowerCase().includes(q))));
+  });
+  protected readonly menu = computed(() => [
+    ...(this.shop()?.services ?? []).filter(s => s.is_active).map(s => ({ key: 'service:' + s.id, name: s.name, price: s.price_rupees, minutes: s.duration_minutes })),
+    ...(this.shop()?.packages ?? []).filter(p => p.is_active).map(p => ({ key: 'package:' + p.id, name: p.name, price: p.offer_price_rupees, minutes: p.total_duration_minutes })),
+  ]);
+  protected readonly selected = computed(() => {
+    const keys = new Set(this.selectionKeys());
+    return this.menu().filter(item => keys.has(item.key));
+  });
+  protected readonly subtotal = computed(() => this.selected().reduce((sum, item) => sum + item.price, 0));
+  protected readonly duration = computed(() => this.selected().reduce((sum, item) => sum + item.minutes, 0));
   protected readonly selectedServiceCount = computed(() => this.selectionKeys().filter(key => key.startsWith('service:')).length);
   protected readonly selectedPackageCount = computed(() => this.selectionKeys().filter(key => key.startsWith('package:')).length);
   protected readonly todayDate = new Date().toLocaleDateString('en-CA');
@@ -78,6 +95,8 @@ export class ShopDetail {
       const nextId = Number(params.get('id'));
       if (!nextId) return;
       this.shopId = nextId;
+      this.selectionKeys.set([]);
+      this.menuSearch.set('');
       this.queue.set([]);
       this.appointments.set([]);
       this.offers.set([]);
@@ -258,6 +277,12 @@ export class ShopDetail {
   }
 
   protected submit(): void {
+    if (this.selected().length !== this.selectionKeys().length) {
+      this.selectionKeys.set(this.selected().map(item => item.key));
+      this.clearSlots();
+      this.action.error.set('The menu changed. Please review your selection.');
+      return;
+    }
     if (!this.selectionKeys().length) {
       this.action.error.set('Choose at least one service or package first.');
       return;

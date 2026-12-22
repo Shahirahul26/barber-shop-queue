@@ -9,34 +9,7 @@ import { RequestState } from '../../shared/request-state';
 import { ShopManagement, StaffIdentity } from './shop-management';
 import { ShopPage } from './shop-page';
 
-@Component({ imports: [ShopPage, RouterLink, ReactiveFormsModule, RequestFeedback, TitleCasePipe], template: `
-  <app-shop-page title="Profile">
-    <section class="flex flex-wrap items-center gap-4 rounded-[24px] bg-surface-container p-4 sm:p-6">
-      <span class="grid size-14 place-items-center rounded-2xl bg-primary text-title-lg text-white">{{ initials() }}</span>
-      <div><h2 class="font-display text-display-md-mobile sm:text-display-md">{{ profile()?.name || 'Staff profile' }}</h2>
-      <p class="text-body-sm">{{ profile()?.role | titlecase }} · {{ shop()?.name }}</p></div>
-    </section>
-    <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
-    @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
-    <div class="grid items-start gap-4 lg:grid-cols-[7fr_5fr]">
-      <form class="panel grid gap-4 sm:grid-cols-2" (submit)="$event.preventDefault(); save()">
-        <h2 class="font-headline text-headline-md sm:col-span-2">Personal details</h2>
-        <label>Full name<input [formControl]="name" required autocomplete="name"></label>
-        <label>Mobile number<input readonly [value]="profile()?.phone ?? ''" type="tel"></label>
-        <label>Email address<input readonly [value]="profile()?.email ?? ''" type="email"></label>
-        <label>Role in shop<input readonly [value]="profile()?.role ?? ''"></label>
-        <button class="button !bg-accent !text-on-accent sm:justify-self-start" [disabled]="request.pending() || !profile()">Save changes</button>
-      </form>
-      <div class="grid gap-4">
-        <article class="panel grid gap-2"><h2 class="font-headline text-headline-md">Linked shop</h2><p>{{ shop()?.name }}</p><p class="muted">{{ shop()?.address }}</p></article>
-        <article class="panel grid gap-3"><h2 class="font-headline text-headline-md">Security &amp; session</h2>
-          <a class="link" routerLink="/staff/settings">Change password or MPIN</a>
-          <button class="button-outline justify-self-start" [disabled]="request.pending()" (click)="signOutAll()">Sign out all devices</button>
-        </article>
-      </div>
-    </div>
-  </app-shop-page>
-` })
+@Component({ imports: [ShopPage, RouterLink, ReactiveFormsModule, RequestFeedback, TitleCasePipe], templateUrl: './profile.html' })
 export class StaffProfile {
   private readonly api = inject(ShopManagement);
   private readonly sessions = inject(SessionService);

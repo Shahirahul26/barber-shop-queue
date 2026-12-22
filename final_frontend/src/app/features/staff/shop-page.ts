@@ -36,7 +36,7 @@ import { ShopLinks } from './shop-links';
       </aside>
       <div class="min-w-0">
         <header class="border-b border-outline bg-surface px-4 py-4 sm:px-8">
-          <h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg">{{ title() }}</h1>
+          <h1 class="font-headline text-headline-[24px]-mobile sm:text-headline-[30px]">{{ title() }}</h1>
         </header>
         <main class="grid max-w-6xl gap-4 p-4 sm:p-8"><ng-content /></main>
       </div>

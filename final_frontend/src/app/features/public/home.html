@@ -1,20 +1,31 @@
 <a class="sr-only focus:not-sr-only focus:p-3" href="#top">Skip to content</a>
 <dialog #installHelp aria-labelledby="install-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-6 shadow-xl backdrop:bg-brand-deep/70">
   <h2 id="install-title" class="page-title">Get GroomNize on your device</h2>
-  <p class="muted mt-3">Open your browser menu and choose Install app or Add to Home Screen when available.</p>
+  <h3 class="mt-4 font-semibold">iPhone or iPad</h3>
+  <ol class="muted mt-2 list-decimal space-y-2 pl-5">
+    <li>Open this page in Safari and tap <strong>Share</strong> in the toolbar or page menu.</li>
+    <li>Choose <strong>Add to Home Screen</strong>.</li>
+    <li>Turn on <strong>Open as Web App</strong> if available, then tap <strong>Add</strong>.</li>
+  </ol>
+  <h3 class="mt-4 font-semibold">Other devices</h3>
+  <p class="muted mt-2">Open your browser menu and choose Install app or Add to Home Screen when available.</p>
   <button type="button" class="button mt-5" (click)="installHelp.close()" autofocus>Done</button>
 </dialog>
 @if (mobile()) {
 <!-- Mobile Top Header -->
   <header class="sticky top-0 z-40 bg-surface border-b border-outline">
-    <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
-      <a href="#top" class="flex items-center gap-gutter-sm">
+    <div class="px-3 sm:px-gutter-md h-14 flex items-center justify-between gap-2">
+      <a href="#top" class="flex min-w-0 items-center gap-1.5">
         <img src="/static/groomnize-icon.png" alt="GroomNize" width="32" height="32" class="w-8 h-8 rounded-[8px] object-cover">
-        <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
+        <span class="sr-only min-[360px]:not-sr-only font-headline text-lg sm:text-headline-md text-on-surface">GroomNize</span>
       </a>
 
-      <div class="flex items-center gap-gutter-xs">
-        <a href="#portal" class="inline-flex items-center px-3 py-1.5 rounded-[12px] bg-primary text-on-primary">
+      <div class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+        <button type="button" (click)="menuOpen.set(false); installHelp.showModal()" aria-haspopup="dialog"
+                class="inline-flex h-10 items-center rounded-xl border border-outline bg-surface-card px-2 sm:px-3 font-label text-label-lg text-on-surface">
+          Get App
+        </button>
+        <a href="#portal" class="inline-flex h-10 items-center px-2 sm:px-3 rounded-[12px] bg-primary text-on-primary">
           <span class="font-label text-label-lg">Sign In</span>
         </a>
         <button id="menu-toggle" type="button" aria-label="Open menu" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-drawer" (click)="menuOpen.update(toggleMenu)" class="inline-flex items-center justify-center w-9 h-9 rounded-[12px] border border-outline bg-surface-card text-on-surface">
