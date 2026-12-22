@@ -1,12 +1,18 @@
 <app-customer-header />
 <main>
-  <section id="explore-shops" class="wrap grid gap-5 py-gutter-lg sm:py-section-lg">
-    <div class="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-      <div><h2 class="font-display text-display-md-mobile sm:text-display-md">Choose a salon, parlour, or barber</h2><p class="mt-2 text-body-md text-on-surface-variant">Check live wait times or reserve a time slot.</p></div>
+  <section id="explore-shops" class="wrap grid gap-6 py-gutter-lg sm:py-section-lg">
+    <div class="hero-5d grid gap-4 rounded-[28px] p-5 text-white sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end">
+      <div>
+        <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-label-sm uppercase tracking-wider text-accent">
+          <span class="live-dot" aria-hidden="true"></span>Live salons &amp; barbers
+        </span>
+        <h2 class="mt-3 font-display text-display-md-mobile text-white sm:text-display-md">Choose a salon, parlour, or barber</h2>
+        <p class="mt-2 text-body-md text-white/80">Check live wait times or reserve an instant time slot.</p>
+      </div>
       <div class="flex flex-wrap items-end gap-2">
-        <label class="min-w-0 flex-1 lg:w-60">Search shops<input type="search" [formControl]="search" placeholder="Search by shop or area"></label>
-        <button type="button" class="button-outline gap-2" [disabled]="request.pending()" (click)="nearby()"><span class="material-symbols-outlined" aria-hidden="true">my_location</span>Use my location</button>
-        @if (nearbyOnly()) { <button type="button" class="button-outline" [disabled]="request.pending()" (click)="showAll()">Show all shops</button> }
+        <label class="min-w-0 flex-1 text-white/90 lg:w-64">Search shops<input type="search" [formControl]="search" placeholder="Search by shop or area" class="!border-white/20 !bg-white/95 !text-ink"></label>
+        <button type="button" class="button !bg-accent !text-on-accent gap-2" [disabled]="request.pending()" (click)="nearby()"><span class="material-symbols-outlined" aria-hidden="true">my_location</span>Near me</button>
+        @if (nearbyOnly()) { <button type="button" class="button-outline !border-white/30 !bg-white/10 !text-white" [disabled]="request.pending()" (click)="showAll()">Show all</button> }
       </div>
     </div>
     <div class="flex flex-wrap gap-2" aria-label="Shop categories">
@@ -20,17 +26,18 @@
     <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       @for (shop of visible(); track shop.id) {
-        <article class="flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-outline bg-white shadow-sm">
+        <article class="card-5d flex min-w-0 flex-col overflow-hidden !p-0">
           <a [routerLink]="['/customer/shops', shop.id]" class="relative block aspect-video overflow-hidden">
-            <img [src]="image(shop)" [alt]="shop.name" loading="lazy" class="h-full w-full object-cover transition-transform duration-300 hover:scale-105">
+            <img [src]="image(shop)" [alt]="shop.name" loading="lazy" class="h-full w-full object-cover transition-transform duration-500 hover:scale-105">
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
             <div class="absolute inset-x-3 top-3 flex flex-wrap justify-between gap-2">
               <div class="flex flex-wrap gap-1.5">
-                <span class="rounded-full bg-white px-3 py-1 text-label-sm">{{ categoryLabel(shop) }}</span>
+                <span class="rounded-full bg-white/90 px-3 py-1 text-label-sm backdrop-blur-md">{{ categoryLabel(shop) }}</span>
                 @if (visitedShopIds().includes(shop.id)) {
-                  <span class="rounded-full bg-accent px-2.5 py-1 text-label-sm text-on-accent">Visited</span>
+                  <span class="rounded-full bg-accent px-2.5 py-1 text-label-sm text-on-accent shadow-sm">Visited</span>
                 }
               </div>
-              @if (shop.rating_count) { <span class="rounded-full bg-white px-3 py-1 text-label-sm">★ {{ shop.average_rating }} ({{ shop.rating_count }})</span> }
+              @if (shop.rating_count) { <span class="rounded-full bg-white/90 px-3 py-1 text-label-sm font-semibold backdrop-blur-md">★ {{ shop.average_rating }} ({{ shop.rating_count }})</span> }
             </div>
           </a>
           <div class="flex flex-1 flex-col gap-3 p-4 sm:p-5">
@@ -39,7 +46,7 @@
               @if (shop.is_closed_today) {
                 <span class="rounded-full bg-warning px-2.5 py-1 text-on-warning">Closed today{{ shop.today_closed_reason ? ' · ' + shop.today_closed_reason : '' }}</span>
               } @else {
-                <span class="rounded-full bg-surface-container px-2.5 py-1">{{ shop.waiting_count }} waiting</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-1"><span class="live-dot" aria-hidden="true"></span>{{ shop.waiting_count }} waiting</span>
                 <span class="rounded-full bg-surface-container-low px-2.5 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.estimated_wait_minutes + ' min estimated' }}</span>
               }
             </p>
@@ -47,7 +54,7 @@
               @for (service of shop.services.slice(0, 3); track service.id) { <li class="flex justify-between gap-2"><span>{{ service.name }}</span><span>₹{{ service.price_rupees }}</span></li> }
             </ul>
             <div class="mt-auto flex flex-wrap gap-2 pt-2">
-              <a class="button !bg-accent !text-on-accent" [routerLink]="['/customer/shops', shop.id]">Join queue</a>
+              <a class="button !bg-accent !text-on-accent" [routerLink]="['/customer/shops', shop.id]" [queryParams]="{ mode: 'queue' }">Join queue</a>
               @if (shop.appointments_enabled) { <a class="button-outline" [routerLink]="['/customer/shops', shop.id]" [queryParams]="{ mode: 'appointment' }">Book slot</a> }
             </div>
             <div class="flex flex-wrap justify-between gap-3 text-body-sm">

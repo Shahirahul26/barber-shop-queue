@@ -90,7 +90,42 @@ class CustomerUser(Base):
     mpin_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     mpin_failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
     mpin_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    referral_code: Mapped[str | None] = mapped_column(String(24), unique=True, nullable=True, index=True)
+    referred_by_customer_id: Mapped[int | None] = mapped_column(ForeignKey("customer_users.id"), nullable=True, index=True)
+    referral_rewarded: Mapped[bool] = mapped_column(Boolean, default=False)
+    wallet_balance_rupees: Mapped[int] = mapped_column(Integer, default=0)
+    free_booking_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    google_sub: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True, index=True)
+    facebook_id: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True, index=True)
+    whatsapp_phone: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    auth_provider: Mapped[str] = mapped_column(String(20), default="otp")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class WalletTransaction(Base):
+    __tablename__ = "wallet_transactions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customer_users.id"), index=True)
+    tx_type: Mapped[str] = mapped_column(String(40), index=True)
+    amount_rupees: Mapped[int] = mapped_column(Integer)
+    balance_after: Mapped[int] = mapped_column(Integer)
+    appointment_id: Mapped[int | None] = mapped_column(ForeignKey("appointments.id"), nullable=True, index=True)
+    referred_customer_id: Mapped[int | None] = mapped_column(ForeignKey("customer_users.id"), nullable=True, index=True)
+    note: Mapped[str | None] = mapped_column(String(240), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class PlatformAlert(Base):
+    __tablename__ = "platform_alerts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int | None] = mapped_column(ForeignKey("shops.id"), nullable=True, index=True)
+    alert_type: Mapped[str] = mapped_column(String(50), index=True)
+    severity: Mapped[str] = mapped_column(String(20), default="warning")
+    title: Mapped[str] = mapped_column(String(160))
+    message: Mapped[str] = mapped_column(Text)
+    is_resolved: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class StaffUser(Base):
@@ -243,6 +278,7 @@ class Service(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True)
     name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str | None] = mapped_column(String(300), nullable=True)
     duration_minutes: Mapped[int] = mapped_column(Integer)
     sell_price_rupees: Mapped[int | None] = mapped_column(Integer, nullable=True)
     discount_type: Mapped[str] = mapped_column(String(20), default="none")
@@ -325,6 +361,17 @@ class PushSubscription(Base):
     queue_entry: Mapped[QueueEntry] = relationship(back_populates="push_subscriptions")
 
 
+class StaffPushSubscription(Base):
+    __tablename__ = "staff_push_subscriptions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    staff_user_id: Mapped[int] = mapped_column(ForeignKey("staff_users.id", ondelete="CASCADE"), index=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(255))
+    auth: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
 class Appointment(Base):
     __tablename__ = "appointments"
     __table_args__ = (UniqueConstraint("shop_id", "booking_day", "daily_booking_number", name="uq_appointment_daily_token"),)
@@ -349,6 +396,12 @@ class Appointment(Base):
     booking_day: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
     daily_booking_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="booked", index=True)
+    advance_fee_rupees: Mapped[int] = mapped_column(Integer, default=0)
+    wallet_used_rupees: Mapped[int] = mapped_column(Integer, default=0)
+    gateway_paid_rupees: Mapped[int] = mapped_column(Integer, default=0)
+    payment_status: Mapped[str] = mapped_column(String(30), default="not_required")
+    cancelled_by_role: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     shop: Mapped[Shop] = relationship(back_populates="appointments")
     service: Mapped[Service] = relationship()

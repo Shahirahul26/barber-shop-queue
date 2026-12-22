@@ -1,7 +1,8 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Shop } from '../../core/api/shop.models';
+import { CustomerWallet, Shop } from '../../core/api/shop.models';
 import { ShopsService } from '../../core/api/shops.service';
 import { SavedShopsService } from '../../core/api/saved-shops.service';
 import { CustomerProfile } from '../../core/auth/auth.models';
@@ -12,7 +13,7 @@ import { RequestFeedback } from '../../shared/request-feedback';
 import { RequestState } from '../../shared/request-state';
 
 @Component({
-  imports: [CustomerHeader, ReactiveFormsModule, RouterLink, RequestFeedback],
+  imports: [DatePipe, CustomerHeader, ReactiveFormsModule, RouterLink, RequestFeedback],
   templateUrl: './profile.html',
 })
 export class Profile {
@@ -24,6 +25,10 @@ export class Profile {
   protected readonly profile = signal<CustomerProfile | null>(null);
   protected readonly request = new RequestState();
   protected readonly savedRequest = new RequestState();
+  protected readonly walletRequest = new RequestState();
+  protected readonly wallet = signal<CustomerWallet | null>(null);
+  protected readonly referralInput = new FormControl('', { nonNullable: true });
+  protected readonly walletNotice = signal('');
   protected readonly status = signal('');
   private readonly available = signal<Shop[]>([]);
   protected readonly savedShops = computed(() => this.available().filter(shop => this.saved.ids().includes(shop.id)));
@@ -40,6 +45,8 @@ export class Profile {
       this.profile.set(profile);
       this.form.setValue({ name: profile.name ?? '', date_of_birth: profile.date_of_birth ?? '', gender: profile.gender ?? '' });
     });
+    // Phase 1 Wallet & Referrals disabled for now
+    // void this.walletRequest.run(async () => this.wallet.set(await this.shops.customerWallet()));
     if (this.saved.ids().length) void this.savedRequest.run(async () => this.available.set(await this.shops.list()));
   }
 
@@ -56,6 +63,28 @@ export class Profile {
       const session = this.sessions.customer();
       if (session) this.sessions.acceptCustomer({ access_token: session.token, customer: profile });
       this.status.set('Personal details saved.');
+    });
+  }
+
+  protected copyReferralCode(): void {
+    const code = this.wallet()?.referral_code;
+    if (!code) return;
+    void navigator.clipboard?.writeText(code);
+    this.walletNotice.set(`Referral code ${code} copied!`);
+  }
+
+  protected applyReferral(): void {
+    const code = this.referralInput.value.trim().toUpperCase();
+    if (code.length < 4) {
+      this.walletRequest.error.set('Enter a valid referral code.');
+      return;
+    }
+    this.walletNotice.set('');
+    void this.walletRequest.run(async () => {
+      const updated = await this.shops.applyReferral(code);
+      this.wallet.set(updated);
+      this.referralInput.setValue('');
+      this.walletNotice.set(`Referral code applied! Complete your first service to unlock ₹${updated.referee_welcome_rupees} for you and ₹${updated.referrer_reward_rupees} for your friend.`);
     });
   }
 

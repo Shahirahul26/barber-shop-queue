@@ -29,6 +29,54 @@
       @if (status()) { <p role="status" class="text-body-md text-primary">{{ status() }}</p> }
     </article>
     <div class="grid content-start gap-4">
+      <!-- Phase 1 Wallet & Referrals disabled for now
+      <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-md">GroomNize Wallet &amp; Referrals</h2>
+          @if (wallet(); as w) {
+            <span class="rounded-full bg-accent px-3 py-1 font-mono text-title-md text-on-accent">₹{{ w.wallet_balance_rupees }}</span>
+          }
+        </div>
+        <app-request-feedback [pending]="walletRequest.pending()" [error]="walletRequest.error()" />
+        @if (walletNotice()) { <p role="status" class="pill">{{ walletNotice() }}</p> }
+        @if (wallet(); as w) {
+          <div class="grid gap-2 rounded-[16px] bg-surface-container-low p-4">
+            <p class="text-body-sm text-on-surface-variant">
+              Share your code! When a friend registers and completes their first service, you earn <strong>₹{{ w.referrer_reward_rupees }}</strong> and they get <strong>₹{{ w.referee_welcome_rupees }}</strong> in wallet tokens.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-xl border border-outline bg-white px-3 py-2 font-mono text-title-md text-primary">{{ w.referral_code }}</span>
+              <button type="button" class="button-outline" (click)="copyReferralCode()">Copy code</button>
+            </div>
+            <p class="text-xs text-on-surface-variant">Referrals: {{ w.total_referrals }} joined · {{ w.rewarded_referrals }} rewarded</p>
+          </div>
+          @if (!w.referred_by_applied) {
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="min-w-40 flex-1">Have a friend's referral code?
+                <input [formControl]="referralInput" maxlength="24" placeholder="e.g. GRMN-AB12CD">
+              </label>
+              <button type="button" class="button !bg-accent !text-on-accent" [disabled]="walletRequest.pending()" (click)="applyReferral()">Apply</button>
+            </div>
+          }
+          @if (w.transactions.length) {
+            <div class="grid gap-2 border-t border-outline pt-3">
+              <h3 class="text-title-md">Recent wallet activity</h3>
+              @for (tx of w.transactions.slice(0, 8); track tx.id) {
+                <div class="flex items-center justify-between gap-2 text-body-sm">
+                  <div class="min-w-0">
+                    <p class="truncate font-medium">{{ tx.note || tx.tx_type }}</p>
+                    <p class="text-xs text-on-surface-variant">{{ tx.created_at | date:'mediumDate' }}</p>
+                  </div>
+                  <span class="shrink-0 font-mono font-semibold" [class]="tx.amount_rupees >= 0 ? 'text-primary' : 'text-error'">
+                    {{ tx.amount_rupees >= 0 ? '+' : '' }}₹{{ tx.amount_rupees }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        }
+      </article>
+      -->
       <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 sm:p-6">
         <h2 class="font-headline text-headline-md">Saved salons &amp; parlours</h2>
         <app-request-feedback [pending]="savedRequest.pending()" [error]="savedRequest.error()" />

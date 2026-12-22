@@ -1,18 +1,17 @@
 <div class="min-h-dvh bg-surface lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-  <aside class="sticky top-0 z-30 grid content-start gap-3 bg-primary p-4 text-white lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-primary-container lg:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <a routerLink="/" class="flex items-center gap-2">
-        <img src="/static/groomnize-icon.png" alt="GroomNize" width="36" height="36" class="size-9 rounded-[8px] object-cover">
-        <span class="font-headline text-headline-md">GroomNize</span>
-      </a>
+  <aside class="sidebar-5d sticky top-0 z-30 grid content-start gap-3 p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-white/10 lg:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <p class="font-display text-2xl leading-tight tracking-tight text-accent wrap-break-word">{{ shop()?.name || 'My Salon' }}</p>
+        <a routerLink="/" class="mt-1 inline-flex items-center gap-1.5 text-xs text-white/70 transition-colors hover:text-white">
+          <img src="/static/groomnize-icon.png" alt="GroomNize" width="18" height="18" class="size-4.5 rounded-[4px] object-cover">
+          <span>GroomNize · Partner portal</span>
+        </a>
+      </div>
       @if (!barber) {
-        <button type="button" class="button !bg-accent !text-on-accent lg:hidden" [disabled]="request.pending()" (click)="select('walkIn')">+ Token</button>
+        <button type="button" class="button !min-h-9 !bg-accent !px-3 !py-1.5 !text-xs !text-on-accent lg:hidden" [disabled]="request.pending()" (click)="select('walkIn')">+ Token</button>
       }
     </div>
-    <p class="hidden text-label-sm uppercase text-white/75 lg:block">Partner portal</p>
-    @if (shop()?.name; as shopName) {
-      <p class="font-title text-title-md text-accent">{{ shopName }}</p>
-    }
     <nav aria-label="Shop operations" class="flex flex-wrap gap-1.5 lg:mt-4 lg:flex-col">
       <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
         [class]="tab() === 'queue' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
@@ -46,7 +45,7 @@
     </details>
   </aside>
   <div class="min-w-0">
-    <header class="border-b border-outline bg-surface px-4 py-4 sm:px-8 lg:sticky lg:top-0 lg:z-20">
+    <header class="glass-bar border-b border-outline px-4 py-4 sm:px-8 lg:sticky lg:top-0 lg:z-20">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p class="text-label-sm uppercase text-on-surface-variant">{{ shop()?.name || 'Shop dashboard' }} · {{ staff.role | titlecase }}</p>
@@ -59,6 +58,12 @@
           </h1>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button type="button" class="button-outline !min-h-10 !px-3" (click)="soundMuted.set(!soundMuted())" [attr.aria-pressed]="!soundMuted()">
+            {{ soundMuted() ? '🔇 Muted' : '🔔 Chime on' }}
+          </button>
+          @if (!pushEnabled()) {
+            <button type="button" class="button-outline !min-h-10 !px-3" [disabled]="request.pending()" (click)="enablePushAlerts()">Enable push alerts</button>
+          }
           <button type="button" class="button-outline" [disabled]="request.pending()" (click)="select(tab())">Refresh</button>
           @if (tab() === 'queue' || tab() === 'appointments') {
             @if (shop(); as currentShop) { @if (manage) {
@@ -74,15 +79,30 @@
     </header>
     <main class="grid max-w-5xl gap-4 p-4 sm:p-8">
       <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
+      @if (liveAlert(); as alert) {
+        <div class="card-5d-dark flex flex-wrap items-center justify-between gap-3 !p-4" role="status">
+          <div class="flex items-center gap-2.5">
+            <span class="live-dot" aria-hidden="true"></span>
+            <p class="font-title text-title-md text-accent">{{ alert.text }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="button !min-h-9 !bg-accent !px-3 !py-1 !text-xs !text-on-accent" (click)="select(alert.kind === 'appointment' ? 'appointments' : 'queue'); liveAlert.set(null)">View</button>
+            <button type="button" class="rounded-lg border border-white/30 px-2.5 py-1 text-xs text-white" (click)="liveAlert.set(null)">Dismiss</button>
+          </div>
+        </div>
+      }
       @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
       @if (tab() === 'queue') {
         <dl class="grid grid-cols-3 gap-2 sm:gap-4">
-          <div class="rounded-[16px] border border-outline bg-white p-3 sm:p-4"><dt class="text-body-sm text-on-surface-variant">Waiting now</dt><dd class="font-mono text-title-lg sm:text-mono-lg">{{ waiting().length }}</dd></div>
-          <div class="rounded-[16px] border border-outline bg-white p-3 sm:p-4"><dt class="text-body-sm text-on-surface-variant">In chair</dt><dd class="font-mono text-title-lg sm:text-mono-lg">{{ inChair() }}</dd></div>
-          <div class="rounded-[16px] border border-outline bg-white p-3 sm:p-4"><dt class="text-body-sm text-on-surface-variant">Avg. wait</dt><dd class="font-mono text-title-lg sm:text-mono-lg">{{ averageWait() }} <span class="text-body-sm">min</span></dd></div>
+          <div class="card-5d-dark !p-3 sm:!p-5">
+            <dt class="flex items-center gap-2 text-body-sm text-white/80"><span class="live-dot" aria-hidden="true"></span>Waiting now</dt>
+            <dd class="mt-1 font-mono text-title-lg text-accent sm:text-mono-lg">{{ waiting().length }}</dd>
+          </div>
+          <div class="card-5d !p-3 sm:!p-5"><dt class="text-body-sm text-on-surface-variant">In chair</dt><dd class="mt-1 font-mono text-title-lg text-primary sm:text-mono-lg">{{ inChair() }}</dd></div>
+          <div class="card-5d !p-3 sm:!p-5"><dt class="text-body-sm text-on-surface-variant">Avg. wait</dt><dd class="mt-1 font-mono text-title-lg text-primary sm:text-mono-lg">{{ averageWait() }} <span class="text-body-sm">min</span></dd></div>
         </dl>
         @for (entry of queue(); track entry.id) {
-          <article class="grid min-w-0 gap-3 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-6">
+          <article class="card-5d grid min-w-0 gap-3 !p-4 sm:!p-6">
             <div class="flex flex-wrap items-start gap-3">
               <span class="rounded-xl bg-primary px-3 py-2 font-mono text-title-lg text-white">{{ entry.token }}</span>
               <div class="min-w-0 flex-1">
@@ -143,22 +163,55 @@
             </div>
             <fieldset class="grid min-w-0 gap-2" aria-describedby="walk-in-service-status">
               <legend class="mb-2 text-title-md">Select services or packages&nbsp;<span class="text-error" aria-hidden="true">*</span></legend>
-              @for (service of shop()?.services ?? []; track service.id) {
-                @if (service.is_active) {
-                  <label class="flex items-center justify-between gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="queueForm.controls.service_ids.value.includes(service.id)">
-                    <input type="checkbox" [checked]="queueForm.controls.service_ids.value.includes(service.id)" (change)="toggleWalkInSelection('service_ids', service.id)">
-                    <span class="flex-1">{{ service.name }}<small class="block text-on-surface-variant">{{ service.duration_minutes }} min</small></span>
-                    <span>₹{{ service.price_rupees }}</span>
+              <div class="mb-2 flex w-fit flex-wrap gap-2 rounded-xl bg-surface-container-low p-1" role="group" aria-label="Choose between services and packages">
+                <button type="button" [disabled]="request.pending()"
+                  [class]="walkInCatalogTab() === 'services' ? 'button' : 'button-outline'"
+                  [attr.aria-pressed]="walkInCatalogTab() === 'services'"
+                  (click)="walkInCatalogTab.set('services')">
+                  Services@if (queueForm.controls.service_ids.value.length) { ({{ queueForm.controls.service_ids.value.length }}) }
+                </button>
+                <button type="button" [disabled]="request.pending()"
+                  [class]="walkInCatalogTab() === 'packages' ? 'button' : 'button-outline'"
+                  [attr.aria-pressed]="walkInCatalogTab() === 'packages'"
+                  (click)="walkInCatalogTab.set('packages')">
+                  Packages@if (queueForm.controls.package_ids.value.length) { ({{ queueForm.controls.package_ids.value.length }}) }
+                </button>
+              </div>
+              @if (walkInCatalogTab() === 'services') {
+                @for (service of activeServices(); track service.id) {
+                  <label class="flex items-start justify-between gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="queueForm.controls.service_ids.value.includes(service.id)">
+                    <input type="checkbox" class="mt-1" [checked]="queueForm.controls.service_ids.value.includes(service.id)" (change)="toggleWalkInSelection('service_ids', service.id)">
+                    <span class="min-w-0 flex-1">
+                      <span class="block font-medium">{{ service.name }}</span>
+                      <small class="block text-on-surface-variant">{{ service.duration_minutes }} min</small>
+                      @if (service.description) {
+                        <small class="mt-1 block text-on-surface-variant">{{ service.description }}</small>
+                      }
+                    </span>
+                    <span class="shrink-0">₹{{ service.price_rupees }}</span>
                   </label>
+                } @empty {
+                  <p class="rounded-[12px] border border-dashed border-outline p-3 text-body-sm text-on-surface-variant">No active services available.</p>
                 }
-              }
-              @for (item of shop()?.packages ?? []; track item.id) {
-                @if (item.is_active) {
-                  <label class="flex items-center justify-between gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="queueForm.controls.package_ids.value.includes(item.id)">
-                    <input type="checkbox" [checked]="queueForm.controls.package_ids.value.includes(item.id)" (change)="toggleWalkInSelection('package_ids', item.id)">
-                    <span class="flex-1">{{ item.name }}<small class="block text-on-surface-variant">{{ item.total_duration_minutes }} min · Package</small></span>
-                    <span>₹{{ item.offer_price_rupees }}</span>
+              } @else {
+                @for (item of activePackages(); track item.id) {
+                  <label class="flex items-start justify-between gap-3 rounded-[12px] border border-outline p-3" [class.bg-surface-container]="queueForm.controls.package_ids.value.includes(item.id)">
+                    <input type="checkbox" class="mt-1" [checked]="queueForm.controls.package_ids.value.includes(item.id)" (change)="toggleWalkInSelection('package_ids', item.id)">
+                    <span class="min-w-0 flex-1">
+                      <span class="block font-medium">{{ item.name }}</span>
+                      <small class="block text-on-surface-variant">{{ item.total_duration_minutes }} min · Package</small>
+                      @if (item.items?.length) {
+                        <span class="mt-1.5 flex flex-wrap gap-1.5">
+                          @for (svc of item.items; track $index) {
+                            <span class="rounded-full bg-surface-container-low px-2 py-0.5 text-xs text-on-surface-variant">{{ svc.name }} ({{ svc.duration_minutes }} min)</span>
+                          }
+                        </span>
+                      }
+                    </span>
+                    <span class="shrink-0">₹{{ item.offer_price_rupees }}</span>
                   </label>
+                } @empty {
+                  <p class="rounded-[12px] border border-dashed border-outline p-3 text-body-sm text-on-surface-variant">No active packages available.</p>
                 }
               }
               <p id="walk-in-service-status" class="text-body-sm" [class.text-error]="walkInAttempted() && !queueForm.controls.service_ids.value.length && !queueForm.controls.package_ids.value.length">
@@ -180,8 +233,16 @@
         @if (shop() && !shop()?.appointments_enabled) {
           <p class="rounded-xl bg-warning p-3 text-body-sm text-on-warning" role="status">New appointment bookings are currently paused for this shop.</p>
         }
+        @if (!barber && cancelQuota(); as quota) {
+          <p class="rounded-xl border px-3 py-2 text-body-sm"
+             [class]="quota.remaining_today === 0 ? 'border-error bg-error/10 text-error' : 'border-outline bg-surface-container-low text-on-surface-variant'"
+             role="status">
+            Shop cancellations left today: <strong>{{ quota.remaining_today }} / {{ quota.max_per_day }}</strong>
+            @if (quota.remaining_today === 0 && !staff.admin) { — Daily limit reached. Contact support or reschedule with the customer. }
+          </p>
+        }
         @for (item of appointments(); track item.id) {
-          <article class="grid gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+          <article class="card-5d grid gap-4 !p-4 sm:!p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
             <div class="flex min-w-0 flex-wrap items-start gap-3">
               <span class="rounded-xl bg-primary px-3 py-2 font-mono text-title-lg text-white">{{ item.token }}</span>
               <div class="min-w-0 flex-1">
@@ -199,7 +260,7 @@
                 <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="status(item, 'serving')">Check in &amp; start</button>
               }
               @if (item.status === 'serving') { <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="status(item, 'completed')">Complete</button> }
-              @if (!barber && item.status !== 'no_show') { <button class="button-outline !text-error" [disabled]="request.pending()" (click)="status(item, 'cancelled')">Cancel appointment</button> }
+              @if (!barber && item.status !== 'no_show') { <button class="button-outline !text-error" [disabled]="request.pending() || (!staff.admin && cancelQuota()?.remaining_today === 0)" (click)="status(item, 'cancelled')">Cancel appointment</button> }
             </div>
           </article>
         } @empty {

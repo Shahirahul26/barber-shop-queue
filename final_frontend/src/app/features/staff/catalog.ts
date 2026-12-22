@@ -22,6 +22,7 @@ export class Catalog {
   protected readonly suggestedPrice = computed(() => this.items().reduce((sum, item) => sum + item.sell_price_rupees, 0));
   protected readonly form = this.forms.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    description: ['', Validators.maxLength(300)],
     duration: [30, [Validators.required, Validators.min(5), Validators.max(this.packageMode ? 960 : 480)]],
     price: [0, [Validators.required, Validators.min(0), Validators.max(this.packageMode ? 200000 : 100000)]],
     discount: new FormControl<Discount>('none', { nonNullable: true }),
@@ -70,7 +71,7 @@ export class Catalog {
   protected editService(service: Service): void {
     this.editId.set(service.id);
     this.form.setValue({
-      name: service.name, duration: service.duration_minutes, price: service.sell_price_rupees ?? service.price_rupees,
+      name: service.name, description: service.description ?? '', duration: service.duration_minutes, price: service.sell_price_rupees ?? service.price_rupees,
       discount: service.discount_type ?? 'none', value: service.discount_value ?? 0, label: '',
     });
   }
@@ -79,7 +80,7 @@ export class Catalog {
     this.editId.set(asTemplate ? null : item.id);
     this.items.set([...(item.items ?? [])]);
     this.form.setValue({
-      name: asTemplate ? '' : item.name, duration: item.total_duration_minutes, price: item.sell_price_rupees ?? item.offer_price_rupees,
+      name: asTemplate ? '' : item.name, description: '', duration: item.total_duration_minutes, price: item.sell_price_rupees ?? item.offer_price_rupees,
       discount: item.discount_type ?? 'none', value: item.discount_value ?? 0, label: item.day_before_label ?? '',
     });
   }
@@ -87,7 +88,7 @@ export class Catalog {
   protected reset(): void { this.form.reset(); this.items.set([]); this.editId.set(null); }
 
   protected save(): void {
-    const { name, duration, price, discount, value, label } = this.form.getRawValue();
+    const { name, description, duration, price, discount, value, label } = this.form.getRawValue();
     if (this.form.invalid || name.trim().length < 2 || (discount === 'percent' && value > 100) ||
         (this.packageMode && (!this.items().length || this.items().length > 20))) {
       this.request.error.set('Check the name, duration, price, and discount. A package needs 1 to 20 items.');
@@ -98,7 +99,7 @@ export class Catalog {
       if (this.packageMode) {
         await this.api.savePackage({ ...pricing, total_duration_minutes: duration, day_before_label: label.trim() || null, items: this.items() }, this.editId());
       } else {
-        await this.api.saveService({ ...pricing, duration_minutes: duration }, this.editId());
+        await this.api.saveService({ ...pricing, description: description.trim() || null, duration_minutes: duration }, this.editId());
       }
       this.reset();
       this.notice.set(this.packageMode ? 'Package saved.' : 'Service saved.');

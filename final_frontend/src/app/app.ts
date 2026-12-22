@@ -40,7 +40,12 @@ import { SessionService } from './core/auth/session.service';
     @if (!standaloneLayout()) {
     <footer class="mt-12 border-t border-outline">
       <div class="wrap flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-ink-muted">
-        <span>GroomNize</span><a class="link" routerLink="/terms">Terms &amp; Conditions</a>
+        <span>GroomNize</span>
+        <div class="flex flex-wrap gap-4">
+          <a class="link" routerLink="/terms">Terms</a>
+          <a class="link" routerLink="/privacy">Privacy</a>
+          <a class="link" routerLink="/refund-policy">Refund Policy</a>
+        </div>
       </div>
     </footer>
     }

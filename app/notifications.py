@@ -3,10 +3,11 @@ import threading
 from datetime import datetime, timezone
 
 from pywebpush import WebPushException, webpush
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .models import PushSubscription, QueueStatus
+from .models import PushSubscription, QueueStatus, StaffPushSubscription, StaffUser
 from .queue_service import active_queue, queue_view
 
 
@@ -100,3 +101,66 @@ def send_offer_push_notifications(
     if removed:
         db.commit()
     return sent, failed
+
+
+def notify_shop_new_visit(
+    db: Session,
+    shop_id: int,
+    kind: str,
+    token: str,
+    customer_name: str,
+    service_name: str,
+    barber_id: int | None = None,
+    scheduled_label: str | None = None,
+) -> None:
+    """Send background Web Push alerts to shop owner/managers and assigned barber(s)."""
+    if not settings.vapid_private_key:
+        return
+    subs = list(db.scalars(select(StaffPushSubscription).where(StaffPushSubscription.shop_id == shop_id)).all())
+    if not subs:
+        return
+    staff_ids = {s.staff_user_id for s in subs}
+    staff_map = {u.id: u for u in db.scalars(select(StaffUser).where(StaffUser.id.in_(staff_ids))).all()}
+
+    targets: list[tuple[int, dict]] = []
+    seen_endpoints: set[str] = set()
+    for sub in subs:
+        if sub.endpoint in seen_endpoints:
+            continue
+        user = staff_map.get(sub.staff_user_id)
+        if user is None or not user.is_active:
+            continue
+        # Notify owners/managers/receptionists/admins always; notify barber if unassigned or assigned to them.
+        if user.role == "barber" and barber_id is not None and user.barber_id != barber_id:
+            continue
+        seen_endpoints.add(sub.endpoint)
+        targets.append((sub.id, {"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}}))
+
+    if not targets:
+        return
+
+    if kind == "appointment":
+        title = f"New Appointment {token} · {customer_name}"
+        body = f"{service_name}" + (f" · {scheduled_label}" if scheduled_label else "")
+        url = "/staff/dashboard?view=appointments"
+    else:
+        title = f"New Queue Token {token} · {customer_name}"
+        body = f"{service_name} joined the live queue"
+        url = "/staff/dashboard"
+
+    payload_json = json.dumps({"title": title, "body": body, "url": url})
+
+    def _send_staff_batch(items: list[tuple[int, dict]]) -> None:
+        for _, sub_info in items:
+            try:
+                webpush(
+                    subscription_info=sub_info,
+                    data=payload_json,
+                    vapid_private_key=settings.vapid_private_key,
+                    vapid_claims={"sub": settings.vapid_subject},
+                    timeout=5,
+                )
+            except WebPushException:
+                pass
+
+    threading.Thread(target=_send_staff_batch, args=(targets,), daemon=True).start()

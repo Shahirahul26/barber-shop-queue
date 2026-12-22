@@ -2,7 +2,18 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { authenticated } from '../auth/session.interceptor';
-import { Appointment, AppointmentStatus, BookingGuest, CreateService, PublicOffer, QueueAction, QueueEntry, RatingInput, Service, Shop, ShopRatingsResponse, Slot, StaffMember, VisitHistoryItem, VisitRequest, VisitSelection } from './shop.models';
+import { Appointment, AppointmentStatus, BookingGuest, CreateService, CustomerWallet, PublicOffer, QueueAction, QueueEntry, RatingInput, Service, Shop, ShopCancelQuota, ShopRatingsResponse, Slot, StaffMember, VisitHistoryItem, VisitRequest, VisitSelection } from './shop.models';
+
+export interface ShopSocketEvent {
+  type: 'queue.changed' | 'new_queue_entry' | 'new_appointment';
+  shop_id?: number;
+  token?: string;
+  customer_name?: string;
+  service_name?: string;
+  barber_id?: number | null;
+  barber_name?: string | null;
+  scheduled_label?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ShopsService {
@@ -16,6 +27,11 @@ export class ShopsService {
   shopOffers(id: number) { return firstValueFrom(this.http.get<PublicOffer[]>(`/api/shops/${id}/offers`)); }
   shopRatings(id: number) { return firstValueFrom(this.http.get<ShopRatingsResponse>(`/api/shops/${id}/ratings`)); }
   customerHistory() { return firstValueFrom(this.http.get<VisitHistoryItem[]>('/api/customer-auth/history', authenticated('customer'))); }
+  customerWallet() { return firstValueFrom(this.http.get<CustomerWallet>('/api/customer-auth/wallet', authenticated('customer'))); }
+  applyReferral(referral_code: string) {
+    return firstValueFrom(this.http.post<CustomerWallet>('/api/customer-auth/apply-referral', { referral_code }, authenticated('customer')));
+  }
+  shopCancelQuota(id: number) { return firstValueFrom(this.http.get<ShopCancelQuota>(`/api/shops/${id}/cancel-quota`, authenticated('staff'))); }
   submitRating(payload: RatingInput) { return firstValueFrom(this.http.post<{ rated: boolean }>('/api/ratings', payload)); }
 
   async slots(id: number, date: string, selection: VisitSelection): Promise<Slot[]> {
@@ -48,7 +64,7 @@ export class ShopsService {
     return firstValueFrom(this.http.get<Appointment[]>('/api/customer-auth/active-appointments', { ...authenticated('customer'), params }));
   }
 
-  watchShop(shopId: number, onChange: () => void): () => void {
+  watchShop(shopId: number, onChange: (event?: ShopSocketEvent) => void): () => void {
     let closed = false;
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -56,7 +72,11 @@ export class ShopsService {
     const connect = () => {
       if (closed) return;
       socket = new WebSocket(`${protocol}//${location.host}/ws/shops/${shopId}`);
-      socket.onmessage = () => onChange();
+      socket.onmessage = (msg) => {
+        let parsed: ShopSocketEvent | undefined;
+        try { parsed = JSON.parse(msg.data) as ShopSocketEvent; } catch { parsed = undefined; }
+        onChange(parsed);
+      };
       socket.onclose = () => {
         if (!closed) reconnectTimer = setTimeout(connect, 3000);
       };
@@ -67,6 +87,20 @@ export class ShopsService {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (socket && socket.readyState <= WebSocket.OPEN) socket.close();
     };
+  }
+
+  vapidPublicKey() {
+    return firstValueFrom(this.http.get<{ enabled: boolean; public_key: string }>('/api/push/vapid-public-key'));
+  }
+
+  subscribeStaffPush(shopId: number, payload: { endpoint: string; p256dh: string; auth: string }) {
+    const params = new HttpParams().set('shop_id', shopId);
+    return firstValueFrom(this.http.post<{ subscribed: boolean }>('/api/staff/push-subscribe', payload, { ...authenticated('staff'), params }));
+  }
+
+  unsubscribeStaffPush(endpoint?: string) {
+    const params = endpoint ? new HttpParams().set('endpoint', endpoint) : undefined;
+    return firstValueFrom(this.http.delete<{ subscribed: boolean }>('/api/staff/push-subscribe', { ...authenticated('staff'), params }));
   }
 
   cancelVisit(public_token: string, kind: 'queue' | 'appointment') {

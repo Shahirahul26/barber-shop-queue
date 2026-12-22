@@ -34,13 +34,13 @@ from .config import settings, validate_production_settings
 from .email_service import get_last_smtp_status, send_customer_otp_email, send_offer_campaign_email, send_password_reset_email, send_shop_approval_email, send_team_invite_email, smtp_is_configured, test_smtp_connection
 from .sms_service import send_customer_otp_sms, sms_is_configured
 from .database import Base, SessionLocal, engine, get_db
-from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, ShopClosedDate, StaffUser, TeamInvitation, TrustedDeviceSession
+from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformAlert, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, ShopClosedDate, StaffPushSubscription, StaffUser, TeamInvitation, TrustedDeviceSession, WalletTransaction
 from .media_service import save_media_asset
-from .notifications import notify_queue_milestones, send_offer_push_notifications
+from .notifications import notify_queue_milestones, notify_shop_new_visit, send_offer_push_notifications
 from .queue_service import active_queue, estimated_waits, queue_metrics, queue_view, queue_views_batch
 from .realtime import manager
 from .schemas import (
-    AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest, age_from_dob,
+    AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, CustomerSocialCompleteIn, CustomerSocialGoogleIn, CustomerWalletOut, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest, PlatformAlertOut, ReferralApplyIn, ShopCancelQuotaOut, StaffPushSubscribeIn, WalletTransactionOut, age_from_dob,
     AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
     PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServicePackageCreate, ServicePackageOut, ServicePackageUpdate, ServiceUpdate, ShopClosedDateCreate, ShopClosedDateOut, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
@@ -48,6 +48,18 @@ from .schemas import (
 )
 from .security import create_access_token, create_customer_token, create_mpin_verification_token, current_staff, decode_access_token, hash_password, verify_password
 from .scheduling import appointment_buffer_minutes, barber_provides_services, calculate_available_slots_fast, eligible_barbers, next_reservation, scheduled_windows, shop_window, shop_zone
+from .wallet import (
+    MAX_SHOP_CANCELS_PER_DAY,
+    REFEREE_WELCOME_RUPEES,
+    REFERRER_REWARD_RUPEES,
+    apply_referral_code,
+    award_referral_on_first_completion,
+    enforce_shop_daily_cancel_limit,
+    ensure_customer_wallet_defaults,
+    handle_emergency_closed_date,
+    refund_appointment_to_wallet,
+    shop_cancellations_today,
+)
 
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -249,6 +261,12 @@ def appointment_view(item: Appointment) -> dict:
         "barber_name": item.barber.name if item.barber else None,
         "scheduled_at": item.scheduled_at,
         "status": item.status,
+        "advance_fee_rupees": getattr(item, "advance_fee_rupees", 0) or 0,
+        "wallet_used_rupees": getattr(item, "wallet_used_rupees", 0) or 0,
+        "gateway_paid_rupees": getattr(item, "gateway_paid_rupees", 0) or 0,
+        "payment_status": getattr(item, "payment_status", "not_required") or "not_required",
+        "cancelled_by_role": getattr(item, "cancelled_by_role", None),
+        "cancelled_at": getattr(item, "cancelled_at", None),
     }
 
 
@@ -425,6 +443,24 @@ def ensure_schema_compatibility(db_engine):
             cu_cols = {c["name"] for c in insp.get_columns("customer_users")}
             if "date_of_birth" not in cu_cols:
                 stmts.append("ALTER TABLE customer_users ADD COLUMN date_of_birth DATE")
+            if "referral_code" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN referral_code VARCHAR(24)")
+            if "referred_by_customer_id" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN referred_by_customer_id INTEGER")
+            if "referral_rewarded" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN referral_rewarded BOOLEAN DEFAULT FALSE NOT NULL")
+            if "wallet_balance_rupees" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN wallet_balance_rupees INTEGER DEFAULT 0 NOT NULL")
+            if "free_booking_until" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN free_booking_until TIMESTAMP")
+            if "google_sub" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN google_sub VARCHAR(128)")
+            if "facebook_id" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN facebook_id VARCHAR(128)")
+            if "whatsapp_phone" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN whatsapp_phone VARCHAR(20)")
+            if "auth_provider" not in cu_cols:
+                stmts.append("ALTER TABLE customer_users ADD COLUMN auth_provider VARCHAR(20) DEFAULT 'otp' NOT NULL")
         if "shops" in tables:
             cols = {c["name"] for c in insp.get_columns("shops")}
             if "gender_type" not in cols:
@@ -439,6 +475,8 @@ def ensure_schema_compatibility(db_engine):
                 stmts.append("ALTER TABLE shops ADD COLUMN kyc_document_url VARCHAR(300)")
         if "services" in tables:
             scols = {c["name"] for c in insp.get_columns("services")}
+            if "description" not in scols:
+                stmts.append("ALTER TABLE services ADD COLUMN description VARCHAR(300)")
             if "sell_price_rupees" not in scols:
                 stmts.append("ALTER TABLE services ADD COLUMN sell_price_rupees INTEGER")
                 stmts.append("UPDATE services SET sell_price_rupees = price_rupees WHERE sell_price_rupees IS NULL")
@@ -452,6 +490,18 @@ def ensure_schema_compatibility(db_engine):
                 stmts.append("ALTER TABLE appointments ADD COLUMN package_ids JSON")
             if "buffer_minutes" not in acols:
                 stmts.append("ALTER TABLE appointments ADD COLUMN buffer_minutes INTEGER DEFAULT 5 NOT NULL")
+            if "advance_fee_rupees" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN advance_fee_rupees INTEGER DEFAULT 0 NOT NULL")
+            if "wallet_used_rupees" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN wallet_used_rupees INTEGER DEFAULT 0 NOT NULL")
+            if "gateway_paid_rupees" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN gateway_paid_rupees INTEGER DEFAULT 0 NOT NULL")
+            if "payment_status" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN payment_status VARCHAR(30) DEFAULT 'not_required' NOT NULL")
+            if "cancelled_by_role" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN cancelled_by_role VARCHAR(20)")
+            if "cancelled_at" not in acols:
+                stmts.append("ALTER TABLE appointments ADD COLUMN cancelled_at TIMESTAMP")
         for tbl in ("queue_entries", "appointments"):
             if tbl in tables:
                 tcols = {c["name"] for c in insp.get_columns(tbl)}
@@ -908,6 +958,178 @@ def google_login_config():
     return {"enabled": bool(settings.google_client_id), "client_id": settings.google_client_id}
 
 
+@app.get("/api/customer-auth/social/config")
+def customer_social_config():
+    return {
+        "google_enabled": bool(settings.google_client_id),
+        "google_client_id": settings.google_client_id,
+        "facebook_enabled": False,
+        "whatsapp_enabled": False,
+    }
+
+
+def _create_social_pending_token(provider: str, sub: str, email: str | None, name: str | None) -> str:
+    payload = {
+        "type": "customer_social",
+        "provider": provider,
+        "sub": sub,
+        "email": email,
+        "name": name,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm="HS256")
+
+
+@app.post("/api/customer-auth/social/google")
+def customer_google_login(payload: CustomerSocialGoogleIn, db: Session = Depends(get_db)):
+    if not settings.google_client_id:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured")
+    if google_id_token is None or google_requests is None:
+        raise HTTPException(status_code=501, detail="Google authentication library is not installed")
+    try:
+        identity = google_id_token.verify_oauth2_token(payload.credential, google_requests.Request(), settings.google_client_id)
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail="Google sign-in could not be verified") from exc
+    if not identity.get("email_verified"):
+        raise HTTPException(status_code=401, detail="Google account email is not verified")
+    google_sub = str(identity.get("sub") or "").strip()
+    email = str(identity.get("email") or "").strip().lower()
+    full_name = str(identity.get("name") or "").strip()
+    if not google_sub or not email:
+        raise HTTPException(status_code=401, detail="Google account details are incomplete")
+
+    customer = db.scalar(select(CustomerUser).where(or_(CustomerUser.google_sub == google_sub, func.lower(CustomerUser.email) == email)))
+    if customer and customer.name and (customer.age is not None or customer.date_of_birth is not None):
+        if not customer.google_sub:
+            customer.google_sub = google_sub
+        customer.is_verified = True
+        customer.terms_accepted_at = customer.terms_accepted_at or datetime.now(timezone.utc)
+        ensure_customer_wallet_defaults(db, customer)
+        if payload.referral_code:
+            apply_referral_code(db, customer, payload.referral_code)
+        db.commit()
+        return {
+            "needs_profile": False,
+            "access_token": create_customer_token(customer.id),
+            "token_type": "bearer",
+            "customer": _customer_view(customer),
+        }
+
+    social_token = _create_social_pending_token("google", google_sub, email, full_name or (customer.name if customer else ""))
+    return {
+        "needs_profile": True,
+        "social_token": social_token,
+        "prefill_name": (customer.name if customer and customer.name else full_name) or "",
+        "prefill_email": email,
+    }
+
+
+@app.post("/api/customer-auth/social/complete")
+def customer_social_complete(payload: CustomerSocialCompleteIn, db: Session = Depends(get_db)):
+    try:
+        claims = jwt.decode(payload.social_token, settings.secret_key, algorithms=["HS256"])
+    except jwt.PyJWTError as exc:
+        raise HTTPException(status_code=401, detail="Social sign-in session expired. Please try again.") from exc
+    if claims.get("type") != "customer_social":
+        raise HTTPException(status_code=401, detail="Invalid social sign-in token")
+
+    provider = str(claims.get("provider") or "google")
+    sub = str(claims.get("sub") or "").strip()
+    email = (str(claims.get("email") or "").strip().lower()) or None
+    now = datetime.now(timezone.utc)
+
+    conds = []
+    if provider == "google" and sub:
+        conds.append(CustomerUser.google_sub == sub)
+    elif provider == "facebook" and sub:
+        conds.append(CustomerUser.facebook_id == sub)
+    if email:
+        conds.append(func.lower(CustomerUser.email) == email)
+
+    customer = db.scalar(select(CustomerUser).where(or_(*conds))) if conds else None
+    if customer is None:
+        customer = CustomerUser(email=email, auth_provider=provider)
+        db.add(customer)
+        db.flush()
+
+    if provider == "google" and sub and not customer.google_sub:
+        customer.google_sub = sub
+    elif provider == "facebook" and sub and not customer.facebook_id:
+        customer.facebook_id = sub
+
+    customer.name = payload.name.strip()
+    customer.age = payload.age
+    if payload.phone and not customer.phone:
+        normalized = normalize_phone(payload.phone)
+        if normalized and not db.scalar(select(CustomerUser.id).where(CustomerUser.phone == normalized, CustomerUser.id != customer.id)):
+            customer.phone = normalized
+    customer.is_verified = True
+    customer.terms_accepted_at = customer.terms_accepted_at or now
+    ensure_customer_wallet_defaults(db, customer)
+    if payload.referral_code:
+        apply_referral_code(db, customer, payload.referral_code)
+    db.commit()
+    return {
+        "access_token": create_customer_token(customer.id),
+        "token_type": "bearer",
+        "customer": _customer_view(customer),
+    }
+
+
+@app.get("/api/push/vapid-public-key")
+def get_vapid_public_key():
+    return {
+        "enabled": bool(settings.vapid_public_key and settings.vapid_private_key),
+        "public_key": settings.vapid_public_key,
+    }
+
+
+@app.post("/api/staff/push-subscribe", status_code=201)
+def subscribe_staff_push(
+    payload: StaffPushSubscribeIn,
+    shop_id: int | None = Query(default=None),
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    target_shop_id = shop_id or staff.shop_id
+    if not target_shop_id:
+        raise HTTPException(status_code=400, detail="Select a shop before enabling notifications")
+    require_shop(staff, target_shop_id)
+    existing = db.scalar(select(StaffPushSubscription).where(StaffPushSubscription.endpoint == payload.endpoint))
+    if existing:
+        existing.staff_user_id = staff.id
+        existing.shop_id = target_shop_id
+        existing.p256dh = payload.p256dh
+        existing.auth = payload.auth
+    else:
+        db.add(
+            StaffPushSubscription(
+                staff_user_id=staff.id,
+                shop_id=target_shop_id,
+                endpoint=payload.endpoint,
+                p256dh=payload.p256dh,
+                auth=payload.auth,
+            )
+        )
+    db.commit()
+    return {"subscribed": True}
+
+
+@app.delete("/api/staff/push-subscribe")
+def unsubscribe_staff_push(
+    endpoint: str | None = Query(default=None),
+    staff: StaffUser = Depends(current_staff),
+    db: Session = Depends(get_db),
+):
+    stmt = select(StaffPushSubscription).where(StaffPushSubscription.staff_user_id == staff.id)
+    if endpoint:
+        stmt = stmt.where(StaffPushSubscription.endpoint == endpoint)
+    for row in db.scalars(stmt).all():
+        db.delete(row)
+    db.commit()
+    return {"subscribed": False}
+
+
 @app.post("/api/auth/google", response_model=TokenOut)
 def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     if not settings.google_client_id:
@@ -999,6 +1221,9 @@ def _customer_view(customer: CustomerUser) -> dict:
         "gender": customer.gender,
         "email": customer.email,
         "phone": customer.phone,
+        "referral_code": customer.referral_code,
+        "wallet_balance_rupees": customer.wallet_balance_rupees or 0,
+        "free_booking_until": customer.free_booking_until.isoformat() if customer.free_booking_until else None,
     }
 
 
@@ -1049,6 +1274,9 @@ def verify_customer_otp(payload: CustomerOtpVerify, db: Session = Depends(get_db
     customer.otp_hash = None
     customer.otp_expires_at = None
     customer.otp_attempts = 0
+    ensure_customer_wallet_defaults(db, customer)
+    if payload.referral_code:
+        apply_referral_code(db, customer, payload.referral_code)
     if payload.device_id:
         remember_device(db, device_id=payload.device_id, device_name=payload.device_name, customer_id=customer.id)
     db.commit()
@@ -1101,6 +1329,9 @@ def verify_firebase_phone(payload: FirebasePhoneVerify, db: Session = Depends(ge
     customer.otp_hash = None
     customer.otp_expires_at = None
     customer.otp_attempts = 0
+    ensure_customer_wallet_defaults(db, customer)
+    if payload.referral_code:
+        apply_referral_code(db, customer, payload.referral_code)
     db.commit()
     return {
         "first_time": False,
@@ -1191,8 +1422,70 @@ def update_customer_me(payload: CustomerProfileUpdate, request: Request, db: Ses
     customer.name = payload.name.strip()
     _apply_customer_age_or_dob(customer, payload.age, payload.date_of_birth)
     customer.gender = payload.gender
+    ensure_customer_wallet_defaults(db, customer)
     db.commit()
     return _customer_view(customer)
+
+
+# Phase 1 Wallet & Referrals endpoints disabled for now
+# @app.get("/api/customer-auth/wallet", response_model=CustomerWalletOut)
+# def customer_wallet(request: Request, db: Session = Depends(get_db)):
+#     customer = optional_customer(request, db)
+#     if customer is None:
+#         raise HTTPException(status_code=401, detail="Customer login required")
+#     ensure_customer_wallet_defaults(db, customer)
+#     db.commit()
+#     txs = list(
+#         db.scalars(
+#             select(WalletTransaction)
+#             .where(WalletTransaction.customer_id == customer.id)
+#             .order_by(WalletTransaction.created_at.desc(), WalletTransaction.id.desc())
+#             .limit(50)
+#         ).all()
+#     )
+#     referred_rows = list(
+#         db.scalars(select(CustomerUser).where(CustomerUser.referred_by_customer_id == customer.id)).all()
+#     )
+#     return {
+#         "wallet_balance_rupees": customer.wallet_balance_rupees or 0,
+#         "referral_code": customer.referral_code or "",
+#         "referrer_reward_rupees": REFERRER_REWARD_RUPEES,
+#         "referee_welcome_rupees": REFEREE_WELCOME_RUPEES,
+#         "free_booking_until": customer.free_booking_until,
+#         "referred_by_applied": customer.referred_by_customer_id is not None,
+#         "total_referrals": len(referred_rows),
+#         "rewarded_referrals": sum(1 for row in referred_rows if row.referral_rewarded),
+#         "transactions": [
+#             {
+#                 "id": tx.id,
+#                 "tx_type": tx.tx_type,
+#                 "amount_rupees": tx.amount_rupees,
+#                 "balance_after": tx.balance_after,
+#                 "appointment_id": tx.appointment_id,
+#                 "referred_customer_id": tx.referred_customer_id,
+#                 "note": tx.note,
+#                 "created_at": tx.created_at,
+#             }
+#             for tx in txs
+#         ],
+#     }
+#
+#
+# @app.post("/api/customer-auth/apply-referral", response_model=CustomerWalletOut)
+# def customer_apply_referral(payload: ReferralApplyIn, request: Request, db: Session = Depends(get_db)):
+#     customer = optional_customer(request, db)
+#     if customer is None:
+#         raise HTTPException(status_code=401, detail="Customer login required")
+#     ensure_customer_wallet_defaults(db, customer)
+#     if customer.referred_by_customer_id is not None:
+#         raise HTTPException(status_code=409, detail="A referral code has already been applied to your account.")
+#     has_completed_appt = db.scalar(select(Appointment.id).where(Appointment.customer_id == customer.id, Appointment.status == "completed"))
+#     has_completed_queue = db.scalar(select(QueueEntry.id).where(QueueEntry.customer_id == customer.id, QueueEntry.status == QueueStatus.COMPLETED))
+#     if has_completed_appt or has_completed_queue:
+#         raise HTTPException(status_code=400, detail="Referral codes can only be applied before your first completed service.")
+#     apply_referral_code(db, customer, payload.referral_code)
+#     db.commit()
+#     return customer_wallet(request, db)
 
 
 @app.get("/api/customer-auth/active-queue", response_model=QueueEntryOut | None)
@@ -1714,6 +2007,7 @@ async def add_service(shop_id: int, payload: ServiceCreate, staff: StaffUser = D
     service = Service(
         shop_id=shop_id,
         name=svc_name,
+        description=(payload.description.strip() or None) if payload.description else None,
         duration_minutes=payload.duration_minutes,
         sell_price_rupees=sell_price,
         discount_type=dtype,
@@ -1743,6 +2037,7 @@ async def update_service(service_id: int, payload: ServiceUpdate, staff: StaffUs
     base_sell = payload.sell_price_rupees if payload.sell_price_rupees is not None else (payload.price_rupees if payload.price_rupees is not None else service.sell_price_rupees or service.price_rupees)
     sell_price, dtype, dval, offer_price = compute_offer_price(base_sell, payload.discount_type, payload.discount_value)
     service.name = payload.name.strip()
+    service.description = (payload.description.strip() or None) if payload.description else None
     service.duration_minutes = payload.duration_minutes
     service.sell_price_rupees = sell_price
     service.discount_type = dtype
@@ -2173,6 +2468,27 @@ async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Ses
     entry.service, entry.barber = service, barber
     notify_queue_milestones(db, shop_id)
     await manager.queue_changed(shop_id)
+    if payload.source == "online":
+        await manager.notify_shop_event(
+            shop_id,
+            "new_queue_entry",
+            {
+                "token": entry.token_display,
+                "customer_name": entry.customer_name,
+                "service_name": service_names or "Service",
+                "barber_id": barber.id if barber else None,
+                "barber_name": barber.name if barber else None,
+            },
+        )
+        notify_shop_new_visit(
+            db,
+            shop_id,
+            kind="queue",
+            token=entry.token_display,
+            customer_name=entry.customer_name,
+            service_name=service_names or "Service",
+            barber_id=barber.id if barber else None,
+        )
     return queue_view(db, entry)
 
 
@@ -2300,10 +2616,29 @@ async def update_queue_entry(entry_id: int, payload: StaffAction, staff: StaffUs
             entry.priority_active = False
         entry.two_ahead_notified_at = None
         entry.next_notified_at = None
-    if entry.appointment_id and payload.action in ("complete", "cancel"):
+    if entry.appointment_id and payload.action == "cancel":
+        appointment = db.get(Appointment, entry.appointment_id)
+        if appointment and appointment.status != "cancelled":
+            shop_for_cancel = db.get(Shop, entry.shop_id)
+            if shop_for_cancel:
+                enforce_shop_daily_cancel_limit(db, shop_for_cancel, staff)
+            appointment.status = "cancelled"
+            appointment.cancelled_by_role = "admin" if staff.is_platform_admin else "staff"
+            appointment.cancelled_at = now
+            # Phase 1 Wallet refund disabled for now
+            # refund_appointment_to_wallet(
+            #     db,
+            #     appointment,
+            #     tx_type="admin_cancel_refund" if staff.is_platform_admin else "barber_cancel_refund",
+            #     note=f"Refund for appointment cancelled by {'admin' if staff.is_platform_admin else 'shop'}",
+            # )
+    elif entry.appointment_id and payload.action == "complete":
         appointment = db.get(Appointment, entry.appointment_id)
         if appointment:
-            appointment.status = "completed" if payload.action == "complete" else "cancelled"
+            appointment.status = "completed"
+    # Phase 1 Referral wallet reward disabled for now
+    # if payload.action == "complete":
+    #     award_referral_on_first_completion(db, entry.customer_id)
     db.commit()
     db.refresh(entry)
     notify_queue_milestones(db, entry.shop_id)
@@ -2579,7 +2914,14 @@ async def add_shop_closed_date(shop_id: int, payload: ShopClosedDateCreate, staf
         existing.reason = reason
     else:
         db.add(ShopClosedDate(shop_id=shop_id, closed_date=payload.closed_date, reason=reason))
-    audit(db, "shop.closed_date_added", staff, shop_id, f"{payload.closed_date.isoformat()}: {reason or ''}")
+    emergency = handle_emergency_closed_date(db, shop, payload.closed_date, reason, staff)
+    audit(
+        db,
+        "shop.closed_date_added",
+        staff,
+        shop_id,
+        f"{payload.closed_date.isoformat()}: {reason or ''} (affected={emergency['affected_count']}, refunded=₹{emergency['refunded_rupees']})",
+    )
     db.commit()
     await manager.queue_changed(shop_id)
     return get_shop(shop_id, db)
@@ -2605,6 +2947,57 @@ def admin_shops(staff: StaffUser = Depends(current_staff), db: Session = Depends
     shops = [get_shop(shop_id, db) for shop_id in db.scalars(select(Shop.id).order_by(Shop.id.desc())).all()]
     shops.sort(key=lambda s: (0 if s["approval_status"] == "pending" else 1 if s["approval_status"] == "approved" else 2))
     return shops
+
+
+@app.get("/api/admin/alerts", response_model=list[PlatformAlertOut])
+def admin_alerts(include_resolved: bool = Query(default=False), staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_platform_admin(staff)
+    stmt = select(PlatformAlert).order_by(PlatformAlert.is_resolved.asc(), PlatformAlert.created_at.desc())
+    if not include_resolved:
+        stmt = stmt.where(PlatformAlert.is_resolved.is_(False))
+    rows = list(db.scalars(stmt.limit(100)).all())
+    shop_ids = {r.shop_id for r in rows if r.shop_id}
+    shop_names = {s.id: s.name for s in db.scalars(select(Shop).where(Shop.id.in_(shop_ids))).all()} if shop_ids else {}
+    return [
+        {
+            "id": r.id,
+            "shop_id": r.shop_id,
+            "shop_name": shop_names.get(r.shop_id) if r.shop_id else None,
+            "alert_type": r.alert_type,
+            "severity": r.severity,
+            "title": r.title,
+            "message": r.message,
+            "is_resolved": r.is_resolved,
+            "created_at": r.created_at,
+            "resolved_at": r.resolved_at,
+        }
+        for r in rows
+    ]
+
+
+@app.patch("/api/admin/alerts/{alert_id}/resolve", response_model=PlatformAlertOut)
+def resolve_admin_alert(alert_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_platform_admin(staff)
+    row = db.get(PlatformAlert, alert_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    row.is_resolved = True
+    row.resolved_at = datetime.now(timezone.utc)
+    audit(db, "admin.alert_resolved", staff, row.shop_id, f"alert:{row.id}")
+    db.commit()
+    shop = db.get(Shop, row.shop_id) if row.shop_id else None
+    return {
+        "id": row.id,
+        "shop_id": row.shop_id,
+        "shop_name": shop.name if shop else None,
+        "alert_type": row.alert_type,
+        "severity": row.severity,
+        "title": row.title,
+        "message": row.message,
+        "is_resolved": row.is_resolved,
+        "created_at": row.created_at,
+        "resolved_at": row.resolved_at,
+    }
 
 
 @app.post("/api/admin/shops", response_model=ShopOut, status_code=201)
@@ -2986,6 +3379,30 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
     db.refresh(item)
     item.service, item.barber = service, barber
     await manager.queue_changed(shop_id)
+    booking_token = f"B{(item.daily_booking_number or item.id):02d}"
+    scheduled_label = item.scheduled_at.astimezone(shop_timezone).strftime("%d %b, %I:%M %p")
+    await manager.notify_shop_event(
+        shop_id,
+        "new_appointment",
+        {
+            "token": booking_token,
+            "customer_name": booked_name,
+            "service_name": service_names,
+            "barber_id": barber.id if barber else None,
+            "barber_name": barber.name if barber else None,
+            "scheduled_label": scheduled_label,
+        },
+    )
+    notify_shop_new_visit(
+        db,
+        shop_id,
+        kind="appointment",
+        token=booking_token,
+        customer_name=booked_name,
+        service_name=service_names,
+        barber_id=barber.id if barber else None,
+        scheduled_label=scheduled_label,
+    )
     return appointment_view(item)
 
 
@@ -3010,9 +3427,25 @@ async def cancel_customer_appointment(payload: CustomerAction, db: Session = Dep
     if linked_entry and linked_entry.status in (QueueStatus.WAITING, QueueStatus.SKIPPED):
         linked_entry.status = QueueStatus.CANCELLED
     item.status = "cancelled"
+    item.cancelled_by_role = "customer"
+    item.cancelled_at = datetime.now(timezone.utc)
     db.commit()
     await manager.queue_changed(item.shop_id)
     return appointment_view(item)
+
+
+@app.get("/api/shops/{shop_id}/cancel-quota", response_model=ShopCancelQuotaOut)
+def get_shop_cancel_quota(shop_id: int, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    require_shop(staff, shop_id)
+    shop = db.get(Shop, shop_id)
+    if shop is None:
+        raise HTTPException(status_code=404, detail="Shop not found")
+    used = shop_cancellations_today(db, shop)
+    return {
+        "used_today": used,
+        "max_per_day": MAX_SHOP_CANCELS_PER_DAY,
+        "remaining_today": max(0, MAX_SHOP_CANCELS_PER_DAY - used),
+    }
 
 
 @app.get("/api/shops/{shop_id}/appointments", response_model=list[AppointmentOut])
@@ -3050,13 +3483,30 @@ async def update_appointment(appointment_id: int, payload: AppointmentAction, st
         raise HTTPException(status_code=403, detail="You can only update your own appointments")
     if staff.role == "barber" and payload.status not in ("serving", "completed"):
         raise HTTPException(status_code=403, detail="Barbers can only start or complete their own appointments")
+    now = datetime.now(timezone.utc)
+    if payload.status == "cancelled" and item.status != "cancelled":
+        shop_for_cancel = db.get(Shop, item.shop_id)
+        if shop_for_cancel:
+            enforce_shop_daily_cancel_limit(db, shop_for_cancel, staff)
+        item.cancelled_by_role = "admin" if staff.is_platform_admin else "staff"
+        item.cancelled_at = now
+        # Phase 1 Wallet refund disabled for now
+        # refund_appointment_to_wallet(
+        #     db,
+        #     item,
+        #     tx_type="admin_cancel_refund" if staff.is_platform_admin else "barber_cancel_refund",
+        #     note=f"Refund for appointment cancelled by {'admin' if staff.is_platform_admin else 'shop'}",
+        # )
     item.status = payload.status
     if payload.status in ("cancelled", "completed", "no_show"):
         linked_entry = db.scalar(select(QueueEntry).where(QueueEntry.appointment_id == item.id, QueueEntry.status.in_((QueueStatus.WAITING, QueueStatus.SERVING, QueueStatus.SKIPPED))))
         if linked_entry:
             linked_entry.status = QueueStatus.COMPLETED if payload.status == "completed" else QueueStatus.CANCELLED
             if payload.status == "completed":
-                linked_entry.completed_at = datetime.now(timezone.utc)
+                linked_entry.completed_at = now
+    # Phase 1 Referral wallet reward disabled for now
+    # if payload.status == "completed":
+    #     award_referral_on_first_completion(db, item.customer_id)
     audit(db, "appointment.updated", staff, item.shop_id, f"{item.id}:{payload.status}")
     db.commit()
     await manager.queue_changed(item.shop_id)

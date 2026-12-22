@@ -7,33 +7,26 @@ import { CustomerSignup, CustomerToken } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { SessionService } from '../../core/auth/session.service';
 import { RequestFeedback } from '../../shared/request-feedback';
+import { GoogleCustomerBtn } from '../../shared/google-customer-btn';
 import { RequestState } from '../../shared/request-state';
 
 type Step = 'identity' | 'otp' | 'setup-mpin';
 type SignInMethod = 'otp' | 'mpin';
-type RegistrationField = 'name' | 'email' | 'date_of_birth' | 'gender' | 'phone' | 'terms';
+type RegistrationField = 'name' | 'email' | 'age' | 'gender' | 'phone' | 'terms';
 
 const emailPattern = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const phonePattern = /^(?:(?:\+?91[\s-]?)?[6-9]\d{9}|\+[1-9]\d{9,14})$/;
 const genders = ['female', 'male', 'non_binary', 'prefer_not_to_say'];
 
-function dobBounds(): { min: string; max: string } {
-  const today = new Date();
-  const minDate = new Date(today.getFullYear() - 110, today.getMonth(), today.getDate());
-  const maxDate = new Date(today.getFullYear() - 5, today.getMonth(), today.getDate());
-  return { min: minDate.toISOString().slice(0, 10), max: maxDate.toISOString().slice(0, 10) };
-}
-
-function validateDob(control: AbstractControl<string>) {
-  const value = control.value.trim();
-  if (!value) return { required: true };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return { range: true };
-  const bounds = dobBounds();
-  return value >= bounds.min && value <= bounds.max ? null : { range: true };
+function validateAge(control: AbstractControl<string>) {
+  const raw = String(control.value ?? '').trim();
+  if (!raw) return { required: true };
+  const num = Number(raw);
+  return Number.isInteger(num) && num >= 5 && num <= 110 ? null : { range: true };
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, RequestFeedback, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, RouterLink, RequestFeedback, GoogleCustomerBtn, NgTemplateOutlet],
   templateUrl: './customer-auth.html',
 })
 export class CustomerAuth {
@@ -55,14 +48,13 @@ export class CustomerAuth {
     if (!email) return { required: true };
     return email.length <= 255 && emailPattern.test(email) ? null : { email: true };
   }] });
-  protected readonly dobLimits = dobBounds();
   protected readonly signup = this.forms.group({
     name: ['', (control: AbstractControl<string>) => {
       const length = control.value.trim().length;
       if (!length) return { required: true };
       return length >= 2 && length <= 100 ? null : { length: true };
     }],
-    date_of_birth: ['', validateDob],
+    age: ['', validateAge],
     gender: ['', (control: AbstractControl<string>) => genders.includes(control.value) ? null : { required: true }],
     phone: ['', (control: AbstractControl<string>) => {
       const phone = control.value.trim();
@@ -114,7 +106,7 @@ export class CustomerAuth {
     switch (field) {
       case 'name': return control.hasError('required') ? 'Enter your full name.' : 'Enter a name between 2 and 100 characters.';
       case 'email': return control.hasError('required') ? 'Enter your email address.' : 'Enter a valid email address, such as name@example.com.';
-      case 'date_of_birth': return control.hasError('required') ? 'Select your date of birth.' : 'Enter a valid date of birth (age 5 to 110 years).';
+      case 'age': return control.hasError('required') ? 'Enter your age.' : 'Enter an age between 5 and 110 years.';
       case 'gender': return 'Select a gender option.';
       case 'phone': return 'Enter a valid 10-digit Indian mobile number or include your country code.';
       case 'terms': return 'Accept the Terms and Conditions to continue.';
@@ -136,8 +128,9 @@ export class CustomerAuth {
     void this.request.run(async () => {
       if (mode === 'signup' && this.step() === 'identity') {
         const value = this.signup.getRawValue();
-        if (!value.date_of_birth) return;
-        this.profile = { name: value.name.trim(), date_of_birth: value.date_of_birth, gender: value.gender, phone: value.phone.trim() || null, terms_accepted: value.terms };
+        const ageNum = Number(String(value.age).trim());
+        if (!Number.isInteger(ageNum)) return;
+        this.profile = { name: value.name.trim(), age: ageNum, gender: value.gender, phone: value.phone.trim() || null, terms_accepted: value.terms };
       }
       const response = await this.auth.requestOtp(this.email(), mode);
       if (this.mode() !== mode) return;
@@ -174,6 +167,16 @@ export class CustomerAuth {
       return;
     }
     void this.request.run(async () => this.finish(await this.auth.completeCustomerMpin(this.verificationToken, pin, confirmation)));
+  }
+
+  protected onGoogleAuthenticated(): void {
+    const shop = this.route.snapshot.queryParamMap.get('shop');
+    if (shop && /^[0-9]+$/.test(shop)) {
+      const mode = this.route.snapshot.queryParamMap.get('mode');
+      void this.router.navigate(['/customer/shops', shop], { queryParams: { mode } });
+    } else {
+      void this.router.navigate(['/customer']);
+    }
   }
 
   protected email(): string { return this.identity.getRawValue().email.trim().toLowerCase(); }

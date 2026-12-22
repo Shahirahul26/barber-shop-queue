@@ -35,7 +35,8 @@ export interface CustomerVerification extends CustomerToken {
 
 export interface CustomerSignup {
   name: string;
-  date_of_birth: string;
+  age?: number;
+  date_of_birth?: string;
   gender: string;
   phone: string | null;
   terms_accepted: boolean;

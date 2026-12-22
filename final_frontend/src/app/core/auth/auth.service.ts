@@ -87,4 +87,28 @@ export class AuthService {
       verification_token, mpin, confirm_mpin, ...this.device('Customer'),
     }));
   }
+
+  customerSocialConfig() {
+    return firstValueFrom(this.http.get<{
+      google_enabled: boolean;
+      google_client_id: string;
+      facebook_enabled: boolean;
+      whatsapp_enabled: boolean;
+    }>('/api/customer-auth/social/config'));
+  }
+
+  customerGoogleLogin(credential: string, referral_code?: string | null) {
+    return firstValueFrom(this.http.post<{
+      needs_profile: boolean;
+      access_token?: string;
+      customer?: CustomerProfile;
+      social_token?: string;
+      prefill_name?: string;
+      prefill_email?: string;
+    }>('/api/customer-auth/social/google', { credential, referral_code: referral_code || null }));
+  }
+
+  customerSocialComplete(payload: { social_token: string; name: string; age: number; phone?: string | null; referral_code?: string | null }) {
+    return firstValueFrom(this.http.post<CustomerToken>('/api/customer-auth/social/complete', payload));
+  }
 }

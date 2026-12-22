@@ -5,6 +5,8 @@ export const routes: Routes = [
   { path: '', title: 'GroomNize — Live Queue & Booking', data: { standaloneLayout: true }, loadComponent: () => import('./features/public/home').then(m => m.Home) },
   { path: 'contact', title: 'Contact Us | GroomNize', loadComponent: () => import('./features/public/contact').then(m => m.Contact) },
   { path: 'terms', title: 'Terms | GroomNize', loadComponent: () => import('./features/public/terms').then(m => m.Terms) },
+  { path: 'privacy', title: 'Privacy Policy | GroomNize', loadComponent: () => import('./features/public/privacy').then(m => m.PrivacyPolicy) },
+  { path: 'refund-policy', title: 'Refund & Cancellation Policy | GroomNize', loadComponent: () => import('./features/public/refund-policy').then(m => m.RefundPolicy) },
   { path: 'customer', children: [
     { path: '', data: { standaloneLayout: true }, title: 'Find a shop | GroomNize', loadComponent: () => import('./features/customer/marketplace').then(m => m.Marketplace) },
     { path: 'auth', title: 'Customer sign in | GroomNize', data: { standaloneLayout: true }, loadComponent: () => import('./features/auth/customer-auth').then(m => m.CustomerAuth) },

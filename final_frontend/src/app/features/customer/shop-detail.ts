@@ -8,11 +8,12 @@ import { ShopsService } from '../../core/api/shops.service';
 import { SessionService } from '../../core/auth/session.service';
 import { CustomerHeader } from '../../shared/customer-header';
 import { CustomerTickets } from '../../shared/customer-tickets';
+import { QuickCustomerAuth } from '../../shared/quick-customer-auth';
 import { Appointment, QueueEntry } from '../../core/api/shop.models';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
-@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets], templateUrl: './shop-detail.html' })
+@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets, QuickCustomerAuth], templateUrl: './shop-detail.html' })
 export class ShopDetail {
   private readonly api = inject(ShopsService);
   private readonly sessions = inject(SessionService);
@@ -48,12 +49,18 @@ export class ShopDetail {
   protected readonly shopNames = computed(() => { const shop = this.shop(); return shop ? { [shop.id]: shop.name } : {}; });
   protected readonly slots = signal<Slot[] | null>(null);
   protected readonly notice = signal('');
-  protected readonly mode = signal<'queue' | 'appointment'>(this.route.snapshot.queryParamMap.get('mode') === 'appointment' ? 'appointment' : 'queue');
+  protected readonly mode = signal<'queue' | 'appointment'>(this.route.snapshot.queryParamMap.get('mode') === 'queue' ? 'queue' : 'appointment');
   protected readonly forOther = signal(false);
   protected readonly queue = signal<QueueEntry[]>([]);
   protected readonly appointments = signal<Appointment[]>([]);
   protected readonly ticketRequest = new RequestState();
   protected readonly selectionKeys = signal<string[]>([]);
+  protected readonly showQuickAuth = signal(false);
+  protected readonly catalogTab = signal<'services' | 'packages'>('services');
+  protected readonly activeServices = computed(() => (this.shop()?.services ?? []).filter(service => service.is_active));
+  protected readonly activePackages = computed(() => (this.shop()?.packages ?? []).filter(item => item.is_active));
+  protected readonly selectedServiceCount = computed(() => this.selectionKeys().filter(key => key.startsWith('service:')).length);
+  protected readonly selectedPackageCount = computed(() => this.selectionKeys().filter(key => key.startsWith('package:')).length);
   protected readonly todayDate = new Date().toLocaleDateString('en-CA');
   private slotRequestSeq = 0;
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -76,6 +83,7 @@ export class ShopDetail {
       this.offers.set([]);
       this.slots.set(null);
       this.notice.set('');
+      this.catalogTab.set('services');
       this.loadShopAndTickets();
       this.stopWatch?.();
       this.stopWatch = this.api.watchShop(nextId, () => {
@@ -114,6 +122,9 @@ export class ShopDetail {
       ]);
       if (this.shopId !== targetShopId) return;
       this.shop.set(shop);
+      if (!shop.appointments_enabled && this.mode() === 'appointment') {
+        this.mode.set('queue');
+      }
       this.offers.set(offers);
       this.shopRatings.set(ratings);
     });
@@ -236,17 +247,36 @@ export class ShopDetail {
     });
   }
 
+  protected onQuickAuthenticated(): void {
+    this.showQuickAuth.set(false);
+    const profile = this.customer();
+    if (profile && !this.forOther()) {
+      this.form.patchValue({ name: profile.name ?? '', phone: profile.phone ?? '' });
+    }
+    this.refreshTickets();
+    this.submit();
+  }
+
   protected submit(): void {
-    if (this.form.invalid || !this.customer() || !this.selectionKeys().length || this.form.controls.name.value.trim().length < 2) {
+    if (!this.selectionKeys().length) {
+      this.action.error.set('Choose at least one service or package first.');
+      return;
+    }
+    const booking = this.mode() === 'appointment';
+    if (booking && !this.slots()?.some(option => option.value === this.form.controls.slot.value)) {
+      this.action.error.set('Choose an available time slot.');
+      return;
+    }
+    if (!this.customer()) {
+      this.action.error.set('');
+      this.showQuickAuth.set(true);
+      return;
+    }
+    if (this.form.invalid || this.form.controls.name.value.trim().length < 2) {
       this.action.error.set('Enter your name and choose a service or package.');
       return;
     }
     const { name, phone, slot, age, promo } = this.form.getRawValue();
-    const booking = this.mode() === 'appointment';
-    if (booking && !this.slots()?.some(option => option.value === slot)) {
-      this.action.error.set('Choose an available time slot.');
-      return;
-    }
     if (booking && this.forOther() && (!Number.isInteger(age) || age < 1 || age > 120)) {
       this.action.error.set('Enter an age between 1 and 120 for your guest.');
       return;

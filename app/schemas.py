@@ -68,6 +68,7 @@ class CustomerOtpVerify(BaseModel):
     mpin: str | None = Field(default=None, pattern="^[0-9]{6}$")
     terms_accepted: bool = False
     reset_mpin: bool = False
+    referral_code: str | None = Field(default=None, max_length=24)
     device_id: str | None = None
     device_name: str | None = None
 
@@ -93,6 +94,7 @@ class FirebasePhoneVerify(BaseModel):
     gender: str | None = Field(default=None, pattern="^(male|female|non_binary|prefer_not_to_say)$")
     terms_accepted: bool = False
     reset_mpin: bool = False
+    referral_code: str | None = Field(default=None, max_length=24)
 
     @field_validator("date_of_birth")
     @classmethod
@@ -172,6 +174,7 @@ class ServiceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
+    description: str | None = None
     duration_minutes: int
     sell_price_rupees: int | None = None
     discount_type: str = "none"
@@ -182,6 +185,7 @@ class ServiceOut(BaseModel):
 
 class ServiceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
+    description: str | None = Field(default=None, max_length=300)
     duration_minutes: int = Field(ge=5, le=480)
     price_rupees: int | None = Field(default=None, ge=0, le=100000)
     sell_price_rupees: int | None = Field(default=None, ge=0, le=100000)
@@ -191,6 +195,7 @@ class ServiceCreate(BaseModel):
 
 class ServiceUpdate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
+    description: str | None = Field(default=None, max_length=300)
     duration_minutes: int = Field(ge=5, le=480)
     price_rupees: int | None = Field(default=None, ge=0, le=100000)
     sell_price_rupees: int | None = Field(default=None, ge=0, le=100000)
@@ -588,6 +593,82 @@ class AppointmentOut(BaseModel):
     barber_name: str | None
     scheduled_at: datetime
     status: str
+    advance_fee_rupees: int = 0
+    wallet_used_rupees: int = 0
+    gateway_paid_rupees: int = 0
+    payment_status: str = "not_required"
+    cancelled_by_role: str | None = None
+    cancelled_at: datetime | None = None
+
+
+class ReferralApplyIn(BaseModel):
+    referral_code: str = Field(min_length=4, max_length=24)
+
+
+class WalletTransactionOut(BaseModel):
+    id: int
+    tx_type: str
+    amount_rupees: int
+    balance_after: int
+    appointment_id: int | None = None
+    referred_customer_id: int | None = None
+    note: str | None = None
+    created_at: datetime
+
+
+class CustomerWalletOut(BaseModel):
+    wallet_balance_rupees: int
+    referral_code: str
+    referrer_reward_rupees: int
+    referee_welcome_rupees: int
+    free_booking_until: datetime | None = None
+    referred_by_applied: bool = False
+    total_referrals: int = 0
+    rewarded_referrals: int = 0
+    transactions: list[WalletTransactionOut] = []
+
+
+class ShopCancelQuotaOut(BaseModel):
+    used_today: int
+    max_per_day: int
+    remaining_today: int
+
+
+class PlatformAlertOut(BaseModel):
+    id: int
+    shop_id: int | None = None
+    shop_name: str | None = None
+    alert_type: str
+    severity: str
+    title: str
+    message: str
+    is_resolved: bool
+    created_at: datetime
+    resolved_at: datetime | None = None
+
+
+class StaffPushSubscribeIn(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=1000)
+    p256dh: str = Field(min_length=10, max_length=255)
+    auth: str = Field(min_length=6, max_length=255)
+
+
+class CustomerSocialGoogleIn(BaseModel):
+    credential: str = Field(min_length=20)
+    referral_code: str | None = Field(default=None, max_length=24)
+
+
+class CustomerSocialCompleteIn(BaseModel):
+    social_token: str = Field(min_length=20)
+    name: str = Field(min_length=2, max_length=100)
+    age: int = Field(ge=5, le=110)
+    phone: str | None = Field(default=None, max_length=20)
+    referral_code: str | None = Field(default=None, max_length=24)
+
+    @field_validator("phone")
+    @classmethod
+    def check_social_phone(cls, v: str | None) -> str | None:
+        return _validate_optional_phone(v)
 
 
 class AppointmentAction(BaseModel):

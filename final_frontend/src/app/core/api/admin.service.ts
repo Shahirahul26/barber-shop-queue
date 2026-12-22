@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { authenticated } from '../auth/session.interceptor';
-import { Shop } from './shop.models';
+import { PlatformAlert, Shop } from './shop.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {
@@ -13,5 +13,9 @@ export class AdminService {
   }
   setAppointments(id: number, appointments_enabled: boolean) {
     return firstValueFrom(this.http.patch<Shop>(`/api/admin/shops/${id}/appointments-feature`, { appointments_enabled }, authenticated('staff')));
+  }
+  listAlerts() { return firstValueFrom(this.http.get<PlatformAlert[]>('/api/admin/alerts', authenticated('staff'))); }
+  resolveAlert(id: number) {
+    return firstValueFrom(this.http.patch<PlatformAlert>(`/api/admin/alerts/${id}/resolve`, {}, authenticated('staff')));
   }
 }

@@ -6,7 +6,7 @@ import { SessionService } from '../core/auth/session.service';
   selector: 'app-customer-header',
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <header class="sticky top-0 z-30 border-b border-outline bg-surface">
+    <header class="glass-bar sticky top-0 z-30 border-b border-emerald-950/10 pt-[env(safe-area-inset-top)]">
       <div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <a routerLink="/" class="flex items-center gap-2">
           <img src="/static/groomnize-icon.png" alt="GroomNize" width="36" height="36" class="size-9 rounded-[8px] object-cover">

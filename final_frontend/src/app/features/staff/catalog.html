@@ -15,6 +15,11 @@
     }
     <form class="grid gap-4" [formGroup]="form" (ngSubmit)="save()">
       <label>{{ packageMode ? 'Package name' : 'Service name' }}<input formControlName="name" required></label>
+      @if (!packageMode) {
+        <label>Description / pricing note (optional)
+          <input formControlName="description" maxlength="300" placeholder="e.g. Price may vary according to hair length or thickness">
+        </label>
+      }
       @if (packageMode) {
         <label>Day Before (optional)<input formControlName="label" placeholder="e.g. 1D / 2D"></label>
         <fieldset class="grid gap-2 rounded-xl border border-outline p-3">
@@ -58,14 +63,28 @@
     @if (packageMode) {
       @for (item of packages(); track item.id) {
         <article class="panel flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">{{ item.total_duration_minutes }} min · ₹{{ item.offer_price_rupees }}</p></div>
+          <div>
+            <h3 class="text-title-lg">{{ item.name }}</h3>
+            <p class="text-body-sm">{{ item.total_duration_minutes }} min · ₹{{ item.offer_price_rupees }}</p>
+            @if (item.items?.length) {
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                @for (svc of item.items; track $index) {
+                  <span class="rounded-full bg-surface-container px-2 py-0.5 text-xs text-on-surface-variant">{{ svc.name }} ({{ svc.duration_minutes }} min)</span>
+                }
+              </div>
+            }
+          </div>
           <div class="flex gap-2"><button class="button-outline" (click)="editPackage(item)">Edit</button><button class="button-outline !text-error" (click)="deleteId.set(item.id)">Delete</button></div>
         </article>
       } @empty { @if (!request.pending()) { <p class="muted">No packages yet.</p> } }
     } @else {
       @for (item of services(); track item.id) {
         <article class="panel flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="text-title-lg">{{ item.name }}</h3><p class="text-body-sm">{{ item.duration_minutes }} min · ₹{{ item.price_rupees }}</p></div>
+          <div>
+            <h3 class="text-title-lg">{{ item.name }}</h3>
+            <p class="text-body-sm">{{ item.duration_minutes }} min · ₹{{ item.price_rupees }}</p>
+            @if (item.description) { <p class="mt-1 text-body-sm text-on-surface-variant">{{ item.description }}</p> }
+          </div>
           <div class="flex gap-2"><button class="button-outline" (click)="editService(item)">Edit</button><button class="button-outline !text-error" (click)="deleteId.set(item.id)">Delete</button></div>
         </article>
       } @empty { @if (!request.pending()) { <p class="muted">No services yet.</p> } }

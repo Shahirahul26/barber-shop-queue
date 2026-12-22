@@ -7,7 +7,7 @@ import { SessionService } from '../../core/auth/session.service';
 
 export type Discount = 'none' | 'percent' | 'flat';
 export interface Price { sell_price_rupees: number; discount_type: Discount; discount_value: number }
-export interface ServiceInput extends Price { name: string; duration_minutes: number; is_active: boolean }
+export interface ServiceInput extends Price { name: string; description?: string | null; duration_minutes: number; is_active: boolean }
 export interface PackageItem { service_id: number | null; name: string; duration_minutes: number; sell_price_rupees: number }
 export interface PackageInput extends Price { name: string; day_before_label: string | null; items: PackageItem[]; total_duration_minutes: number; is_active: boolean }
 export type TeamRole = 'barber' | 'manager' | 'receptionist' | 'staff';

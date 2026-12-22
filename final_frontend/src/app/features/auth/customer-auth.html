@@ -108,9 +108,11 @@
           <div class="flex flex-col gap-1">
             <h2 class="font-headline text-headline-lg-mobile text-on-surface">Customer sign in</h2>
             <p class="font-body text-body-sm text-on-surface-variant">
-              Receive a one-time email OTP or sign in fast with your 6-digit MPIN.
+              Sign in in 1 tap with Google, receive an email OTP, or use your 6-digit MPIN.
             </p>
           </div>
+
+          <app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
 
           <div class="grid grid-cols-2 p-1 rounded-[12px] bg-surface-container-low border border-outline" role="group" aria-label="Sign-in method">
             <button type="button" id="m-method-otp" class="py-1.5 rounded-[8px] font-label text-label-sm" (click)="method.set('otp')" [disabled]="request.pending()" [attr.aria-pressed]="method() === 'otp'" [class]="methodColor('otp')">
@@ -279,9 +281,11 @@
               <div class="flex flex-col gap-gutter-xs">
                 <h2 class="font-headline text-headline-lg text-on-surface">Welcome back</h2>
                 <p class="font-body text-body-md text-on-surface-variant text-pretty">
-                  Enter your registered email for a one-time verification code, or use your 6-digit MPIN if this device is already verified.
+                  Sign in with Google in 1 tap, or use email OTP / 6-digit MPIN.
                 </p>
               </div>
+
+              <app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
 
               <!-- Sign-In Method Toggle (Email OTP vs 6-Digit MPIN) -->
               <div class="inline-flex p-1 rounded-[12px] bg-surface-container-low border border-outline self-start" role="group" aria-label="Sign-in method">
@@ -387,6 +391,7 @@
     <!-- Registration Form Card -->
     <section class="bg-surface-card border border-outline rounded-[24px] p-gutter-md shadow-[0_14px_30px_-10px_rgba(15,38,31,0.1)] flex flex-col gap-gutter-md">
       @if (step() === 'identity') {
+<app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
 <form class="flex flex-col gap-gutter-md" [formGroup]="signup" (ngSubmit)="sendCode()">
         <div class="flex flex-col gap-1.5">
           <label for="m-reg-name" class="block font-label text-label-lg text-on-surface">
@@ -410,12 +415,12 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div class="flex flex-col gap-1.5">
-            <label for="m-reg-dob" class="block font-label text-label-lg text-on-surface">
-              Date of birth&nbsp;<span class="text-error" aria-hidden="true">*</span>
+            <label for="m-reg-age" class="block font-label text-label-lg text-on-surface">
+              Age&nbsp;<span class="text-error" aria-hidden="true">*</span>
             </label>
-            <input id="m-reg-dob" formControlName="date_of_birth" type="date" [min]="dobLimits.min" [max]="dobLimits.max" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('date_of_birth') ? true : null" [attr.aria-describedby]="registrationError('date_of_birth') ? 'm-reg-dob-error' : null">
-            @if (registrationError('date_of_birth'); as message) {
-              <p id="m-reg-dob-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+            <input id="m-reg-age" formControlName="age" type="number" inputmode="numeric" min="5" max="110" placeholder="e.g. 25" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-3.5 py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('age') ? true : null" [attr.aria-describedby]="registrationError('age') ? 'm-reg-age-error' : null">
+            @if (registrationError('age'); as message) {
+              <p id="m-reg-age-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
             }
           </div>
 
@@ -564,6 +569,7 @@
           </div>
 
           @if (step() === 'identity') {
+<app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
 <form class="flex flex-col gap-gutter-md" [formGroup]="signup" (ngSubmit)="sendCode()">
             <!-- Full Name & Email -->
             <div class="grid grid-cols-2 gap-gutter-md">
@@ -588,15 +594,15 @@
               </div>
             </div>
 
-            <!-- Date of birth & Gender -->
+            <!-- Age & Gender -->
             <div class="grid grid-cols-2 gap-gutter-md">
               <div class="flex flex-col gap-1.5">
-                <label for="reg-dob" class="block font-label text-label-lg text-on-surface">
-                  Date of birth&nbsp;<span class="text-error" aria-hidden="true">*</span>
+                <label for="reg-age" class="block font-label text-label-lg text-on-surface">
+                  Age&nbsp;<span class="text-error" aria-hidden="true">*</span>
                 </label>
-                <input id="reg-dob" formControlName="date_of_birth" type="date" [min]="dobLimits.min" [max]="dobLimits.max" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('date_of_birth') ? true : null" [attr.aria-describedby]="registrationError('date_of_birth') ? 'reg-dob-error' : null">
-                @if (registrationError('date_of_birth'); as message) {
-                  <p id="reg-dob-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
+                <input id="reg-age" formControlName="age" type="number" inputmode="numeric" min="5" max="110" placeholder="e.g. 25" required class="aria-invalid:border-error w-full rounded-[12px] border border-outline-strong bg-surface-card px-gutter-md py-3 font-body text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary" [attr.aria-invalid]="registrationError('age') ? true : null" [attr.aria-describedby]="registrationError('age') ? 'reg-age-error' : null">
+                @if (registrationError('age'); as message) {
+                  <p id="reg-age-error" class="text-body-sm text-error" aria-live="polite">{{ message }}</p>
                 }
               </div>
 

@@ -1,6 +1,7 @@
 export interface Service {
   id: number;
   name: string;
+  description?: string | null;
   price_rupees: number;
   sell_price_rupees?: number | null;
   discount_type?: 'none' | 'percent' | 'flat';
@@ -146,4 +147,42 @@ export interface ShopRatingsResponse {
   average_rating: number;
   rating_count: number;
   reviews: ShopReview[];
+}
+export interface WalletTransaction {
+  id: number;
+  tx_type: string;
+  amount_rupees: number;
+  balance_after: number;
+  appointment_id: number | null;
+  referred_customer_id: number | null;
+  note: string | null;
+  created_at: string;
+}
+export interface CustomerWallet {
+  wallet_balance_rupees: number;
+  referral_code: string;
+  referrer_reward_rupees: number;
+  referee_welcome_rupees: number;
+  free_booking_until: string | null;
+  referred_by_applied: boolean;
+  total_referrals: number;
+  rewarded_referrals: number;
+  transactions: WalletTransaction[];
+}
+export interface ShopCancelQuota {
+  used_today: number;
+  max_per_day: number;
+  remaining_today: number;
+}
+export interface PlatformAlert {
+  id: number;
+  shop_id: number | null;
+  shop_name: string | null;
+  alert_type: string;
+  severity: string;
+  title: string;
+  message: string;
+  is_resolved: boolean;
+  created_at: string;
+  resolved_at: string | null;
 }

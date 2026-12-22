@@ -2,8 +2,8 @@ import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Appointment, AppointmentStatus, QueueAction, QueueEntry, Shop } from '../../core/api/shop.models';
-import { ShopsService } from '../../core/api/shops.service';
+import { Appointment, AppointmentStatus, QueueAction, QueueEntry, Shop, ShopCancelQuota } from '../../core/api/shop.models';
+import { ShopSocketEvent, ShopsService } from '../../core/api/shops.service';
 import { canManageShop, StaffSession } from '../../core/auth/auth.models';
 import { SessionService } from '../../core/auth/session.service';
 import { ShopLinks } from './shop-links';
@@ -36,9 +36,16 @@ export class Dashboard {
   });
   protected readonly appointments = signal<Appointment[]>([]);
   protected readonly appointmentCount = signal<number | null>(null);
+  protected readonly cancelQuota = signal<ShopCancelQuota | null>(null);
   protected readonly notice = signal('');
+  protected readonly liveAlert = signal<{ kind: 'queue' | 'appointment'; text: string } | null>(null);
+  protected readonly soundMuted = signal(false);
+  protected readonly pushEnabled = signal(typeof Notification !== 'undefined' && Notification.permission === 'granted');
   protected readonly assignment = signal<Record<number, number>>({});
   protected readonly walkInAttempted = signal(false);
+  protected readonly walkInCatalogTab = signal<'services' | 'packages'>('services');
+  protected readonly activeServices = computed(() => (this.shop()?.services ?? []).filter(service => service.is_active));
+  protected readonly activePackages = computed(() => (this.shop()?.packages ?? []).filter(item => item.is_active));
   protected readonly queueForm = inject(FormBuilder).nonNullable.group({
     customer_name: ['', [Validators.required, Validators.pattern(/^(?=.{2,100}$).*\S.*$/)]],
     phone: ['', Validators.pattern(/^[0-9+ -]{10,20}$/)],
@@ -50,8 +57,77 @@ export class Dashboard {
   constructor() {
     const view = inject(ActivatedRoute).snapshot.queryParamMap.get('view');
     this.select(view === 'appointments' ? 'appointments' : view === 'token' && !this.barber ? 'walkIn' : 'queue');
-    const stopWatch = this.api.watchShop(this.shopId, () => { void this.reload(); });
+    const stopWatch = this.api.watchShop(this.shopId, (event) => {
+      this.handleSocketEvent(event);
+      void this.reload();
+    });
     inject(DestroyRef).onDestroy(stopWatch);
+  }
+
+  private handleSocketEvent(event?: ShopSocketEvent): void {
+    if (!event || (event.type !== 'new_queue_entry' && event.type !== 'new_appointment')) return;
+    if (this.barber && event.barber_id && event.barber_id !== this.staff.barberId) return;
+    if (event.type === 'new_queue_entry') {
+      this.liveAlert.set({ kind: 'queue', text: `New Queue Token ${event.token || ''} · ${event.customer_name || 'Customer'} (${event.service_name || 'Service'})` });
+    } else {
+      this.liveAlert.set({ kind: 'appointment', text: `New Appointment ${event.token || ''} · ${event.customer_name || 'Customer'} (${event.service_name || 'Service'}${event.scheduled_label ? ' · ' + event.scheduled_label : ''})` });
+    }
+    if (!this.soundMuted()) this.playChime();
+  }
+
+  private playChime(): void {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [880, 1174.66].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.26);
+      });
+    } catch {}
+  }
+
+  protected async enablePushAlerts(): Promise<void> {
+    if (typeof Notification === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      this.notice.set('Browser push alerts are not supported on this device. In-app sound alerts remain active.');
+      return;
+    }
+    void this.request.run(async () => {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        this.notice.set('Notification permission was not granted.');
+        return;
+      }
+      const vapid = await this.api.vapidPublicKey();
+      if (!vapid.enabled || !vapid.public_key) {
+        this.pushEnabled.set(true);
+        this.notice.set('In-app sound alerts enabled! (Configure VAPID keys on server for background push.)');
+        return;
+      }
+      const reg = await navigator.serviceWorker.register('/static/sw.js');
+      await navigator.serviceWorker.ready;
+      const padding = '='.repeat((4 - (vapid.public_key.length % 4)) % 4);
+      const base64 = (vapid.public_key + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(base64);
+      const appServerKey = Uint8Array.from(raw, ch => ch.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appServerKey }));
+      const json = sub.toJSON();
+      if (json.endpoint && json.keys?.['p256dh'] && json.keys?.['auth']) {
+        await this.api.subscribeStaffPush(this.shopId, { endpoint: json.endpoint, p256dh: json.keys['p256dh'], auth: json.keys['auth'] });
+      }
+      this.pushEnabled.set(true);
+      this.notice.set('Instant push & sound alerts enabled for this device.');
+    });
   }
 
   protected select(tab: Tab): void {
@@ -112,6 +188,7 @@ export class Dashboard {
       });
       this.queueForm.reset();
       this.walkInAttempted.set(false);
+      this.walkInCatalogTab.set('services');
       this.notice.set('Walk-in added. Token ' + entry.token + '.');
       await this.reload();
     });
@@ -134,8 +211,10 @@ export class Dashboard {
       this.appointmentCount.set(null);
       if (tab === 'appointments') throw error;
     });
+    const loadQuota = this.api.shopCancelQuota(this.shopId).then(q => this.cancelQuota.set(q)).catch(() => {});
     await Promise.all([
       loadAppointments,
+      loadQuota,
       this.api.shop(this.shopId).then(shop => this.shop.set(shop)),
       tab === 'queue' ? this.api.staffQueue(this.shopId).then(queue => this.queue.set(queue)) : undefined,
     ]);
