@@ -9,7 +9,7 @@
     <div class="min-w-0 [overflow-wrap:anywhere]">
       @if (profile(); as staff) {
         <span class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold">
-          <span class="material-symbols-outlined text-accent text-base!" aria-hidden="true">badge</span>{{ staff.role | titlecase }}
+          <svg class="partner-icon text-accent text-base!" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v15H3zM9 3h6v5H9zM7 12h5M7 16h10"/></svg>{{ staff.role | titlecase }}
         </span>
       }
       <h2 class="mt-2 font-display text-2xl leading-tight sm:text-4xl">{{ profile()?.name || 'Staff profile' }}</h2>
@@ -21,7 +21,7 @@
   <div class="grid min-w-0 gap-4 xl:grid-cols-[7fr_5fr]">
     <section class="panel flex min-w-0 flex-col gap-6">
       <h2 class="flex items-center gap-3 font-headline text-headline-md text-primary">
-        <span class="material-symbols-outlined rounded-xl bg-surface-green p-2" aria-hidden="true">person</span>
+        <svg class="partner-icon rounded-xl bg-surface-green p-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0z"/></svg>
         Personal details
       </h2>
       <form class="grid gap-4" (submit)="$event.preventDefault(); save()">
@@ -37,16 +37,16 @@
         <h3 class="mb-4 flex items-center gap-2 text-label-lg text-primary">
           Contact details
           <span class="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-1 text-xs font-normal text-ink-muted">
-            <span class="material-symbols-outlined text-sm!" aria-hidden="true">lock</span>Read only
+            <svg class="partner-icon text-sm!" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg>Read only
           </span>
         </h3>
         <dl class="grid gap-4 rounded-2xl bg-surface p-4">
           <div>
-            <dt class="flex items-center gap-2 text-sm text-ink-muted"><span class="material-symbols-outlined text-lg!" aria-hidden="true">mail</span>Email address</dt>
+            <dt class="flex items-center gap-2 text-sm text-ink-muted"><svg class="partner-icon text-lg!" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 5l10 8 10-8"/></svg>Email address</dt>
             <dd class="mt-1 font-semibold [overflow-wrap:anywhere]">{{ profile()?.email || 'Not provided' }}</dd>
           </div>
           <div class="border-t border-outline pt-4">
-            <dt class="flex items-center gap-2 text-sm text-ink-muted"><span class="material-symbols-outlined text-lg!" aria-hidden="true">call</span>Mobile number</dt>
+            <dt class="flex items-center gap-2 text-sm text-ink-muted"><svg class="partner-icon text-lg!" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h5l2 5-3 2q2 5 7 7l2-3 5 2v5Q4 21 3 3Z"/></svg>Mobile number</dt>
             <dd class="mt-1 font-semibold">{{ profile()?.phone || 'Not provided' }}</dd>
           </div>
         </dl>
@@ -60,7 +60,7 @@
           @if (shop()?.photo_url; as photo) {
             <img class="size-16 shrink-0 rounded-2xl object-cover sm:size-20" [src]="photo" alt="">
           } @else {
-            <span class="material-symbols-outlined grid! size-16 shrink-0 place-items-center rounded-2xl bg-surface-green text-3xl! text-primary" aria-hidden="true">storefront</span>
+            <svg class="partner-icon grid! size-16 shrink-0 place-items-center rounded-2xl bg-surface-green text-3xl! text-primary" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l2-8h14l2 8ZM5 11v10h14V11M10 21v-6h4v6"/></svg>
           }
           <div class="min-w-0 [overflow-wrap:anywhere]">
             <h3 class="text-title-lg">{{ shop()?.name }}</h3>
@@ -70,15 +70,15 @@
       </article>
       <section class="panel grid gap-4">
         <h2 class="flex items-center gap-3 font-headline text-headline-md text-primary">
-          <span class="material-symbols-outlined rounded-xl bg-surface-green p-2" aria-hidden="true">shield</span>
+          <svg class="partner-icon rounded-xl bg-surface-green p-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4q0 12-9 16Q3 18 3 6zM8 12l3 3 5-6"/></svg>
           Security &amp; session
         </h2>
         <a class="flex min-h-11 items-center justify-between gap-2 rounded-xl bg-surface-green px-4 py-3 text-sm font-semibold text-primary hover:underline" routerLink="/staff/settings">
           Change password or MPIN
-          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          <svg class="partner-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
         </a>
         <button class="button-outline gap-2 border-red-200 text-error hover:bg-red-50" [disabled]="request.pending()" (click)="signOutAll()">
-          <span class="material-symbols-outlined text-lg!" aria-hidden="true">logout</span>Sign out all devices
+          <svg class="partner-icon text-lg!" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3H4v18h7M9 12h12m-5-5 5 5-5 5"/></svg>Sign out all devices
         </button>
       </section>
     </div>

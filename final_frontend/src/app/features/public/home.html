@@ -1,62 +1,61 @@
-<a class="sr-only focus:not-sr-only focus:p-3" href="#top">Skip to content</a>
+<a class="sr-only focus:not-sr-only focus:p-3" routerLink="/" fragment="top" queryParamsHandling="preserve">Skip to content</a>
 <dialog #installHelp aria-labelledby="install-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-6 shadow-xl backdrop:bg-brand-deep/70">
   <h2 id="install-title" class="page-title">Get GroomNize on your device</h2>
-  <h3 class="mt-4 font-semibold">iPhone or iPad</h3>
-  <ol class="muted mt-2 list-decimal space-y-2 pl-5">
-    <li>Open this page in Safari and tap <strong>Share</strong> in the toolbar or page menu.</li>
-    <li>Choose <strong>Add to Home Screen</strong>.</li>
-    <li>Turn on <strong>Open as Web App</strong> if available, then tap <strong>Add</strong>.</li>
-  </ol>
-  <h3 class="mt-4 font-semibold">Other devices</h3>
-  <p class="muted mt-2">Open your browser menu and choose Install app or Add to Home Screen when available.</p>
-  <button type="button" class="button mt-5" (click)="installHelp.close()" autofocus>Done</button>
+  @if (install.ready()) {
+    <button type="button" class="button mt-4 w-full" (click)="install.request(installHelp)">Install GroomNize</button>
+  } @else if (!install.secure) {
+    <p class="muted mt-3">Open GroomNize over HTTPS to install it on this device.</p>
+  } @else if (install.appleMobile) {
+    <ol class="muted mt-3 list-decimal space-y-2 pl-5">
+      <li>Open this page in Safari and tap <strong>Share</strong>.</li>
+      <li>Choose <strong>Add to Home Screen</strong>.</li>
+      <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
+    </ol>
+  } @else {
+    <p class="muted mt-3">Open your browser menu and choose <strong>Install app</strong> or <strong>Add to Home Screen</strong>. If neither appears, check whether GroomNize is already installed or open this page in Chrome or Edge.</p>
+  }
+  <button type="button" class="button-outline mt-5 w-full" (click)="installHelp.close()" autofocus>Done</button>
 </dialog>
 @if (mobile()) {
 <!-- Mobile Top Header -->
   <header class="sticky top-0 z-40 bg-surface border-b border-outline">
     <div class="px-3 sm:px-gutter-md h-14 flex items-center justify-between gap-2">
-      <a href="#top" class="flex min-w-0 items-center gap-1.5">
+      <a routerLink="/" fragment="top" queryParamsHandling="preserve" class="flex min-w-0 items-center gap-1.5">
         <img src="/static/groomnize-icon.png" alt="GroomNize" width="32" height="32" class="w-8 h-8 rounded-[8px] object-cover">
         <span class="sr-only min-[360px]:not-sr-only font-headline text-lg sm:text-headline-md text-on-surface">GroomNize</span>
       </a>
 
       <div class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-        <button type="button" (click)="menuOpen.set(false); installHelp.showModal()" aria-haspopup="dialog"
+        <button type="button" (click)="menuOpen.set(false); install.request(installHelp)" [hidden]="install.installed()" [disabled]="install.busy()" aria-haspopup="dialog"
                 class="inline-flex h-10 items-center rounded-xl border border-outline bg-surface-card px-2 sm:px-3 font-label text-label-lg text-on-surface">
           Get App
         </button>
-        <a href="#portal" class="inline-flex h-10 items-center px-2 sm:px-3 rounded-[12px] bg-primary text-on-primary">
+        <a routerLink="/" fragment="portal" queryParamsHandling="preserve" class="inline-flex h-10 items-center px-2 sm:px-3 rounded-[12px] bg-primary text-on-primary">
           <span class="font-label text-label-lg">Sign In</span>
         </a>
         <button id="menu-toggle" type="button" aria-label="Open menu" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-drawer" (click)="menuOpen.update(toggleMenu)" class="inline-flex items-center justify-center w-9 h-9 rounded-[12px] border border-outline bg-surface-card text-on-surface">
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">menu</span>
+          <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
         </button>
       </div>
     </div>
 
     <!-- Collapsible Mobile Menu -->
     <nav id="mobile-drawer" [hidden]="!menuOpen()" (click)="menuOpen.set(false)" aria-label="Mobile navigation" class="px-gutter-md py-gutter-md bg-surface-card border-t border-outline flex flex-col gap-3">
-      <a href="#how-it-works" class="font-label text-label-lg text-on-surface py-1">How it works</a>
-      <a href="#features" class="font-label text-label-lg text-on-surface py-1">Features</a>
-      <a href="#reviews" class="font-label text-label-lg text-on-surface py-1">Reviews</a>
-      <a href="#find-shops" class="font-label text-label-lg text-primary py-1">Find Salons &amp; Barbers</a>
+      <a routerLink="/" fragment="how-it-works" queryParamsHandling="preserve" class="font-label text-label-lg text-on-surface py-1">How it works</a>
+      <a routerLink="/" fragment="features" queryParamsHandling="preserve" class="font-label text-label-lg text-on-surface py-1">Features</a>
+      <a routerLink="/" fragment="reviews" queryParamsHandling="preserve" class="font-label text-label-lg text-on-surface py-1">Reviews</a>
+      <a routerLink="/" fragment="find-shops" queryParamsHandling="preserve" class="font-label text-label-lg text-primary py-1">Find Salons &amp; Barbers</a>
     </nav>
   </header>
 
   <main id="top" class="flex-1">
 
     <!-- Mobile Hero -->
-    <section class="bg-surface px-gutter-md py-gutter-lg flex flex-col gap-gutter-lg">
-      <div class="flex flex-col gap-gutter-sm">
-        <span class="font-label text-label-sm uppercase text-primary">
-          Salons, Ladies&#39; Parlours &amp; Barbers
-        </span>
-        <h1 class="font-display text-display-lg-mobile text-on-surface text-balance">
-          Look your best. Skip the wait.
-        </h1>
-        <p class="font-body text-body-md text-on-surface-variant text-pretty">
-          Join your salon, parlour, or barber’s live queue from your phone and arrive right when your chair is ready.
-        </p>
+    <section class="hero mobile-hero">
+      <div class="intro">
+        <span class="eyebrow">Salons · Parlours · Barbers</span>
+        <h1>Groom Great.<br><em>Skip the wait.</em></h1>
+        <p>Join the live queue from your phone and track your turn. Arrive when your chair is ready.</p>
       </div>
 
       <!-- Role Switcher + Access Panel -->
@@ -72,45 +71,37 @@
             </button>
           </div>
 
-          <div role="tabpanel" id="m-panel-customer" aria-labelledby="m-tab-customer" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-md flex flex-col gap-gutter-md bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'customer'">
-            <div class="flex items-center justify-between gap-2">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-container font-label text-label-sm uppercase">Customer Access</span>
-              <span class="font-body text-body-sm text-on-surface-variant">No app needed</span>
-            </div>
+          <div role="tabpanel" id="m-panel-customer" aria-labelledby="m-tab-customer" tabindex="0" class="flex flex-col" [hidden]="role() !== 'customer'">
             <h2 class="font-headline text-headline-md text-on-surface">Join a queue or book your next visit</h2>
             <div class="flex flex-col gap-gutter-sm">
               <!-- COMPONENT: button-primary -->
               <a routerLink="/customer/auth" class="w-full inline-flex items-center justify-between px-gutter-md py-3 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
                 <span class="font-label text-label-lg">Customer Sign In</span>
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
               </a>
               <!-- COMPONENT: button-secondary -->
               <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" class="w-full inline-flex items-center justify-center px-gutter-md py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong">
-                <span class="font-label text-label-lg">New Guest? Sign Up</span>
+                <span class="font-label text-label-lg">Create account</span>
               </a>
             </div>
             <div class="pt-gutter-sm border-t border-outline flex items-center justify-between gap-2">
               <a href="/static/customer_demo.mp4" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">play_circle</span>
-                <span>Watch Guest Demo</span>
+                <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z"/></svg>
+                <span>Guest demo</span>
               </a>
-              <a href="#find-shops" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">qr_code_scanner</span>
+              <a routerLink="/" fragment="find-shops" queryParamsHandling="preserve" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
+                <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3v3"/></svg>
                 <span>Scan QR</span>
               </a>
             </div>
           </div>
 
-          <div role="tabpanel" id="m-panel-partner" aria-labelledby="m-tab-partner" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-md flex flex-col gap-gutter-md transition-colors duration-150 bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'partner'">
-            <div class="flex items-center justify-between gap-2">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-deep text-on-primary-deep font-label text-label-sm uppercase">Partner / Staff Access</span>
-              <span class="font-body text-body-sm text-on-surface-variant">Salons &amp; Barbers</span>
-            </div>
+          <div role="tabpanel" id="m-panel-partner" aria-labelledby="m-tab-partner" tabindex="0" class="flex flex-col" [hidden]="role() !== 'partner'">
             <h2 class="font-headline text-headline-md text-on-surface">Manage chairs &amp; walk-in queues</h2>
             <div class="flex flex-col gap-gutter-sm">
               <a routerLink="/staff" class="w-full inline-flex items-center justify-between px-gutter-md py-3 rounded-[12px] bg-primary text-on-primary hover:bg-primary-container transition-colors duration-150">
                 <span class="font-label text-label-lg">Partner / Staff Sign In</span>
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
               </a>
               <a routerLink="/staff/register" class="w-full inline-flex items-center justify-center px-gutter-md py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong">
                 <span class="font-label text-label-lg">Register Your Shop</span>
@@ -118,20 +109,20 @@
             </div>
             <div class="pt-gutter-sm border-t border-outline flex items-center justify-between gap-2">
               <a href="/static/demo.mp4" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">play_circle</span>
-                <span>Watch Partner Demo</span>
+                <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z"/></svg>
+                <span>Partner demo</span>
               </a>
               <a href="/presentation/pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">description</span>
-                <span>Setup Guide (PDF)</span>
+                <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6m-6 4h6"/></svg>
+                <span>Setup guide</span>
               </a>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Compact Live Ticket Preview Card with Editorial Backdrop -->
-      <div class="relative rounded-[24px] overflow-hidden bg-primary-deep p-gutter-md flex flex-col gap-gutter-md">
+      <!-- Mobile ticket preview -->
+      <div class="preview relative rounded-[24px] overflow-hidden bg-primary-deep p-gutter-md flex flex-col gap-gutter-md">
         <img src="/stitch/home/hero_salon_editorial.jpg" alt="Serene modern salon and ladies&#39; parlour interior" class="absolute inset-0 w-full h-full object-cover opacity-55">
         <div class="absolute inset-0 bg-primary-deep opacity-55" aria-hidden="true"></div>
         <div class="relative z-10 flex items-center justify-between gap-2">
@@ -214,7 +205,7 @@
       <div class="flex flex-col gap-3">
         <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-md flex items-start gap-3">
           <span class="w-10 h-10 rounded-full bg-surface-container text-primary flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">qr_code_scanner</span>
+            <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3v3"/></svg>
           </span>
           <div class="flex flex-col gap-1">
             <h3 class="font-title text-title-md text-on-surface">Scan QR or search</h3>
@@ -292,7 +283,7 @@
 
         <a id="find-shops" routerLink="/customer" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded-[12px] bg-accent text-on-accent">
           <span class="font-label text-label-lg">Find a Salon or Barber</span>
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+          <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
         </a>
       </div>
     </section>
@@ -347,10 +338,10 @@
         </div>
         <div class="flex items-center gap-2">
           <button id="m-review-prev" [disabled]="reviews().length < 2" (click)="moveReview(-1)" type="button" aria-label="Previous review" class="w-9 h-9 rounded-full bg-surface-card border border-outline flex items-center justify-center text-on-surface">
-            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_back</span>
+            <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
           </button>
           <button id="m-review-next" [disabled]="reviews().length < 2" (click)="moveReview(1)" type="button" aria-label="Next review" class="w-9 h-9 rounded-full bg-surface-card border border-outline flex items-center justify-center text-on-surface">
-            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+            <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
           </button>
         </div>
       </div>
@@ -377,7 +368,7 @@
       <div class="w-full flex flex-col gap-2.5">
         <a routerLink="/customer" class="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3 rounded-[12px] bg-accent text-on-accent">
           <span class="font-label text-label-lg">Join Live Queue / Find Shop</span>
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+          <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
         </a>
         <a routerLink="/customer/auth" class="w-full inline-flex items-center justify-center px-gutter-md py-3 rounded-[12px] border border-primary-container text-on-primary">
           <span class="font-label text-label-lg">Customer Sign In</span>
@@ -403,7 +394,7 @@
       <div class="flex flex-col gap-2">
         <a routerLink="/customer" class="font-body text-body-sm text-on-surface">Customer Portal</a>
         <a href="/static/demo.mp4" class="font-body text-body-sm text-on-surface">Demo Video</a>
-        <a href="#features" class="font-body text-body-sm text-on-surface">Why GroomNize</a>
+        <a routerLink="/" fragment="features" queryParamsHandling="preserve" class="font-body text-body-sm text-on-surface">Why GroomNize</a>
       </div>
       <div class="flex flex-col gap-2">
         <a href="/visiting-card/pdf" class="font-body text-body-sm text-on-surface">3D Visiting Card</a>
@@ -418,7 +409,7 @@
       <span class="font-title text-title-md text-on-surface-container">Own a salon, parlour, or barbershop?</span>
       <a routerLink="/staff" class="inline-flex items-center gap-1 font-label text-label-lg text-primary">
         <span>Visit Shop Partner Portal</span>
-        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+        <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
       </a>
     </div>
   </footer>
@@ -426,24 +417,24 @@
 <!-- Top Navigation -->
   <header class="sticky top-0 z-40 bg-surface border-b border-outline">
     <div class="max-w-[1200px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-lg">
-      <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[8px]">
+      <a routerLink="/" fragment="top" queryParamsHandling="preserve" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[8px]">
         <img src="/static/groomnize-icon.png" alt="GroomNize" width="36" height="36" class="w-9 h-9 rounded-[8px] object-cover">
         <span class="font-headline text-headline-md text-on-surface">GroomNize</span>
       </a>
 
       <nav aria-label="Primary navigation" class="flex items-center gap-gutter-xl">
-        <a href="#how-it-works" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">How it works</a>
-        <a href="#features" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Features</a>
-        <a href="#reviews" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Reviews</a>
-        <a href="#find-shops" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Find Salons &amp; Barbers</a>
+        <a routerLink="/" fragment="how-it-works" queryParamsHandling="preserve" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">How it works</a>
+        <a routerLink="/" fragment="features" queryParamsHandling="preserve" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Features</a>
+        <a routerLink="/" fragment="reviews" queryParamsHandling="preserve" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Reviews</a>
+        <a routerLink="/" fragment="find-shops" queryParamsHandling="preserve" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">Find Salons &amp; Barbers</a>
       </nav>
 
       <div class="flex items-center gap-gutter-sm">
-        <button type="button" (click)="installHelp.showModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-[12px] border border-outline bg-surface-card text-on-surface hover:bg-surface-container-low transition-colors duration-150">
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">install_mobile</span>
+        <button type="button" (click)="install.request(installHelp)" [hidden]="install.installed()" [disabled]="install.busy()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-[12px] border border-outline bg-surface-card text-on-surface hover:bg-surface-container-low transition-colors duration-150">
+          <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H4v18h16v-6M15 2v11m-4-4 4 4 4-4M10 18h4"/></svg>
           <span class="font-label text-label-lg">Get App</span>
         </button>
-        <a href="#portal" class="inline-flex items-center px-gutter-md py-2 rounded-[12px] bg-primary text-on-primary hover:bg-primary-container transition-colors duration-150">
+        <a routerLink="/" fragment="portal" queryParamsHandling="preserve" class="inline-flex items-center px-gutter-md py-2 rounded-[12px] bg-primary text-on-primary hover:bg-primary-container transition-colors duration-150">
           <span class="font-label text-label-lg">Sign In</span>
         </a>
       </div>
@@ -453,25 +444,15 @@
   <main id="top" class="flex-1">
 
     <!-- Hero Section -->
-    <section class="relative overflow-hidden bg-surface">
-      <div class="max-w-[1200px] mx-auto px-gutter-lg py-gutter-xl lg:py-section-lg grid grid-cols-12 gap-gutter-xl items-center">
+    <section class="hero wide-hero">
+      <div>
+      <div class="intro">
+        <span class="eyebrow">Salons · Parlours · Barbers</span>
+        <h1>Groom Great.<br><em>Skip the wait.</em></h1>
+        <p>Join the live queue from your phone and track your turn. Arrive when your chair is ready.</p>
+      </div>
 
-        <!-- Left Column: Copy & Interactive Role Access Card -->
-        <div class="col-span-7 flex flex-col gap-gutter-lg">
-          <div class="flex flex-col gap-gutter-md">
-            <span class="inline-flex items-center gap-gutter-sm font-label text-label-sm uppercase text-primary">
-              <span class="w-5 h-0.5 bg-primary inline-block" aria-hidden="true"></span>
-              For Salons, Ladies&#39; Parlours &amp; Barbershops
-            </span>
-            <h1 class="font-display text-display-lg text-on-surface text-balance">
-              Look your best.<br>Skip the wait.
-            </h1>
-            <p class="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty">
-              Join your salon, parlour, or barber’s live queue from your phone, track wait times minute-by-minute, and arrive right when your chair is ready.
-            </p>
-          </div>
-
-          <!-- Role Switcher + Access Panel -->
+      <!-- Role Switcher + Access Panel -->
           <div id="portal" class="flex flex-col gap-gutter-md max-w-xl">
             <!-- COMPONENT: tabs-horizontal -->
             <div>
@@ -485,56 +466,44 @@
               </div>
 
               <!-- Customer Panel -->
-              <div role="tabpanel" id="panel-customer" aria-labelledby="tab-customer" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-lg flex flex-col gap-gutter-md bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'customer'">
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container text-on-surface-container font-label text-label-sm uppercase">Customer Access</span>
-                  <span class="font-body text-body-sm text-on-surface-variant">No app install required</span>
-                </div>
+              <div role="tabpanel" id="panel-customer" aria-labelledby="tab-customer" tabindex="0" class="flex flex-col" [hidden]="role() !== 'customer'">
                 <div class="flex flex-col gap-gutter-xs">
-                  <h2 class="font-headline text-headline-md text-on-surface">Join a live queue or book your next visit</h2>
-                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
-                    Check live wait times for haircuts, facials, styling, or beard care and get alerted when your turn is two spots away.
-                  </p>
+                  <h2 class="font-headline text-headline-md text-on-surface">Join a queue or book your next visit</h2>
+
                 </div>
                 <div class="grid grid-cols-2 gap-gutter-md">
                   <!-- COMPONENT: button-primary -->
                   <a routerLink="/customer/auth" class="inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="font-label text-label-lg">Customer Sign In</span>
-                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                    <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
                   </a>
                   <!-- COMPONENT: button-secondary -->
                   <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong hover:bg-surface-container-low transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                    <span class="font-label text-label-lg">New Guest? Sign Up</span>
+                    <span class="font-label text-label-lg">Create account</span>
                   </a>
                 </div>
                 <div class="pt-gutter-sm border-t border-outline flex items-center gap-gutter-lg">
                   <a href="/static/customer_demo.mp4" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
-                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">play_circle</span>
-                    <span>Watch Guest Demo</span>
+                    <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z"/></svg>
+                    <span>Guest demo</span>
                   </a>
-                  <a href="#find-shops" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
-                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">qr_code_scanner</span>
+                  <a routerLink="/" fragment="find-shops" queryParamsHandling="preserve" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
+                    <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3v3"/></svg>
                     <span>Scan Shop QR</span>
                   </a>
                 </div>
               </div>
 
               <!-- Partner / Staff Card -->
-              <div role="tabpanel" id="panel-partner" aria-labelledby="tab-partner" tabindex="0" class="mt-gutter-md border rounded-[24px] p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-150 bg-surface-card border-primary shadow-[0_18px_40px_-12px_rgba(15,38,31,0.12)]" [hidden]="role() !== 'partner'">
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="inline-flex items-center px-3 py-1 rounded-full bg-primary-deep text-on-primary-deep font-label text-label-sm uppercase">Partner / Staff Access</span>
-                  <span class="font-body text-body-sm text-on-surface-variant">For salon, parlour &amp; barber teams</span>
-                </div>
+              <div role="tabpanel" id="panel-partner" aria-labelledby="tab-partner" tabindex="0" class="flex flex-col" [hidden]="role() !== 'partner'">
                 <div class="flex flex-col gap-gutter-xs">
-                  <h2 class="font-headline text-headline-md text-on-surface">Manage chairs, stylists, and walk-in queues</h2>
-                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
-                    Balance walk-in guests and booked appointments, track chair occupancy live, and eliminate lobby crowding.
-                  </p>
+                  <h2 class="font-headline text-headline-md text-on-surface">Manage chairs &amp; walk-in queues</h2>
+
                 </div>
                 <div class="grid grid-cols-2 gap-gutter-md">
                   <a routerLink="/staff" class="inline-flex items-center justify-between gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-primary text-on-primary hover:bg-primary-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="font-label text-label-lg">Partner / Staff Sign In</span>
-                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                    <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
                   </a>
                   <a routerLink="/staff/register" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-[12px] bg-surface-card text-on-surface border border-outline-strong hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span class="font-label text-label-lg">Register Your Shop</span>
@@ -542,45 +511,26 @@
                 </div>
                 <div class="pt-gutter-sm border-t border-outline flex flex-wrap items-center gap-gutter-lg">
                   <a href="/static/demo.mp4" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
-                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">play_circle</span>
-                    <span>Watch Partner Demo</span>
+                    <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4Z"/></svg>
+                    <span>Partner demo</span>
                   </a>
-                  <a href="#features" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
-                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">storefront</span>
+                  <a routerLink="/" fragment="features" queryParamsHandling="preserve" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
+                    <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11v10h16V11M2 10l3-7h14l3 7H2ZM9 21v-7h6v7"/></svg>
                     <span>Partner Features</span>
                   </a>
                   <a href="/presentation/pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
-                    <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">description</span>
-                    <span>Setup Guide (PDF)</span>
+                    <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6m-6 4h6"/></svg>
+                    <span>Setup guide</span>
                   </a>
                 </div>
               </div>
             </div>
 
-            <!-- Trust Signals -->
-            <div class="flex flex-wrap items-center gap-gutter-lg pt-gutter-xs">
-              <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">check</span>
-                QR-first scan &amp; track
-              </span>
-              <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">check</span>
-                Live minute-by-minute wait
-              </span>
-              <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">check</span>
-                Works for parlours, salons &amp; barbers
-              </span>
             </div>
-          </div>
-        </div>
-
-        <!-- Right Column: Editorial Salon Backdrop + Live Ticket Phone Showcase -->
-        <div class="col-span-5 relative flex flex-col items-center justify-center rounded-[24px] overflow-hidden border border-outline bg-primary-deep p-gutter-lg">
-          <img src="/stitch/home/hero_salon_editorial.jpg" alt="Serene modern salon and ladies&#39; parlour interior with forest green chairs" class="absolute inset-0 w-full h-full object-cover opacity-55">
-          <div class="absolute inset-0 bg-primary-deep opacity-55" aria-hidden="true"></div>
-
-          <!-- Preview Venue Switcher -->
+      </div>
+      <div class="showcase">
+        <img src="/stitch/home/hero_salon_editorial.jpg" fetchpriority="high" alt="Salon interior">
+        <!-- Preview Venue Switcher -->
           <div class="relative z-10 inline-flex p-1 rounded-full bg-surface-card border border-outline mb-gutter-lg shadow-[0_10px_24px_-8px_rgba(11,36,29,0.28)]" role="group" aria-label="Preview venue type">
             <button type="button" data-preview-venue="parlour" class="px-3 py-1 rounded-full font-label text-label-sm transition-colors duration-150" [class]="previewColor('parlour')" [attr.aria-pressed]="venue() === 'parlour'" (click)="venue.set('parlour')">
               <span>Ladies&#39; Parlour</span>
@@ -590,89 +540,26 @@
             </button>
           </div>
 
-          <div class="relative z-10 w-full max-w-[300px] my-gutter-sm">
-            <!-- Floating Top-Right Confirmation Toast -->
-            <div class="hidden sm:flex items-center gap-gutter-sm bg-surface-card border border-outline rounded-[16px] px-3.5 py-2.5 shadow-[0_18px_40px_-12px_rgba(15,38,31,0.24)] absolute -top-6 -right-4 z-20">
-              <span class="w-8 h-8 rounded-[8px] bg-accent text-on-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">check</span>
-              </span>
-              <div class="flex flex-col">
-                <span class="font-label text-label-lg text-on-surface">Booking confirmed</span>
-                <span id="toast-service" class="font-body text-body-sm text-on-surface-variant">{{ ticket().service }}</span>
-              </div>
-            </div>
-
-            <!-- Phone Frame -->
-            <div class="bg-primary-deep rounded-[24px] p-2.5 shadow-[0_24px_48px_-12px_rgba(11,36,29,0.45)] border border-primary-container">
-              <div class="bg-surface-card rounded-[16px] p-gutter-md flex flex-col gap-gutter-md">
-                <!-- Phone Status & Brand -->
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-1.5">
-                    <img src="/static/groomnize-icon.png" alt="GroomNize" width="24" height="24" class="w-6 h-6 rounded-[8px] object-cover">
-                    <span class="font-title text-title-md text-on-surface">GroomNize</span>
-                  </div>
-                  <span class="font-mono text-mono-sm text-primary tabular-nums">LIVE</span>
-                </div>
-
-                <!-- Ticket Header -->
-                <div class="flex items-end justify-between">
-                  <div class="flex flex-col">
-                    <span class="font-label text-label-sm uppercase text-on-surface-variant">Your Live Ticket</span>
-                    <span id="ticket-code" class="font-mono text-mono-lg text-on-surface tabular-nums">{{ ticket().code }}</span>
-                  </div>
-                  <!-- COMPONENT: badge-warning -->
-                  <span role="status" class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-warning text-on-warning">
-                    <span class="font-label text-label-sm">Waiting</span>
-                  </span>
-                </div>
-
-                <!-- Venue Card -->
-                <div class="bg-surface-container-low rounded-[12px] p-3 flex items-center gap-3">
-                  <span id="ticket-initials" class="w-10 h-10 rounded-[8px] bg-primary text-on-primary font-label text-label-lg flex items-center justify-center shrink-0">{{ ticket().initials }}</span>
-                  <div class="flex flex-col min-w-0">
-                    <span id="ticket-venue" class="font-title text-title-md text-on-surface">{{ ticket().venue }}</span>
-                    <span id="ticket-detail" class="font-body text-body-sm text-on-surface-variant">{{ ticket().detail }}</span>
-                  </div>
-                </div>
-
-                <!-- Wait Metrics -->
-                <div class="grid grid-cols-2 gap-3">
-                  <div class="bg-primary-deep text-on-primary-deep rounded-[12px] p-3 flex flex-col">
-                    <span id="ticket-ahead" class="font-mono text-mono-lg tabular-nums">{{ ticket().ahead }}</span>
-                    <span class="font-body text-body-sm opacity-80">guests ahead</span>
-                  </div>
-                  <div class="bg-primary-deep text-on-primary-deep rounded-[12px] p-3 flex flex-col">
-                    <span id="ticket-minutes" class="font-mono text-mono-lg tabular-nums">{{ ticket().minutes }}</span>
-                    <span class="font-body text-body-sm opacity-80">minutes wait</span>
-                  </div>
-                </div>
-
-                <!-- Progress Bar -->
-                <div class="flex flex-col gap-1.5">
-                  <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
-                    <div class="w-3/4 h-full bg-accent rounded-full"></div>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <span role="status" aria-label="Live queue active" class="inline-block w-2 h-2 rounded-full bg-primary"></span>
-                    <span class="font-body text-body-sm text-on-surface-variant">You&#39;re almost next. Time to head over.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Floating Bottom-Left Queue Alert Toast -->
-            <div class="hidden sm:flex items-center gap-gutter-sm bg-surface-card border border-outline rounded-[16px] px-3.5 py-2.5 shadow-[0_18px_40px_-12px_rgba(15,38,31,0.24)] absolute -bottom-6 -left-6 z-20">
-              <span class="w-8 h-8 rounded-[8px] bg-accent text-on-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">north_east</span>
-              </span>
-              <div class="flex flex-col">
-                <span class="font-label text-label-lg text-on-surface">Queue moving</span>
-                <span id="toast-queue" class="font-body text-body-sm text-on-surface-variant">{{ ticket().queue }}</span>
-              </div>
+          <div class="ticket" aria-live="polite">
+          <div class="ticket-top">
+            <span class="eyebrow">Ticket preview · Waiting</span>
+            <span id="ticket-code">{{ ticket().code }}</span>
+          </div>
+          <div class="venue">
+            <span id="ticket-initials">{{ ticket().initials }}</span>
+            <div>
+              <strong id="ticket-venue">{{ ticket().venue }}</strong>
+              <p id="ticket-detail">{{ ticket().detail }}</p>
             </div>
           </div>
+          <div class="metrics">
+            <span><b id="ticket-ahead">{{ ticket().ahead }}</b> ahead</span>
+            <span><b id="ticket-minutes">{{ ticket().minutes }}</b> min wait</span>
+          </div>
+          <div class="progress"></div>
+          <p id="toast-queue">{{ ticket().queue }}</p>
+          <p id="toast-service">Booking confirmed · {{ ticket().service }}</p>
         </div>
-
       </div>
     </section>
 
@@ -755,7 +642,7 @@
         <div class="grid grid-cols-4 gap-gutter-lg items-stretch">
           <article class="bg-surface-card border border-outline rounded-[16px] p-gutter-lg flex flex-col gap-gutter-md h-full">
             <span class="w-11 h-11 rounded-full bg-surface-container text-primary flex items-center justify-center">
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[22px]" aria-hidden="true">qr_code_scanner</span>
+              <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3v3"/></svg>
             </span>
             <div class="flex flex-col gap-gutter-xs">
               <h3 class="font-title text-title-lg text-on-surface">Scan QR or search</h3>
@@ -868,7 +755,7 @@
           <div id="find-shops">
             <a routerLink="/customer" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
               <span class="font-label text-label-lg">Find a Salon, Parlour, or Barber</span>
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+              <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
             </a>
           </div>
         </div>
@@ -963,10 +850,10 @@
           <div class="flex items-center gap-gutter-sm">
             <!-- COMPONENT: button-icon -->
             <button id="review-prev" [disabled]="reviews().length < 2" (click)="moveReview(-1)" type="button" aria-label="Previous review" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_back</span>
+              <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
             </button>
             <button id="review-next" [disabled]="reviews().length < 2" (click)="moveReview(1)" type="button" aria-label="Next review" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline hover:bg-surface-container transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_forward</span>
+              <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
             </button>
           </div>
         </div>
@@ -995,7 +882,7 @@
         <div class="flex flex-wrap items-center justify-center gap-gutter-md">
           <a routerLink="/customer" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
             <span class="font-label text-label-lg">Join Live Queue / Find Shop</span>
-            <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+            <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
           </a>
           <a routerLink="/customer/auth" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] border border-primary-container text-on-primary hover:bg-primary-container transition-colors duration-150">
             <span class="font-label text-label-lg">Customer Sign In</span>
@@ -1039,7 +926,7 @@
         <span class="font-title text-title-md text-on-surface-container">Own or manage a salon, parlour, or barbershop?</span>
         <a routerLink="/staff" class="inline-flex items-center gap-1.5 font-label text-label-lg text-primary hover:underline">
           <span>Visit Shop Partner Portal</span>
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+          <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
         </a>
       </div>
     </div>

@@ -1,82 +1,43 @@
-<div class="min-h-dvh bg-surface lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-  <aside class="sidebar-5d sticky top-0 z-30 grid content-start gap-3 p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-white/10 lg:p-6">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <p class="font-display text-2xl leading-tight tracking-tight text-accent wrap-break-word">{{ shop()?.name || 'My Salon' }}</p>
-        <a routerLink="/" class="mt-1 inline-flex items-center gap-1.5 text-xs text-white/70 transition-colors hover:text-white">
-          <img src="/static/groomnize-icon.png" alt="GroomNize" width="18" height="18" class="size-4.5 rounded-[4px] object-cover">
-          <span>GroomNize · Partner portal</span>
-        </a>
+<div class="partner workspace" #workspace>
+  <aside appShopRail [shopName]="shop()?.name" [shopId]="shopId" [canWalkIn]="!barber"
+    [tab]="tab()" [pending]="request.pending()" [waiting]="waiting().length" [appointments]="appointmentCount()"
+    (selected)="select($event); workspace.scrollIntoView()" (logout)="signOut()"></aside>
+  <div class="shop-content">
+    <header class="work-heading">
+      <div>
+        <p>{{ staff.role | titlecase }} dashboard</p>
+        <h1>
+          @switch (tab()) {
+            @case ('queue') { {{ barber ? 'My queue' : 'Live queue' }} }
+            @case ('appointments') { Appointments }
+            @case ('walkIn') { Walk-in token }
+          }
+        </h1>
       </div>
-      @if (!barber) {
-        <button type="button" class="button !min-h-9 !bg-accent !px-3 !py-1.5 !text-xs !text-on-accent lg:hidden" [disabled]="request.pending()" (click)="select('walkIn')">+ Token</button>
-      }
-    </div>
-    <nav aria-label="Shop operations" class="flex flex-wrap gap-1.5 lg:mt-4 lg:flex-col">
-      <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
-        [class]="tab() === 'queue' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
-        [attr.aria-pressed]="tab() === 'queue'" [disabled]="request.pending()" (click)="select('queue')">
-        <span class="material-symbols-outlined hidden! text-lg lg:inline!" aria-hidden="true">groups</span> Live queue
-        <span class="ml-auto rounded-full bg-white/20 px-2 text-mono-sm">{{ waiting().length }}</span>
-      </button>
-      <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
-        [class]="tab() === 'appointments' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
-        [attr.aria-pressed]="tab() === 'appointments'" [disabled]="request.pending()" (click)="select('appointments')">
-        <span class="material-symbols-outlined hidden! text-lg lg:inline!" aria-hidden="true">calendar_month</span> Appointments
-        @if (appointmentCount() !== null) {
-          <span class="ml-auto rounded-full bg-white/20 px-2 text-mono-sm">{{ appointmentCount() }}</span>
-        }
-      </button>
-      @if (!barber) {
-        <button type="button" class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-label-lg disabled:opacity-50"
-          [class]="tab() === 'walkIn' ? 'bg-accent text-on-accent' : 'hover:bg-primary-container'"
-          [attr.aria-pressed]="tab() === 'walkIn'" [disabled]="request.pending()" (click)="select('walkIn')">
-          <span class="material-symbols-outlined hidden! text-lg lg:inline!" aria-hidden="true">add_circle</span><span class="lg:hidden">Walk-in</span><span class="hidden lg:inline">Generate token</span>
+      <button type="button" class="button-outline" [disabled]="request.pending()" (click)="select(tab())" aria-label="Refresh" title="Refresh"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 4v6h-6M20 10a8 8 0 1 0 0 5"/></svg></button>
+    </header>
+    <details class="shop-controls">
+      <summary>Alerts &amp; shop controls
+        @if (shop()?.queue_paused) { <span>Joins paused</span> }
+        @if (shop() && !shop()?.appointments_enabled) { <span>Bookings paused</span> }
+      </summary>
+      <div>
+        <button type="button" class="button-outline !px-3" (click)="soundMuted.set(!soundMuted())" [attr.aria-pressed]="!soundMuted()">
+          {{ soundMuted() ? '🔇 Muted' : '🔔 Chime on' }}
         </button>
-      }
-    </nav>
-    <details class="rounded-xl bg-primary-deep/45 px-3 py-2 text-label-lg lg:mt-2">
-      <summary class="cursor-pointer">My account</summary>
-      <div class="grid gap-2 pt-2">
-        <app-shop-links />
-        <a [routerLink]="['/customer/shops', shopId]">Customer view</a>
-        <button type="button" class="justify-self-start" (click)="signOut()">Log out</button>
+        @if (!pushEnabled()) {
+          <button type="button" class="button-outline !px-3" [disabled]="request.pending()" (click)="enablePushAlerts()">Enable push alerts</button>
+        }
+        @if (tab() === 'queue' || tab() === 'appointments') {
+          @if (shop(); as currentShop) { @if (manage) {
+            @if (tab() === 'queue') {
+              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pause(!currentShop.queue_paused)">{{ currentShop.queue_paused ? 'Resume joins' : 'Pause new joins' }}</button>
+            }
+            <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pauseAppointments(!currentShop.appointments_enabled)">{{ currentShop.appointments_enabled ? 'Pause appointments' : 'Resume appointments' }}</button>
+          } }
+        }
       </div>
     </details>
-  </aside>
-  <div class="min-w-0">
-    <header class="glass-bar border-b border-outline px-4 py-4 sm:px-8 lg:sticky lg:top-0 lg:z-20">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p class="text-label-sm uppercase text-on-surface-variant">{{ shop()?.name || 'Shop dashboard' }} · {{ staff.role | titlecase }}</p>
-          <h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg">
-            @switch (tab()) {
-              @case ('queue') { {{ barber ? 'My queue' : 'Live queue' }} }
-              @case ('appointments') { Customer appointments }
-              @case ('walkIn') { Generate walk-in token }
-            }
-          </h1>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="button-outline !min-h-10 !px-3" (click)="soundMuted.set(!soundMuted())" [attr.aria-pressed]="!soundMuted()">
-            {{ soundMuted() ? '🔇 Muted' : '🔔 Chime on' }}
-          </button>
-          @if (!pushEnabled()) {
-            <button type="button" class="button-outline !min-h-10 !px-3" [disabled]="request.pending()" (click)="enablePushAlerts()">Enable push alerts</button>
-          }
-          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="select(tab())">Refresh</button>
-          @if (tab() === 'queue' || tab() === 'appointments') {
-            @if (shop(); as currentShop) { @if (manage) {
-              @if (tab() === 'queue') {
-                <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pause(!currentShop.queue_paused)">{{ currentShop.queue_paused ? 'Resume joins' : 'Pause new joins' }}</button>
-              }
-              <button type="button" class="button-outline" [disabled]="request.pending()" (click)="pauseAppointments(!currentShop.appointments_enabled)">{{ currentShop.appointments_enabled ? 'Pause appointments' : 'Resume appointments' }}</button>
-            } }
-            @if (tab() === 'queue' && !barber) { <button type="button" class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="select('walkIn')">+ Walk-in token</button> }
-          }
-        </div>
-      </div>
-    </header>
     <main class="grid max-w-5xl gap-4 p-4 sm:p-8">
       <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
       @if (liveAlert(); as alert) {
@@ -86,23 +47,23 @@
             <p class="font-title text-title-md text-accent">{{ alert.text }}</p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" class="button !min-h-9 !bg-accent !px-3 !py-1 !text-xs !text-on-accent" (click)="select(alert.kind === 'appointment' ? 'appointments' : 'queue'); liveAlert.set(null)">View</button>
+            <button type="button" class="button !bg-accent !px-3 !py-1 !text-xs !text-on-accent" (click)="select(alert.kind === 'appointment' ? 'appointments' : 'queue'); liveAlert.set(null)">View</button>
             <button type="button" class="rounded-lg border border-white/30 px-2.5 py-1 text-xs text-white" (click)="liveAlert.set(null)">Dismiss</button>
           </div>
         </div>
       }
       @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
       @if (tab() === 'queue') {
-        <dl class="grid grid-cols-3 gap-2 sm:gap-4">
-          <div class="card-5d-dark !p-3 sm:!p-5">
-            <dt class="flex items-center gap-2 text-body-sm text-white/80"><span class="live-dot" aria-hidden="true"></span>Waiting now</dt>
+        <dl class="queue-summary">
+          <div>
+            <dt class="flex items-center gap-2 text-body-sm text-white/80"><span class="live-dot" aria-hidden="true"></span>Waiting</dt>
             <dd class="mt-1 font-mono text-title-lg text-accent sm:text-mono-lg">{{ waiting().length }}</dd>
           </div>
-          <div class="card-5d !p-3 sm:!p-5"><dt class="text-body-sm text-on-surface-variant">In chair</dt><dd class="mt-1 font-mono text-title-lg text-primary sm:text-mono-lg">{{ inChair() }}</dd></div>
-          <div class="card-5d !p-3 sm:!p-5"><dt class="text-body-sm text-on-surface-variant">Avg. wait</dt><dd class="mt-1 font-mono text-title-lg text-primary sm:text-mono-lg">{{ averageWait() }} <span class="text-body-sm">min</span></dd></div>
+          <div><dt class="text-body-sm text-on-surface-variant">In chair</dt><dd class="mt-1 font-mono text-title-lg text-primary sm:text-mono-lg">{{ inChair() }}</dd></div>
+          <div><dt class="text-body-sm text-on-surface-variant">Avg. wait</dt><dd class="mt-1 font-mono text-title-lg text-primary sm:text-mono-lg">{{ averageWait() }} <span class="text-body-sm">min</span></dd></div>
         </dl>
         @for (entry of queue(); track entry.id) {
-          <article class="card-5d grid min-w-0 gap-3 !p-4 sm:!p-6">
+          <article class="visit card-5d grid min-w-0 gap-3 !p-4 sm:!p-6">
             <div class="flex flex-wrap items-start gap-3">
               <span class="rounded-xl bg-primary px-3 py-2 font-mono text-title-lg text-white">{{ entry.token }}</span>
               <div class="min-w-0 flex-1">
@@ -116,7 +77,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               @for (action of actions(entry); track action) {
-                <button type="button" [class]="action === 'start' || action === 'complete' ? 'button !bg-accent !text-on-accent' : 'button-outline'" [disabled]="request.pending()" (click)="updateQueue(entry, action)">{{ action | titlecase }}</button>
+                <button type="button" [attr.data-action]="action" [class]="action === 'start' || action === 'complete' ? 'button !bg-accent !text-on-accent' : 'button-outline'" [disabled]="request.pending()" (click)="updateQueue(entry, action)">{{ action | titlecase }}</button>
               }
             </div>
             @if (!barber && entry.status === 'waiting') {
@@ -129,7 +90,7 @@
             }
           </article>
         } @empty {
-          @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No queue entries.</p> }
+          @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">Your queue is empty.</p> }
         }
       } @else if (tab() === 'walkIn' && !barber) {
         <article class="grid max-w-3xl gap-4 rounded-[24px] border border-outline bg-white p-4 shadow-sm sm:p-8">
@@ -242,7 +203,7 @@
           </p>
         }
         @for (item of appointments(); track item.id) {
-          <article class="card-5d grid gap-4 !p-4 sm:!p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+          <article class="visit card-5d grid gap-4 !p-4 sm:!p-6 ">
             <div class="flex min-w-0 flex-wrap items-start gap-3">
               <span class="rounded-xl bg-primary px-3 py-2 font-mono text-title-lg text-white">{{ item.token }}</span>
               <div class="min-w-0 flex-1">
@@ -264,7 +225,7 @@
             </div>
           </article>
         } @empty {
-          @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No appointments to show.</p> }
+          @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No appointments yet.</p> }
         }
       }
     </main>

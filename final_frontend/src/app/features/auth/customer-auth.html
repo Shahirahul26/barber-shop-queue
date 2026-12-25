@@ -1,4 +1,4 @@
-<div class="min-h-dvh flex flex-col bg-surface text-on-surface">
+<div class="guest guest-auth min-h-dvh flex flex-col bg-surface text-on-surface">
 
 <a class="sr-only focus:not-sr-only focus:p-3" href="#customer-auth-main">Skip to content</a>
 <ng-template #feedback>
@@ -60,7 +60,7 @@
   <header class="bg-surface border-b border-outline">
     <div class="px-gutter-md h-14 flex items-center justify-between gap-2">
       <a routerLink="/" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface">
-        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_back</span>
+        <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
         <span>Home</span>
       </a>
       <div class="flex items-center gap-1.5">
@@ -78,12 +78,12 @@
       <img src="/stitch/home/parlour_styling.jpg" alt="Modern salon and ladies&#39; parlour styling" class="absolute inset-0 w-full h-full object-cover opacity-35">
       <div class="absolute inset-0 bg-primary-deep opacity-65" aria-hidden="true"></div>
       <div class="relative z-10 flex flex-col gap-1.5">
-        <span class="font-label text-label-sm uppercase text-accent">Guest Portal</span>
+        <span class="font-label text-label-sm uppercase text-accent">Customer portal</span>
         <h1 class="font-display text-display-md-mobile text-on-primary">
-          Skip the waiting room. Always on time.
+          Welcome back.
         </h1>
         <p class="font-body text-body-sm text-on-primary opacity-90">
-          Track live queues and book your favorite salon, parlour, or barber.
+          Sign in to book a visit or check your place in line.
         </p>
       </div>
     </section>
@@ -97,7 +97,7 @@
             <span class="font-label text-label-lg">Sign In</span>
           </span>
           <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" queryParamsHandling="merge" class="px-3 py-2 rounded-[8px] text-on-surface-variant hover:text-on-surface">
-            <span class="font-label text-label-lg">New Guest</span>
+            <span class="font-label text-label-lg">Create account</span>
           </a>
         </div>
 
@@ -108,7 +108,7 @@
           <div class="flex flex-col gap-1">
             <h2 class="font-headline text-headline-lg-mobile text-on-surface">Customer sign in</h2>
             <p class="font-body text-body-sm text-on-surface-variant">
-              Sign in in 1 tap with Google, receive an email OTP, or use your 6-digit MPIN.
+              Choose an email code or your 6-digit MPIN.
             </p>
           </div>
 
@@ -132,7 +132,7 @@
             <!-- COMPONENT: button-primary -->
             <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
               <span class="font-label text-label-lg">Send Verification Code</span>
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+              <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
             </button>
           </form>
 
@@ -147,7 +147,7 @@
             </div>
             <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
               <span class="font-label text-label-lg">Sign In with MPIN</span>
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+              <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
             </button>
           </form>
 
@@ -170,11 +170,11 @@
     <!-- Trust Footer -->
     <section class="bg-surface-container rounded-[24px] p-gutter-md flex flex-col gap-2">
       <div class="flex items-center gap-2 font-body text-body-sm text-on-surface-container">
-        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">mark_email_read</span>
+        <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h20v9M2 6v13h10M2 6l10 8 10-8M15 19l2 2 5-5"/></svg>
         One-time email OTP verification
       </div>
       <div class="flex items-center gap-2 font-body text-body-sm text-on-surface-container">
-        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px]" aria-hidden="true">pin</span>
+        <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M3 8h18M3 16h18"/></svg>
         2-second 6-digit MPIN on future visits
       </div>
     </section>
@@ -192,7 +192,7 @@
 
       <div class="flex items-center gap-gutter-md">
         <a routerLink="/" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_back</span>
+          <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
           <span>Back to Home</span>
         </a>
         <a routerLink="/staff" class="inline-flex items-center px-gutter-md py-2 rounded-[12px] border border-outline bg-surface-card text-on-surface hover:bg-surface-container-low transition-colors duration-150">
@@ -215,9 +215,9 @@
 
         <div class="p-gutter-xl flex flex-col gap-gutter-lg flex-1 justify-between">
           <div class="flex flex-col gap-gutter-sm">
-            <span class="font-label text-label-sm uppercase text-accent">GroomNize Guest Portal</span>
+            <span class="font-label text-label-sm uppercase text-accent">GroomNize Customer portal</span>
             <h1 class="font-display text-display-md text-on-primary text-balance">
-              Skip the waiting room. Always on time.
+              Welcome back.
             </h1>
             <p class="font-body text-body-md text-on-primary opacity-85 text-pretty">
               Follow your live queue from anywhere, book your preferred stylist or barber, and walk in right when your chair is ready.
@@ -227,7 +227,7 @@
           <div class="flex flex-col gap-3 pt-gutter-md border-t border-primary-container">
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">mark_email_read</span>
+                <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6h20v9M2 6v13h10M2 6l10 8 10-8M15 19l2 2 5-5"/></svg>
               </span>
               <span class="font-body text-body-sm text-on-primary opacity-90">
                 Verify once with a secure email OTP on this device
@@ -235,7 +235,7 @@
             </div>
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">pin</span>
+                <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M3 8h18M3 16h18"/></svg>
               </span>
               <span class="font-body text-body-sm text-on-primary opacity-90">
                 Sign in in 2 seconds with your 6-digit MPIN on future visits
@@ -243,7 +243,7 @@
             </div>
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">spa</span>
+                <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21Q2 21 2 9Q12 10 12 21Q22 21 22 9Q12 10 12 21M7 10Q7 6 12 2Q17 6 17 10"/></svg>
               </span>
               <span class="font-body text-body-sm text-on-primary opacity-90">
                 One account for ladies&#39; parlours, salons &amp; barbershops
@@ -265,7 +265,7 @@
                 <span class="font-label text-label-lg">Customer Sign In</span>
               </span>
               <a routerLink="/customer/auth" [queryParams]="{ auth: 'signup' }" queryParamsHandling="merge" class="px-3 py-2 rounded-[8px] text-on-surface-variant hover:text-on-surface">
-                <span class="font-label text-label-lg">New Guest? Sign Up</span>
+                <span class="font-label text-label-lg">Create account</span>
               </a>
             </div>
 
@@ -307,7 +307,7 @@
                 <!-- COMPONENT: button-primary -->
                 <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <span class="font-label text-label-lg">Send Verification Code</span>
-                  <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                  <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
                 </button>
               </form>
 
@@ -324,7 +324,7 @@
 
                 <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <span class="font-label text-label-lg">Sign In with MPIN</span>
-                  <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+                  <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
                 </button>
               </form>
 
@@ -336,7 +336,7 @@
                   </a>
                 </span>
                 <span class="inline-flex items-center gap-1 font-body text-body-sm text-on-surface-variant">
-                  <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">lock</span>
+                  <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg>
                   Encrypted session
                 </span>
               </div>
@@ -360,7 +360,7 @@
   <header class="bg-surface border-b border-outline">
     <div class="px-gutter-md h-14 flex items-center justify-between gap-2">
       <a routerLink="/customer/auth" [queryParams]="{ auth: null }" queryParamsHandling="merge" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface">
-        <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[20px]" aria-hidden="true">arrow_back</span>
+        <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
         <span>Sign In</span>
       </a>
       <div class="flex items-center gap-1.5">
@@ -380,7 +380,7 @@
       <div class="relative z-10 flex flex-col gap-1">
         <span class="font-label text-label-sm uppercase text-accent">New Customer Registration</span>
         <h1 class="font-display text-display-md-mobile text-on-primary">
-          Create your guest account.
+          Create your account.
         </h1>
         <p class="font-body text-body-sm text-on-primary opacity-90">
           Fill in your details below to track live queues and book effortlessly.
@@ -465,7 +465,7 @@
         <!-- COMPONENT: button-primary -->
         <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-2 px-gutter-md py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150">
           <span class="font-label text-label-lg">Create Account &amp; Continue</span>
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+          <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
         </button>
       </form>
 }
@@ -491,7 +491,7 @@
 
       <div class="flex items-center gap-gutter-md">
         <a routerLink="/customer/auth" [queryParams]="{ auth: null }" queryParamsHandling="merge" class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150">
-          <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_back</span>
+          <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
           <span>Back to Sign In</span>
         </a>
         <a routerLink="/staff" class="inline-flex items-center px-gutter-md py-2 rounded-[12px] border border-outline bg-surface-card text-on-surface hover:bg-surface-container-low transition-colors duration-150">
@@ -526,7 +526,7 @@
           <div class="flex flex-col gap-3 pt-gutter-md border-t border-primary-container">
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">notifications_active</span>
+                <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4"/></svg>
               </span>
               <span class="font-body text-body-sm text-on-primary opacity-90">
                 Live minute-by-minute wait alerts on your phone
@@ -534,7 +534,7 @@
             </div>
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">group</span>
+                <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21a7 6 0 0 1 14 0M17 5q6 3 0 7m1 4q4 0 4 5"/></svg>
               </span>
               <span class="font-body text-body-sm text-on-primary opacity-90">
                 Book slots for yourself, kids, or family members
@@ -542,7 +542,7 @@
             </div>
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full bg-primary-deep text-accent flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">bolt</span>
+                <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2L4 14h7l-1 8 10-12h-7z"/></svg>
               </span>
               <span class="font-body text-body-sm text-on-primary opacity-90">
                 Passwordless email OTP &amp; 2-second MPIN access
@@ -650,7 +650,7 @@
             <!-- COMPONENT: button-primary -->
             <button type="submit" [disabled]="request.pending()" class="disabled:opacity-60 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-[12px] bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <span class="font-label text-label-lg">Create Account &amp; Continue</span>
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[18px]" aria-hidden="true">arrow_forward</span>
+              <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
             </button>
           </form>
 }
@@ -663,7 +663,7 @@
               <a routerLink="/customer/auth" [queryParams]="{ auth: null }" queryParamsHandling="merge" class="font-label text-label-lg text-primary hover:underline ml-1">Sign in</a>
             </span>
             <span class="inline-flex items-center gap-1 font-body text-body-sm text-on-surface-variant">
-              <span class="material-symbols-outlined inline-block size-[1em] overflow-hidden whitespace-nowrap align-middle leading-none! text-[16px] text-primary" aria-hidden="true">lock</span>
+              <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4"/></svg>
               Encrypted profile
             </span>
           </div>

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -13,7 +12,7 @@ import { RequestFeedback } from '../../shared/request-feedback';
 import { RequestState } from '../../shared/request-state';
 
 @Component({
-  imports: [DatePipe, CustomerHeader, ReactiveFormsModule, RouterLink, RequestFeedback],
+  imports: [CustomerHeader, ReactiveFormsModule, RouterLink, RequestFeedback],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })

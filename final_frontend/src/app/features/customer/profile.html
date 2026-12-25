@@ -1,5 +1,5 @@
 <app-customer-header />
-<main class="wrap profile-page">
+<main class="guest wrap profile-page">
   <header class="identity">
     <svg aria-hidden="true" viewBox="0 0 550 200" fill="none" stroke="currentColor" preserveAspectRatio="none">
       @for (step of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]; track step) {
@@ -12,15 +12,15 @@
       <h1>{{ profile()?.name || 'Customer profile' }}</h1>
     </div>
     <a class="visits" routerLink="/customer/activity">
-      <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+      <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></svg>
       My visits
-      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+      <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
     </a>
   </header>
 
   <div class="profile-layout">
     <section class="panel">
-      <h2><span class="material-symbols-outlined" aria-hidden="true">person</span>Personal details</h2>
+      <h2><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0z"/></svg>Personal details</h2>
       @if (profile(); as details) {
         <form [formGroup]="form" (ngSubmit)="save()" (input)="status.set('')">
           <fieldset class="grid min-w-0 gap-4 sm:grid-cols-2" [disabled]="request.pending()">
@@ -37,7 +37,7 @@
           </fieldset>
           <div class="form-actions">
             <button class="button gap-2 !bg-accent !text-on-accent hover:!bg-accent-hover" [disabled]="request.pending()">
-              <span class="material-symbols-outlined" aria-hidden="true">check</span>Save changes
+              <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Save changes
             </button>
             @if (form.dirty) {
               <button type="button" class="button-outline" [disabled]="request.pending()" (click)="resetDetails()">Cancel</button>
@@ -51,7 +51,7 @@
 
     <aside class="grid content-start gap-4">
       <section class="panel grid gap-4">
-        <h2><span class="material-symbols-outlined" aria-hidden="true">bookmark</span>Saved salons &amp; parlours</h2>
+        <h2><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4z"/></svg>Saved shops</h2>
         <app-request-feedback [pending]="savedRequest.pending()" [error]="savedRequest.error()" />
         @for (shop of savedShops(); track shop.id) {
           <div class="flex items-center justify-between gap-2 border-b border-outline pb-2 text-body-md">
@@ -59,14 +59,14 @@
             <button type="button" class="button-outline" (click)="saved.toggle(shop.id)">Remove</button>
           </div>
         } @empty {
-          @if (!savedRequest.pending() && !savedRequest.error()) { <p class="text-body-sm text-on-surface-variant">No shops saved on this device.</p> }
+          @if (!savedRequest.pending() && !savedRequest.error()) { <p class="text-body-sm text-on-surface-variant">Tap Save shop while exploring to keep your favourites on this device.</p> }
         }
         <a class="button-outline mt-2 w-full gap-2" routerLink="/customer">Explore shops
-          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
         </a>
       </section>
       <button type="button" class="sign-out" (click)="signOut()">
-        <span class="material-symbols-outlined" aria-hidden="true">logout</span>Sign out
+        <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M11 3H4v18h7M9 12h12m-5-5 5 5-5 5"/></svg>Sign out
       </button>
     </aside>
   </div>

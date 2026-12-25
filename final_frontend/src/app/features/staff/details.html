@@ -23,15 +23,25 @@
       </div>
       <label>Address<textarea formControlName="address" autocomplete="street-address" required></textarea></label>
       <div class="grid gap-3 rounded-xl bg-surface-container p-3">
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="button-outline" [disabled]="request.pending()" (click)="locate()">Detect my current location</button>
+        <p class="text-sm text-on-surface-variant" id="shop-location-help">At your shop? Allow location access to fill in the coordinates. If you’re elsewhere, enter the shop location manually.</p>
+        <button type="button" class="button w-full gap-2" aria-describedby="shop-location-help" [disabled]="location.pending() || request.pending()" (click)="locate()">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
+          {{ location.pending() ? 'Finding location…' : 'Use my location' }}
+        </button>
+        @if (location.pending()) {
+          <p class="text-sm" role="status">Finding your shop location…</p>
+        } @else if (locationNotice() && !location.error()) {
+          <p class="rounded-xl bg-white p-3 text-sm text-primary" role="status">{{ locationNotice() }}</p>
+        }
+        <app-request-feedback [error]="location.error()" />
+        <div class="grid gap-2 sm:grid-cols-2">
           <a class="button-outline" [href]="maps()" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
         </div>
         <label>Maps link or coordinates<input [formControl]="paste" placeholder="Latitude, longitude"></label>
         <button type="button" class="button-outline justify-self-start" (click)="applyCoordinates()">Apply coordinates</button>
         <div class="grid gap-3 sm:grid-cols-2">
-          <label>Latitude<input formControlName="latitude" type="number" step="any"></label>
-          <label>Longitude<input formControlName="longitude" type="number" step="any"></label>
+          <label>Latitude<input formControlName="latitude" (input)="locationNotice.set(''); location.error.set('')" type="number" step="any"></label>
+          <label>Longitude<input formControlName="longitude" (input)="locationNotice.set(''); location.error.set('')" type="number" step="any"></label>
         </div>
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
@@ -39,7 +49,7 @@
         <label>Closing time<input formControlName="closes_at" type="time" required></label>
       </div>
       <label>Timezone<input formControlName="timezone" required></label>
-      <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()">Save shop details</button>
+      <button class="button !bg-accent !text-on-accent" [disabled]="request.pending() || location.pending()">Save shop details</button>
     </form>
     <div class="order-1 grid gap-4 lg:order-2">
       <article class="panel grid justify-items-center gap-4 text-center">
@@ -69,7 +79,7 @@
                   <p class="font-semibold">{{ item.closed_date | date:'EEE, d MMM y' }}</p>
                   @if (item.reason) { <p class="text-xs text-on-surface-variant">{{ item.reason }}</p> }
                 </div>
-                <button type="button" class="button-outline !min-h-8 !px-3 !py-1" [disabled]="request.pending()" (click)="removeClosedDate(item.id)">Reopen</button>
+                <button type="button" class="button-outline !px-3 !py-1" [disabled]="request.pending()" (click)="removeClosedDate(item.id)">Reopen</button>
               </div>
             }
           </div>

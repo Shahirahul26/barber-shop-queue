@@ -4,26 +4,57 @@ main { overflow-wrap: anywhere; }
   grid-template-columns: minmax(0, 1.4fr) minmax(22rem, 1fr);
 }
 .shop-banner {
+  margin-top: 16px;
   overflow: hidden;
   border-radius: 24px;
   background: var(--color-primary);
   color: white;
 }
-.shop-photo { position: relative; min-height: 17rem; }
+.shop-photo { position: relative; min-height: 14rem; }
 .shop-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rating {
   position: absolute; left: 18px; bottom: 18px;
   background: #fff9e9; color: #443411; border-radius: 24px;
   padding: 6px 12px; font-weight: 700; font-size: .875rem;
 }
-.shop-info { padding: clamp(20px, 3vw, 36px); display: grid; align-content: center; gap: 10px; }
-.eyebrow { text-transform: uppercase; font-size: .72rem; letter-spacing: .16em; font-weight: 700; color: #edd5a5; }
+.shop-contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--color-outline);
+}
 .info-line, .duration, .visit-options button { display: flex; align-items: center; gap: 7px; }
-.info-line { color: #f1f6f3; font-size: .94rem; align-items: start; }
-.info-line span, .visit-options span { font-size: 20px; }
-.queue-strip { display: flex; gap: 12%; margin-top: 8px; padding-top: 16px; border-top: 1px solid #ffffff40; }
-.queue-strip small { color: #e0eee7; }
-.queue-strip strong { display: block; font: 1.35rem var(--font-display); color: var(--color-accent); }
+.info-line { color: var(--color-primary); font-size: 14px; line-height: 1.4; align-items: start; }
+.info-line svg { width: 18px; height: 18px; margin-top: 1px; }
+.info-line:last-child {
+  white-space: nowrap;
+  font-weight: 600;
+  border-left: 1px solid var(--color-outline);
+  padding-left: 12px;
+}
+@media (max-width: 480px) {
+  .shop-contact { gap: 8px; padding-block: 12px; }
+  .info-line { font-size: 13px; gap: 5px; }
+  .info-line:last-child { padding-left: 8px; }
+  .info-line svg { width: 16px; height: 16px; }
+}
+.queue-strip {
+  display: flex; align-items: center; justify-content: center;
+  background: #d4ee54; color: #10392e;
+  padding: 20px 4px; text-align: center;
+}
+.queue-strip > div { flex: 1; }
+.queue-strip > div + div { border-left: 1px solid #10392e55; }
+.queue-strip small { font-size: clamp(14px, 2vw, 17px); font-weight: 600; }
+.queue-strip strong {
+  display: block; margin-top: 4px; font-size: clamp(32px, 6vw, 44px);
+  font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+.queue-strip strong span { font-size: 15px; font-weight: 600; }
+.queue-strip:has(> p) { background: #fff0c8; padding-inline: 16px; }
+.queue-strip > p { color: #713c0d; font-size: 18px; }
 .visit-heading, .summary p { display: flex; justify-content: space-between; gap: 12px; }
 .visit-heading { align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
 .visit-options { display: flex; padding: 4px; background: var(--color-surface-green); border-radius: 16px; }
@@ -106,19 +137,8 @@ main { overflow-wrap: anywhere; }
   .review-visit span:last-child { color: var(--color-accent); }
   .shop-banner, .visit-layout { grid-template-columns: minmax(0,1fr); }
   .shop-photo { min-height: clamp(155px, 43vw, 260px); }
-  .shop-info { gap: 6px; padding: 16px; }
-  .shop-info h1 {
-    font-size: clamp(1.25rem, 1rem + 1.5vw, 1.5rem);
-    line-height: 1.2;
-    text-wrap: balance;
-  }
-  .eyebrow { font-size: .6875rem; letter-spacing: .12em; }
-  .info-line { font-size: .875rem; line-height: 1.4; gap: 6px; }
-  .info-line span { font-size: 17px; margin-top: 1px; }
-  .rating { left: 14px; bottom: 14px; padding: 4px 10px; font-size: .8125rem; }
-  .queue-strip { margin-top: 5px; padding-top: 9px; font-size: .875rem; }
-  .queue-strip small { font-size: .75rem; }
-  .queue-strip strong { font-size: 1.0625rem; line-height: 1.35; }
+  .queue-strip { padding-block: 16px; }
+  .rating { left: auto; right: 12px; bottom: auto; top: 12px; padding: 5px 10px; font-size: 12px; }
   .visit-panel, .service-row { padding: 14px; }
 }
 @media (max-width: 600px) {

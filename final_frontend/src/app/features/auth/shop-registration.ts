@@ -1,3 +1,4 @@
+import { deviceLocation, shopLocationMessage } from '../../shared/device-location';
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -115,11 +116,13 @@ export class ShopRegistrationPage {
 
   protected locate(): void {
     void this.location.run(async () => {
-      if (!window.isSecureContext || !navigator.geolocation) throw new Error('Location access requires HTTPS or localhost.');
-      const { coords } = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('Location is unavailable. You can enter coordinates or pick on the map.')), { timeout: 10000 });
-      });
-      this.setCoordinates(coords.latitude, coords.longitude, 'Current location detected');
+      this.geoStatus.set('');
+      const { latitude, longitude } = this.form.controls;
+      const previous = [latitude.value, longitude.value];
+      const coords = await deviceLocation('shop');
+      if (this.destroyRef.destroyed || previous[0] !== latitude.value || previous[1] !== longitude.value) return;
+      this.setCoordinates(coords.latitude, coords.longitude, 'Device location');
+      this.geoStatus.set(shopLocationMessage(coords));
     });
   }
 
@@ -140,8 +143,8 @@ export class ShopRegistrationPage {
   protected googleMapsUrl(): string {
     const address = this.form.controls.address.value.trim();
     const { latitude, longitude } = this.form.getRawValue();
-    if (address) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
     if (latitude !== null && longitude !== null) return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
+    if (address) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
     return 'https://www.google.com/maps';
   }
 
@@ -203,6 +206,7 @@ export class ShopRegistrationPage {
     const roundedLat = Number(lat.toFixed(6));
     const roundedLng = Number(lng.toFixed(6));
     this.form.patchValue({ latitude: roundedLat, longitude: roundedLng });
+    this.location.error.set('');
     this.geoStatus.set(`${label}: ${roundedLat}, ${roundedLng}`);
     if (this.mapMarker && this.mapInstance) {
       this.mapMarker.setLatLng([roundedLat, roundedLng]);

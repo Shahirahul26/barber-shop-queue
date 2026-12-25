@@ -1,33 +1,29 @@
-<app-customer-header />
-<main class="wrap pb-12">
-  <a routerLink="/customer" class="inline-flex items-center gap-2 py-4 text-sm font-semibold text-primary hover:underline">
-    <span class="material-symbols-outlined text-lg!" aria-hidden="true">arrow_back</span>All shops
-  </a>
+<app-customer-header [shopName]="shop()?.name" />
+<main class="guest booking wrap">
   <app-request-feedback [pending]="load.pending()" [error]="load.error()" />
   @if (shop(); as shop) {
+    <div class="shop-contact">
+      <p class="info-line"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22Q4 14 4 10a8 8 0 0 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>{{ shop.address }}</p>
+      <p class="info-line"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2"/></svg>{{ shop.opens_at }} – {{ shop.closes_at }}</p>
+    </div>
     @let fallback = '/stitch/home/' + (shop.gender_type === 'men' ? 'barber_grooming.jpg' : shop.gender_type === 'women' ? 'parlour_styling.jpg' : 'hero_salon_editorial.jpg');
-    <section class="shop-banner hero-5d">
+    <section class="shop-banner">
       <div class="shop-photo">
         <img [src]="shop.photo_url || fallback" (error)="photo.src.endsWith(fallback) || (photo.src = fallback)" #photo alt="" fetchpriority="high">
         @if (shop.rating_count) {
           <span class="rating">★ {{ shop.average_rating }} <span class="font-normal">({{ shop.rating_count }} ratings)</span></span>
         }
-      </div>
-      <div class="shop-info">
         <p class="eyebrow">{{ shop.gender_type === 'men' ? 'Men’s salon' : shop.gender_type === 'women' ? 'Women’s salon' : 'Unisex salon' }}</p>
-        <h1 class="font-display text-3xl leading-tight sm:text-4xl">{{ shop.name }}</h1>
-        <p class="info-line"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>{{ shop.address }}</p>
-        <p class="info-line"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ shop.opens_at }} – {{ shop.closes_at }}</p>
-        <div class="queue-strip">
+      </div>
+      <div class="queue-strip" role="status" aria-label="Live queue">
           @if (shop.is_closed_today || shop.queue_paused) {
             <p class="font-semibold text-amber-100">{{ shop.is_closed_today ? 'Closed today' : 'Queue paused' }}
               @if (shop.is_closed_today && shop.today_closed_reason) { · {{ shop.today_closed_reason }} }
             </p>
           } @else {
-            <div><small>Estimated wait</small><strong>{{ shop.estimated_wait_minutes }} min</strong></div>
-            <div><small>In the queue</small><strong>{{ shop.waiting_count }} waiting</strong></div>
+            <div><small>Estimated wait</small><strong>{{ shop.estimated_wait_minutes }} <span>min</span></strong></div>
+            <div><small>In the queue</small><strong>{{ shop.waiting_count }} <span>waiting</span></strong></div>
           }
-        </div>
       </div>
     </section>
     @if (shop.closed_dates?.length) {
@@ -98,11 +94,11 @@
           <h2 class="font-headline text-2xl text-primary">Plan your visit</h2>
           <div class="visit-options" role="group" aria-label="Visit type">
             <button type="button" [disabled]="action.pending()" [attr.aria-pressed]="mode() === 'queue'" (click)="choose('queue')">
-              <span class="material-symbols-outlined" aria-hidden="true">groups</span>Live queue
+              <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21a7 6 0 0 1 14 0M17 5q6 3 0 7m1 4q4 0 4 5"/></svg>Live queue
             </button>
             @if (shop.appointments_enabled) {
               <button type="button" [disabled]="action.pending()" [attr.aria-pressed]="mode() === 'appointment'" (click)="choose('appointment')">
-                <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>Appointment
+                <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 15h6"/></svg>Appointment
               </button>
             }
           </div>
@@ -110,8 +106,9 @@
         @if (!shop.appointments_enabled) {
           <p class="muted mb-3 text-sm">Appointments are paused at this shop.</p>
         }
+        <p class="visit-hint">{{ mode() === 'queue' ? 'Choose your services, then join the live queue.' : 'Choose your services, then pick a date and time.' }}</p>
         <div class="visit-layout">
-          <div class="grid min-w-0 content-start gap-4">
+          <div class="service-picker grid min-w-0 content-start gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex w-fit flex-wrap gap-2 rounded-xl bg-surface-container-low p-1" role="group" aria-label="Choose between services and packages">
                 <button type="button" [disabled]="action.pending()"
@@ -128,8 +125,8 @@
                 </button>
               </div>
               @if (menu().length) {
-                <label class="relative min-w-48 flex-1">
-                  <span class="material-symbols-outlined pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary" aria-hidden="true">search</span>
+                <label class="service-search relative min-w-48 flex-1">
+                  <svg class="guest-icon absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6"/></svg>
                   <input type="search" class="!pl-12" placeholder="Search services and packages"
                          aria-label="Search services and packages" [value]="menuSearch()"
                          (input)="menuSearch.set($event.target.value)">
@@ -139,7 +136,7 @@
             @if (catalogTab() === 'services') {
               <section class="service-list">
                 <h3 class="menu-title font-headline">
-                  <span class="material-symbols-outlined" aria-hidden="true">content_cut</span>
+                  <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 12M8 16L21 4"/></svg>
                   Services
                   <span class="menu-count">{{ activeServices().length }}</span>
                 </h3>
@@ -151,7 +148,7 @@
                       <span class="item-name">{{ service.name }}</span>
                       @if (service.description) { <span class="item-detail">{{ service.description }}</span> }
                       <span class="item-meta">
-                        <span class="duration"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ service.duration_minutes }} min</span>
+                        <span class="duration"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2"/></svg>{{ service.duration_minutes }} min</span>
                         @if (mode() === 'appointment' && service.sell_price_rupees && service.sell_price_rupees > service.price_rupees) {
                           <span class="saving">Save ₹{{ service.sell_price_rupees - service.price_rupees }}</span>
                         }
@@ -173,7 +170,7 @@
             } @else {
               <section class="service-list">
                 <h3 class="menu-title font-headline">
-                  <span class="material-symbols-outlined" aria-hidden="true">redeem</span>
+                  <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 21V8q-7-9-7-2q0 2 7 2q7-9 7-2q0 2-7 2"/></svg>
                   Packages
                   <span class="menu-count">{{ activePackages().length }}</span>
                 </h3>
@@ -189,7 +186,7 @@
                         </span>
                       }
                       <span class="item-meta">
-                        <span class="duration"><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ item.total_duration_minutes }} min</span>
+                        <span class="duration"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2"/></svg>{{ item.total_duration_minutes }} min</span>
                         @if (mode() === 'appointment' && item.sell_price_rupees && item.sell_price_rupees > item.offer_price_rupees) {
                           <span class="saving">Save ₹{{ item.sell_price_rupees - item.offer_price_rupees }}</span>
                         }
@@ -216,7 +213,7 @@
               </button>
             }
           </div>
-          <aside #visitPanel tabindex="-1" class="visit-panel card-5d scroll-mt-28">
+          <aside #visitPanel tabindex="-1" class="visit-panel scroll-mt-28">
             <h3 class="font-headline text-xl text-primary">{{ mode() === 'queue' ? 'Join the live queue' : 'Book an appointment' }}</h3>
               <form class="grid min-w-0 gap-4" [formGroup]="form" (ngSubmit)="submit()">
                 <div class="summary" aria-live="polite">
@@ -232,9 +229,9 @@
                 </div>
                 @if (mode() === 'appointment') {
                   <p class="text-body-sm text-on-surface-variant">Times shown in {{ shop.timezone }}.</p>
-                  <div class="flex w-fit flex-wrap gap-2 rounded-xl bg-surface-container-low p-1" aria-label="Booking for">
-                    <button type="button" [disabled]="action.pending()" [class]="!forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(false)">For myself</button>
-                    <button type="button" [disabled]="action.pending()" [class]="forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(true)">Someone else</button>
+                  <div class="flex w-fit flex-wrap gap-2 rounded-xl bg-surface-container-low p-1" role="group" aria-label="Booking for">
+                    <button type="button" [disabled]="action.pending()" [attr.aria-pressed]="!forOther()" [class]="!forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(false)">For myself</button>
+                    <button type="button" [disabled]="action.pending()" [attr.aria-pressed]="forOther()" [class]="forOther() ? 'button' : 'button-outline'" (click)="chooseGuest(true)">Someone else</button>
                   </div>
                 }
                 @if (forOther() || (customer() && !customer()?.name)) {

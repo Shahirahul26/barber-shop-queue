@@ -17,9 +17,9 @@ import { ShopPage } from './shop-page';
         <div class="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
           <h2 class="font-headline text-headline-md">Analytics date range</h2>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" class="button-outline !min-h-8 !px-3 !py-1 !text-xs" (click)="setPreset(0)">Today</button>
-            <button type="button" class="button-outline !min-h-8 !px-3 !py-1 !text-xs" (click)="setPreset(6)">Last 7 days</button>
-            <button type="button" class="button-outline !min-h-8 !px-3 !py-1 !text-xs" (click)="setPreset(29)">Last 30 days</button>
+            <button type="button" class="button-outline !px-3 !py-1 !text-xs" (click)="setPreset(0)">Today</button>
+            <button type="button" class="button-outline !px-3 !py-1 !text-xs" (click)="setPreset(6)">Last 7 days</button>
+            <button type="button" class="button-outline !px-3 !py-1 !text-xs" (click)="setPreset(29)">Last 30 days</button>
           </div>
         </div>
         <label>From date<input type="date" formControlName="start" required></label>
@@ -59,7 +59,7 @@ import { ShopPage } from './shop-page';
           <article class="card-5d grid gap-3">
             <div class="flex items-center justify-between gap-2">
               <h2 class="font-headline text-headline-md">Completed services ({{ data.completed_details?.length || 0 }})</h2>
-              <button type="button" class="button-outline !min-h-8 !px-3 !py-1" (click)="detailView.set(null)">Close</button>
+              <button type="button" class="button-outline !px-3 !py-1" (click)="detailView.set(null)">Close</button>
             </div>
             @for (row of data.completed_details ?? []; track $index) {
               <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline bg-surface-container-low p-3">
@@ -81,7 +81,7 @@ import { ShopPage } from './shop-page';
           <article class="card-5d grid gap-3">
             <div class="flex items-center justify-between gap-2">
               <h2 class="font-headline text-headline-md">Appointments ({{ data.appointment_details?.length || 0 }})</h2>
-              <button type="button" class="button-outline !min-h-8 !px-3 !py-1" (click)="detailView.set(null)">Close</button>
+              <button type="button" class="button-outline !px-3 !py-1" (click)="detailView.set(null)">Close</button>
             </div>
             @for (row of data.appointment_details ?? []; track $index) {
               <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline bg-surface-container-low p-3">

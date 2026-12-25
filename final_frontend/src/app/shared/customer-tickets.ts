@@ -7,7 +7,7 @@ import { Appointment, QueueEntry } from '../core/api/shop.models';
   selector: 'app-customer-tickets',
   imports: [DatePipe, TitleCasePipe, RouterLink],
   template: `
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="visit-tickets grid gap-4 md:grid-cols-2">
       @for (entry of queues(); track entry.id; let first = $first) {
         <article class="grid gap-4 rounded-[24px] border border-outline p-4 sm:p-6" [class]="first ? 'bg-primary text-white' : 'bg-white'">
           <div class="flex flex-wrap items-start gap-3">
@@ -25,8 +25,8 @@ import { Appointment, QueueEntry } from '../core/api/shop.models';
             @if (entry.status === 'serving') {
               <span>In chair now</span><span>Being served</span>
             } @else {
-              <span>{{ entry.people_ahead ?? 0 }} {{ entry.ahead_label }}</span>
-              <span>{{ entry.estimated_wait_minutes > 0 ? '~' + entry.estimated_wait_minutes + ' min estimated' : 'Next up (~0 min)' }}</span>
+              <span><b>{{ entry.people_ahead ?? 0 }}</b> {{ entry.ahead_label }}</span>
+              <span>@if (entry.estimated_wait_minutes > 0) { <b>~{{ entry.estimated_wait_minutes }} min</b> wait } @else { Next up }</span>
             }
           </div>
           @if (entry.status === 'waiting' || entry.status === 'skipped') {

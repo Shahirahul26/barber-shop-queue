@@ -7,7 +7,7 @@
     <div class="grid gap-4 p-5 sm:p-7">
       <div class="flex items-center justify-between gap-2">
         <h2 class="font-headline text-headline-md">{{ editId() !== null ? (packageMode ? 'Edit package' : 'Edit service') : addLabel }}</h2>
-        <button type="button" class="button-outline !min-h-9 !px-3 !py-1" [disabled]="request.pending()" (click)="reset()" aria-label="Close">✕</button>
+        <button type="button" class="button-outline !px-3 !py-1" [disabled]="request.pending()" (click)="reset()" aria-label="Close">✕</button>
       </div>
       <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
       @if (packageMode && packages().length) {
@@ -62,7 +62,6 @@
       </form>
     </div>
   </dialog>
-  @let icon = packageMode ? 'redeem' : 'spa';
   <section class="grid min-w-0 gap-4">
     <nav class="flex flex-wrap gap-2" aria-label="Catalog type">
       <a routerLink="/staff/services" [class]="!packageMode ? 'button !bg-accent !text-on-accent' : 'button-outline'">Services</a>
@@ -74,12 +73,12 @@
           {{ packageMode ? 'Packages' : 'Active services' }} <span class="pill">{{ visibleRows().length }}</span>
         </h2>
         <label class="relative w-full sm:w-64">
-          <span aria-hidden="true" class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary">search</span>
+          <svg class="partner-icon pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6"/></svg>
           <input type="search" [attr.aria-label]="searchLabel" [placeholder]="searchLabel" class="!pl-11"
                  [value]="searchQuery()" (input)="searchQuery.set($event.target.value); deleteId.set(null)">
         </label>
         <button class="button gap-1 !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="openForm()">
-          <span class="material-symbols-outlined text-xl!" aria-hidden="true">add</span>{{ addLabel }}
+          <svg class="partner-icon text-xl!" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>{{ addLabel }}
         </button>
       </div>
     }
@@ -90,7 +89,6 @@
           @for (row of visibleRows(); track row.id) {
             <li class="menu-row">
               <div class="menu-name">
-                <span aria-hidden="true" class="material-symbols-outlined menu-icon">{{ icon }}</span>
                 <div class="min-w-0 flex-1">
                   <h3 class="font-headline leading-tight">{{ row.name }}</h3>
                   @if (row.description) {
@@ -114,14 +112,14 @@
                 }
               </div>
               <span class="menu-time">
-                <span class="material-symbols-outlined text-base!" aria-hidden="true">schedule</span>{{ row.minutes }} min
+                <svg class="partner-icon text-base!" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2"/></svg>{{ row.minutes }} min
               </span>
               <div class="menu-actions">
                 <button title="Edit" [attr.aria-label]="'Edit ' + row.name" [disabled]="request.pending()" (click)="row.edit()">
-                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">edit</span>
+                  <svg class="partner-icon text-xl!" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16L17 3l4 4-13 13-5 1zM14 6l4 4"/></svg>
                 </button>
                 <button title="Delete" class="text-error" [attr.aria-label]="'Delete ' + row.name" [disabled]="request.pending()" (click)="deleteId.set(row.id)">
-                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">delete</span>
+                  <svg class="partner-icon text-xl!" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg>
                 </button>
               </div>
               @if (deleteId() === row.id) {
@@ -140,7 +138,7 @@
               } @else {
                 <p role="status">{{ packageMode ? 'No packages added' : 'No services added' }}</p>
                 <button class="button mt-3 gap-1 !bg-accent !text-on-accent" (click)="openForm()">
-                  <span class="material-symbols-outlined text-xl!" aria-hidden="true">add</span>{{ addLabel }}
+                  <svg class="partner-icon text-xl!" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>{{ addLabel }}
                 </button>
               }
             </li>

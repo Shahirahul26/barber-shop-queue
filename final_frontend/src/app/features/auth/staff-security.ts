@@ -10,7 +10,7 @@ import { RequestState } from '../../shared/request-state';
 @Component({
   imports: [ReactiveFormsModule, RequestFeedback],
   template: `
-    <section class="wrap max-w-xl py-10">
+    <section class="partner partner-access wrap max-w-xl py-10">
       <div class="panel space-y-4">
         <h1 class="page-title">Account security</h1>
         <form class="grid gap-4" [formGroup]="form" (ngSubmit)="save()">

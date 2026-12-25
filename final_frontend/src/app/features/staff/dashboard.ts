@@ -1,21 +1,20 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Appointment, AppointmentStatus, QueueAction, QueueEntry, Shop, ShopCancelQuota } from '../../core/api/shop.models';
 import { ShopSocketEvent, ShopsService } from '../../core/api/shops.service';
 import { canManageShop, StaffSession } from '../../core/auth/auth.models';
 import { SessionService } from '../../core/auth/session.service';
-import { ShopLinks } from './shop-links';
+import { ShopRail, ShopTab as Tab } from './shop-rail';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
 
-type Tab = 'queue' | 'appointments' | 'walkIn';
 const queueActions: Partial<Record<QueueEntry['status'], QueueAction[]>> = {
   waiting: ['start', 'skip', 'cancel'], serving: ['complete', 'cancel'], skipped: ['restore', 'cancel'],
 };
 
-@Component({ imports: [DatePipe, TitleCasePipe, ReactiveFormsModule, RequestFeedback, RouterLink, ShopLinks], templateUrl: './dashboard.html' })
+@Component({ imports: [DatePipe, TitleCasePipe, ReactiveFormsModule, RequestFeedback, ShopRail], templateUrl: './dashboard.html' })
 export class Dashboard {
   private readonly api = inject(ShopsService);
   private readonly sessions = inject(SessionService);

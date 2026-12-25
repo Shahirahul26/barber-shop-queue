@@ -27,10 +27,10 @@ declare global {
       <article class="card-5d grid w-full max-w-md gap-4 rounded-b-none rounded-t-[28px] !p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-[28px]">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <p class="text-label-sm uppercase text-primary">10-second quick sign in</p>
+            <p class="text-label-sm uppercase text-primary">Customer sign in</p>
             <h2 class="font-headline text-headline-md">{{ step() === 'profile' ? 'Just your name &amp; age' : 'Sign in to confirm' }}</h2>
           </div>
-          <button type="button" class="button-outline !min-h-9 !px-3 !py-1" (click)="closed.emit()">✕</button>
+          <button type="button" aria-label="Close sign in" class="button-outline !px-3 !py-1" (click)="closed.emit()">✕</button>
         </div>
 
         <app-request-feedback [pending]="request.pending()" [error]="request.error()" />

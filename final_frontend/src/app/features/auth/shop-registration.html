@@ -1,4 +1,4 @@
-<section class="wrap grid gap-5 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start">
+<section class="partner partner-registration wrap grid gap-5 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start">
   <aside class="overflow-hidden rounded-2xl bg-brand text-white lg:sticky lg:top-6">
     <div class="relative aspect-[16/10] w-full overflow-hidden">
       <img src="/stitch/home/barber_grooming.jpg" alt="GroomNize partner salon & barbershop" class="h-full w-full object-cover">
@@ -65,8 +65,18 @@
         </label>
       <h3 class="border-b border-outline pb-2 font-semibold">Shop location &amp; map (optional)</h3>
       <div class="grid gap-3 rounded-xl border border-outline bg-surface-container-low p-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="button-outline" [disabled]="location.pending() || request.pending()" (click)="locate()">Detect my current location</button>
+        <p class="text-sm text-on-surface-variant" id="shop-location-help">At your shop? Allow location access to fill in the coordinates. If you’re elsewhere, enter the shop location manually.</p>
+        <button type="button" class="button w-full gap-2" aria-describedby="shop-location-help" [disabled]="location.pending() || request.pending()" (click)="locate()">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
+          {{ location.pending() ? 'Finding location…' : 'Use my location' }}
+        </button>
+        @if (location.pending()) {
+          <p class="text-sm" role="status">Finding your shop location…</p>
+        } @else if (geoStatus() && !location.error()) {
+          <p class="rounded-xl bg-white p-3 text-sm text-primary" role="status">{{ geoStatus() }}</p>
+        }
+        <app-request-feedback [error]="location.error()" />
+        <div class="grid gap-2 sm:grid-cols-2">
           <button type="button" class="button-outline" [disabled]="location.pending() || request.pending()" (click)="findFromAddress()">Find from address</button>
           <a class="button-outline" [href]="googleMapsUrl()" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
           <button type="button" class="button-outline" [disabled]="request.pending()" (click)="toggleMap()">{{ mapOpen() ? 'Hide interactive map' : 'Pick / adjust on interactive map' }}</button>
@@ -75,17 +85,15 @@
           <label>Google Maps link or coordinates<input [formControl]="paste" placeholder="28.4089, 77.3178 or paste Google Maps URL"></label>
           <button type="button" class="button-outline" [disabled]="request.pending()" (click)="applyCoordinates()">Apply</button>
         </div>
-        @if (geoStatus()) { <p class="pill justify-self-start" role="status">{{ geoStatus() }}</p> }
-        <app-request-feedback [error]="location.error()" [pending]="location.pending()" />
         @if (mapOpen()) {
           <div class="grid gap-2">
-            <p class="text-body-sm text-on-surface-variant">Click anywhere on the map or drag the pin to set your shop's exact coordinates:</p>
+            <p class="text-body-sm text-on-surface-variant">Tap anywhere on the map or drag the pin to set your shop's exact coordinates:</p>
             <div #mapCanvas class="h-64 w-full overflow-hidden rounded-xl border border-outline bg-white"></div>
           </div>
         }
         <div class="grid gap-4 sm:grid-cols-2">
-          <label>Latitude<input type="number" step="any" min="-90" max="90" formControlName="latitude" placeholder="e.g. 28.4089"></label>
-          <label>Longitude<input type="number" step="any" min="-180" max="180" formControlName="longitude" placeholder="e.g. 77.3178"></label>
+          <label>Latitude<input type="number" step="any" min="-90" max="90" formControlName="latitude" (input)="geoStatus.set(''); location.error.set('')" placeholder="e.g. 28.4089"></label>
+          <label>Longitude<input type="number" step="any" min="-180" max="180" formControlName="longitude" (input)="geoStatus.set(''); location.error.set('')" placeholder="e.g. 77.3178"></label>
         </div>
       </div>
       <div>

@@ -1,3 +1,4 @@
+import { deviceLocation, shopLocationMessage } from '../../shared/device-location';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,6 +15,8 @@ export class Details {
   private readonly sessions = inject(SessionService);
   protected readonly shop = signal<Shop | null>(null);
   protected readonly request = new RequestState();
+  protected readonly location = new RequestState();
+  protected readonly locationNotice = signal('');
   protected readonly notice = signal('');
   protected readonly link = new URL('/customer?shop=' + (this.sessions.effectiveShopId() ?? ''), location.origin).href;
   protected readonly qr = this.api.shopQr();
@@ -49,13 +52,14 @@ export class Details {
   }
 
   protected locate(): void {
-    void this.request.run(async () => {
-      if (!isSecureContext || !navigator.geolocation) throw new Error('Device location requires HTTPS or localhost. You can enter coordinates manually.');
-      const { coords } = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('Location is unavailable. Enter coordinates manually.')), { timeout: 10000 });
-      });
+    void this.location.run(async () => {
+      this.locationNotice.set('');
+      const { latitude, longitude } = this.form.controls;
+      const previous = [latitude.value, longitude.value];
+      const coords = await deviceLocation('shop');
+      if (previous[0] !== latitude.value || previous[1] !== longitude.value) return;
       this.form.patchValue({ latitude: coords.latitude, longitude: coords.longitude });
-      this.notice.set('Coordinates added. Save shop details to apply them.');
+      this.locationNotice.set(shopLocationMessage(coords));
     });
   }
 
@@ -65,6 +69,8 @@ export class Details {
       this.request.error.set('Paste valid latitude and longitude, or a Maps link containing coordinates.');
       return;
     }
+    this.location.error.set('');
+    this.locationNotice.set('');
     this.form.patchValue({ latitude: Number(match[1]), longitude: Number(match[2]) });
     this.request.error.set('');
   }

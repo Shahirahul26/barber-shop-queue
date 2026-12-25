@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./app/features/staff/partner.css";
+@import "./app/features/customer/guest.css";
 
 @theme {
   --font-sans: "Instrument Sans", system-ui, sans-serif;

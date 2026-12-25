@@ -27,7 +27,7 @@
 }
 .menu-row {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto 6rem 5.75rem;
+  grid-template-columns: minmax(0,1fr) auto 6rem 6rem;
   align-items: center;
   gap: 6px 30px;
   padding: 9px 0;
@@ -46,14 +46,7 @@
   flex: 1;
   border-top: 1px dashed #e8cf9880;
 }
-.menu-icon {
-  background: #ffffff0d;
-  border: 1px solid #e8cf9866;
-  border-radius: 9px;
-  padding: 7px;
-  font-size: 20px;
-  color: var(--gold);
-}
+
 .menu-price { text-align: right; }
 .menu-time {
   justify-self: start;
@@ -70,8 +63,8 @@
 .menu-actions button {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   background: var(--color-surface);
   border-radius: 10px;
 }
@@ -80,13 +73,13 @@
 @media (pointer: fine) {
   .menu-actions button { width: 34px; height: 34px; border-radius: 8px; }
 }
-@container (max-width: 500px) {
-  .menu-row { grid-template-columns: minmax(0,1fr) auto; gap: 22px 8px; padding: 7px 0; font-size: .9375rem; }
-  .menu-icon { padding: 4px; font-size: 18px; }
+@container (max-width: 580px) {
+  .menu-row { grid-template-columns: minmax(0,1fr) auto; gap: 8px; padding: 7px 0; font-size: .9375rem; }
+
   .menu-name { gap: 6px; }
   .menu-heading { font-size: .875rem; }
 }
 @container (max-width: 300px) {
-  .menu-icon { display: none; }
+
   .menu-price { max-width: 6rem; }
 }

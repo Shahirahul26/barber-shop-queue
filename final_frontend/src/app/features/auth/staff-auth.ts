@@ -12,11 +12,12 @@ type Mode = 'password' | 'mpin' | 'forgot' | 'reset';
 @Component({
   imports: [ReactiveFormsModule, RouterLink, RequestFeedback],
   template: `
-    <section class="wrap max-w-xl py-10">
+    <section [class.partner]="!adminLogin" [class.partner-access]="!adminLogin" class="wrap max-w-xl py-10">
       <div class="panel space-y-5">
+        @if (!adminLogin) { <p class="access-label">Partner portal</p> }
         <h1 class="page-title">{{ mode() === 'reset' ? 'Choose a new password' : mode() === 'forgot' ? 'Reset password' : adminLogin ? 'Platform admin sign in' : 'Staff sign in' }}</h1>
         @if (mode() === 'password' || mode() === 'mpin') {
-          <div class="flex flex-wrap gap-2">
+          <div class="auth-choice flex flex-wrap gap-2">
             <button [class]="mode() === 'password' ? 'button' : 'button-outline'" (click)="setMode('password')" [disabled]="request.pending()">Password</button>
             <button [class]="mode() === 'mpin' ? 'button' : 'button-outline'" (click)="setMode('mpin')" [disabled]="request.pending()">MPIN</button>
           </div>

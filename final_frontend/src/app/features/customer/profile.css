@@ -16,7 +16,7 @@
   background: radial-gradient(ellipse at 90% 140%, #486849, transparent 65%), linear-gradient(110deg, #0c3027, #1b4b3b);
   color: white;
 }
-.identity svg {
+.identity > svg {
   position: absolute; z-index: -1; right: 0; top: 0;
   width: 60%; height: 100%; color: #f1d69940;
 }
@@ -24,11 +24,11 @@
   display: grid; place-items: center;
   width: 86px; aspect-ratio: 1; border-radius: 50%;
   color: var(--color-primary);
-  background: linear-gradient(135deg, #fffae7, #e8c886);
-  outline: 1px solid #f5d59d99; outline-offset: 5px;
+  background: linear-gradient(135deg, #effabe, #d4ee54);
+  outline: 1px solid #d4ee5499; outline-offset: 5px;
   font: 2rem var(--font-display);
 }
-.eyebrow { font-size: .72rem; text-transform: uppercase; letter-spacing: .16em; color: #f2d59d; font-weight: 700; }
+.eyebrow { font-size: .72rem; text-transform: uppercase; letter-spacing: .16em; color: var(--color-accent); font-weight: 700; }
 h1 { margin-top: 5px; font: clamp(1.5rem,3vw,2.25rem)/1.2 var(--font-display); }
 .visits, .sign-out, .lock, h2, dt, .saved-row, .saved-row a {
   display: flex; align-items: center; gap: 10px;
@@ -92,7 +92,7 @@ dd { margin-top: 4px; font-size: .93rem; font-weight: 600; }
 @media (max-width: 640px) {
   .profile-page { padding-block: 16px 28px; }
   .identity { grid-template-columns: auto minmax(0,1fr); gap: 12px 16px; padding: 22px; border-radius: 18px; }
-  .identity svg { width: 80%; opacity: .6; }
+  .identity > svg { width: 80%; opacity: .6; }
   .monogram { width: 54px; font-size: 1.3rem; outline-offset: 3px; }
   .eyebrow { font-size: .65rem; }
   h1 { font-size: 1.32rem; }

@@ -13,22 +13,22 @@ import { RequestFeedback } from '../../shared/request-feedback';
   imports: [DatePipe, FormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets],
   template: `
     <app-customer-header />
-    <main class="border-b border-outline bg-surface-container py-gutter-lg sm:py-gutter-xl">
+    <main class="guest visits-page">
       <section class="wrap grid gap-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg">Your live tickets</h1><p class="text-body-md text-on-surface-variant">Active queue tickets and appointments.</p></div>
-          <button class="button-outline" (click)="reload()" [disabled]="request.pending()">Refresh</button>
+          <div><h1 class="font-headline text-headline-lg-mobile sm:text-headline-lg">My visits</h1><p class="text-body-md text-on-surface-variant">Live tickets and appointments</p></div>
+          <button class="button-outline" (click)="reload()" [disabled]="request.pending()" aria-label="Refresh visits" title="Refresh"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 4v6h-6M20 10a8 8 0 1 0 0 5"/></svg></button>
         </div>
         <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
         @if (notice()) { <p class="pill" role="status">{{ notice() }}</p> }
         @if (queues().length || appointments().length) {
           <app-customer-tickets [busy]="request.pending()" [queues]="queues()" [appointments]="appointments()" (cancel)="cancel($event.token, $event.kind)" />
-        } @else if (!request.pending() && !request.error()) { <p class="text-body-md">No active tickets yet.</p> }
+        } @else if (!request.pending() && !request.error()) { <p class="text-body-md">Your queue tickets and bookings will appear here.</p> }
       </section>
 
       <section class="wrap mt-8 grid gap-4">
         <div>
-          <h2 class="font-headline text-headline-md">Completed visits &amp; feedback</h2>
+          <h2 class="font-headline text-headline-md">Past visits</h2>
           <p class="text-body-sm text-on-surface-variant">Rate your completed services and share feedback with the shop.</p>
         </div>
         @for (item of history(); track item.public_token) {
@@ -49,7 +49,7 @@ import { RequestFeedback } from '../../shared/request-feedback';
             @if (!item.rated) {
               <div class="grid gap-3 border-t border-outline pt-3">
                 <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Star rating">
-                  <span class="mr-1 text-body-sm font-semibold">Your rating:</span>
+                  <span class="mr-1 text-body-sm font-semibold">Your rating</span>
                   @for (star of [1, 2, 3, 4, 5]; track star) {
                     <button type="button"
                       [attr.aria-label]="'Rate ' + star + ' out of 5 stars'"
@@ -60,7 +60,7 @@ import { RequestFeedback } from '../../shared/request-feedback';
                   }
                 </div>
                 <textarea rows="2" class="w-full rounded-xl border border-outline p-2.5 text-body-sm"
-                  placeholder="Share your feedback about the shop and service (optional)"
+                  aria-label="Optional visit feedback" placeholder="Share your feedback about the shop and service (optional)"
                   [ngModel]="ratingComments()[item.public_token] || ''"
                   (ngModelChange)="setComment(item.public_token, $event)"></textarea>
                 <button type="button" class="button justify-self-start !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="submitFeedback(item)">Submit rating &amp; feedback</button>

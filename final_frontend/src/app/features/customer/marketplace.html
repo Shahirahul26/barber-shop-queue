@@ -1,34 +1,40 @@
 <app-customer-header />
-<main>
-  <section id="explore-shops" class="wrap grid gap-6 py-gutter-lg sm:py-section-lg">
-    <div class="hero-5d grid gap-4 rounded-[28px] p-5 text-white sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end">
+<main class="guest discover">
+  <section id="explore-shops" class="wrap">
+    <div class="discover-hero">
       <div>
-        <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-label-sm uppercase tracking-wider text-accent">
-          <span class="live-dot" aria-hidden="true"></span>Live salons &amp; barbers
-        </span>
-        <h2 class="mt-3 font-display text-display-md-mobile text-white sm:text-display-md">Choose a salon, parlour, or barber</h2>
-        <p class="mt-2 text-body-md text-white/80">Check live wait times or reserve an instant time slot.</p>
+        <span class="guest-kicker">Salons · Parlours · Barbers</span>
+        <h1>Find your <em>next look.</em></h1>
+        <p>Check wait times or book ahead.</p>
       </div>
-      <div class="flex flex-wrap items-end gap-2">
-        <label class="min-w-0 flex-1 text-white/90 lg:w-64">Search shops<input type="search" [formControl]="search" placeholder="Search by shop or area" class="!border-white/20 !bg-white/95 !text-ink"></label>
-        <button type="button" class="button !bg-accent !text-on-accent gap-2" [disabled]="request.pending()" (click)="nearby()"><span class="material-symbols-outlined" aria-hidden="true">my_location</span>Near me</button>
-        @if (nearbyOnly()) { <button type="button" class="button-outline !border-white/30 !bg-white/10 !text-white" [disabled]="request.pending()" (click)="showAll()">Show all</button> }
+      <div class="shop-search">
+        <label><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6"/></svg><input type="search" aria-label="Search shops, areas or services" [formControl]="search" placeholder="Shop, area or service"></label>
+        <button type="button" [disabled]="request.pending() || location.pending()" aria-describedby="nearby-help" (click)="nearby()"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v4m0 14v4M1 12h4m14 0h4M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>{{ location.pending() ? 'Locating…' : 'Near me' }}</button>
+        @if (nearbyOnly()) { <button type="button" class="show-all" [disabled]="request.pending() || location.pending()" (click)="showAll()">Show all shops</button> }
+        <span id="nearby-help" class="sr-only">Use your device location once to find shops within 25 km.</span>
       </div>
     </div>
-    <div class="flex flex-wrap gap-2" aria-label="Shop categories">
+    @if (location.pending()) {
+      <p class="mt-3 rounded-xl bg-surface-container p-3 text-sm" role="status">Finding shops within 25 km. Allow location access if prompted.</p>
+    }
+    <app-request-feedback [error]="location.error()" />
+    <div class="categories" role="group" aria-label="Shop categories">
       @for (item of categories; track item.value) {
         <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline px-3 py-1.5 text-label-lg"
           [class]="category() === item.value ? 'bg-primary text-white' : 'bg-white text-primary'" [attr.aria-pressed]="category() === item.value" (click)="category.set(item.value)">
-          <span class="material-symbols-outlined text-lg" aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
+          {{ item.shortLabel }}
         </button>
       }
     </div>
     <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    @if (!request.pending() && !request.error()) {
+      <h2 class="result-heading">{{ nearbyOnly() ? 'Within 25 km' : 'Explore shops' }} <span aria-live="polite">{{ visible().length }}</span></h2>
+    }
+    <div class="shop-results grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       @for (shop of visible(); track shop.id) {
         <article class="card-5d flex min-w-0 flex-col overflow-hidden !p-0">
-          <a [routerLink]="['/customer/shops', shop.id]" class="relative block aspect-video overflow-hidden">
-            <img [src]="image(shop)" [alt]="shop.name" loading="lazy" class="h-full w-full object-cover transition-transform duration-500 hover:scale-105">
+          <a [routerLink]="['/customer/shops', shop.id]" class="relative block aspect-[2.3/1] overflow-hidden">
+            <img [src]="image(shop)" [alt]="shop.name" [loading]="$first ? 'eager' : 'lazy'" class="h-full w-full object-cover transition-transform duration-500 hover:scale-105">
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
             <div class="absolute inset-x-3 top-3 flex flex-wrap justify-between gap-2">
               <div class="flex flex-wrap gap-1.5">
@@ -41,32 +47,32 @@
             </div>
           </a>
           <div class="flex flex-1 flex-col gap-3 p-4 sm:p-5">
-            <div><h3 class="font-title text-title-lg"><a [routerLink]="['/customer/shops', shop.id]" class="hover:underline">{{ shop.name }}</a></h3><p class="text-body-sm text-on-surface-variant">{{ shop.address }} · {{ shop.opens_at }}–{{ shop.closes_at }}</p></div>
-            <p class="flex flex-wrap gap-2 text-label-sm">
+            <div><h3 class="font-title text-title-lg"><a [routerLink]="['/customer/shops', shop.id]" class="hover:underline">{{ shop.name }}</a></h3><p class="text-body-sm text-on-surface-variant">{{ shop.address }}</p><p class="hours"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2"/></svg>{{ shop.opens_at }} – {{ shop.closes_at }}</p></div>
+            <p class="shop-wait flex flex-wrap gap-2 text-label-sm">
               @if (shop.is_closed_today) {
                 <span class="rounded-full bg-warning px-2.5 py-1 text-on-warning">Closed today{{ shop.today_closed_reason ? ' · ' + shop.today_closed_reason : '' }}</span>
               } @else {
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-1"><span class="live-dot" aria-hidden="true"></span>{{ shop.waiting_count }} waiting</span>
-                <span class="rounded-full bg-surface-container-low px-2.5 py-1">{{ shop.queue_paused ? 'Queue paused' : shop.estimated_wait_minutes + ' min estimated' }}</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-2.5 py-1">@if (!shop.queue_paused) { <span class="live-dot" aria-hidden="true"></span> }{{ shop.waiting_count }} waiting</span>
+                <span class="rounded-full bg-surface-container-low px-2.5 py-1" [class.paused]="shop.queue_paused">{{ shop.queue_paused ? 'Queue paused' : shop.estimated_wait_minutes + ' min wait (est.)' }}</span>
               }
             </p>
-            <ul class="grid gap-1 text-body-sm">
+            <ul class="service-preview grid gap-1 text-body-sm">
               @for (service of shop.services.slice(0, 3); track service.id) { <li class="flex justify-between gap-2"><span>{{ service.name }}</span><span>₹{{ service.price_rupees }}</span></li> }
             </ul>
-            <div class="mt-auto flex flex-wrap gap-2 pt-2">
-              <a class="button !bg-accent !text-on-accent" [routerLink]="['/customer/shops', shop.id]" [queryParams]="{ mode: 'queue' }">Join queue</a>
-              @if (shop.appointments_enabled) { <a class="button-outline" [routerLink]="['/customer/shops', shop.id]" [queryParams]="{ mode: 'appointment' }">Book slot</a> }
+            <div class="shop-actions flex flex-wrap gap-2">
+              <a class="button !bg-accent !text-on-accent" [routerLink]="['/customer/shops', shop.id]" [queryParams]="{ mode: 'queue' }">{{ shop.is_closed_today || shop.queue_paused ? 'View shop' : 'Join queue' }}</a>
+              @if (shop.appointments_enabled) { <a class="button-outline" [routerLink]="['/customer/shops', shop.id]" [queryParams]="{ mode: 'appointment' }">Book a time</a> }
             </div>
             <div class="flex flex-wrap justify-between gap-3 text-body-sm">
-              <a class="link" [href]="directions(shop)" target="_blank" rel="noopener noreferrer">Directions</a>
+              <a class="link" [href]="directions(shop)" target="_blank" rel="noopener noreferrer"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22Q4 14 4 10a8 8 0 0 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Directions</a>
               @if (session()) {
-                <button type="button" class="link" [attr.aria-pressed]="saved.ids().includes(shop.id)" (click)="saved.toggle(shop.id)">{{ saved.ids().includes(shop.id) ? 'Saved' : 'Save shop' }}</button>
+                <button type="button" class="link" [attr.aria-pressed]="saved.ids().includes(shop.id)" (click)="saved.toggle(shop.id)"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4z"/></svg>{{ saved.ids().includes(shop.id) ? 'Saved' : 'Save shop' }}</button>
               }
             </div>
           </div>
         </article>
       } @empty {
-        @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No matching shops in this category.</p> }
+        @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No shops found. Try another area, service or category.</p> }
       }
     </div>
   </section>

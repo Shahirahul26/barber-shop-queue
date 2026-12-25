@@ -1,3 +1,4 @@
+import { deviceLocation } from '../../shared/device-location';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -26,12 +27,14 @@ export class Marketplace {
   protected readonly queues = signal<QueueEntry[]>([]);
   protected readonly appointments = signal<Appointment[]>([]);
   protected readonly visitedShopIds = signal<number[]>([]);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly location = new RequestState();
   protected readonly nearbyOnly = signal(false);
   protected readonly categories = [
-    { value: 'all', label: 'All', icon: 'storefront' },
-    { value: 'women', label: "Ladies’ Parlour", icon: 'spa' },
-    { value: 'unisex', label: 'Unisex Salon', icon: 'face_retouching_natural' },
-    { value: 'men', label: "Men’s Barber", icon: 'content_cut' },
+    { value: 'all', label: 'All', shortLabel: 'All' },
+    { value: 'women', label: "Ladies’ Parlour", shortLabel: 'Women' },
+    { value: 'unisex', label: 'Unisex Salon', shortLabel: 'Unisex' },
+    { value: 'men', label: "Men’s Barber", shortLabel: 'Men' },
   ];
   protected readonly category = signal('all');
   protected readonly shopNames = computed(() => Object.fromEntries(this.shops().map(shop => [shop.id, shop.name])));
@@ -100,17 +103,18 @@ export class Marketplace {
   }
 
   protected nearby(): void {
-    void this.request.run(async () => {
-      if (!isSecureContext || !navigator.geolocation) throw new Error('Location access requires HTTPS or localhost.');
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('Location is unavailable. Search by shop or area instead.')), { timeout: 10000 });
-      });
-      this.shops.set(await this.api.nearby(position.coords.latitude, position.coords.longitude));
+    void this.location.run(async () => {
+      const coords = await deviceLocation('nearby');
+      if (this.destroyRef.destroyed) return;
+      const shops = await this.api.nearby(coords.latitude, coords.longitude);
+      this.request.error.set('');
+      this.shops.set(shops);
       this.nearbyOnly.set(true);
     });
   }
 
   protected showAll(): void {
+    this.location.error.set('');
     void this.request.run(async () => {
       this.shops.set(await this.api.list());
       this.nearbyOnly.set(false);

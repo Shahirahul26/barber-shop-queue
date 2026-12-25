@@ -1,7 +1,8 @@
+import { AppInstall } from '../../shared/app-install';
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, Scroll } from '@angular/router';
 
 type Role = 'customer' | 'partner';
 type Venue = 'parlour' | 'barber';
@@ -21,8 +22,10 @@ const tickets = {
 @Component({
   imports: [RouterLink],
   templateUrl: './home.html',
+  styleUrl: './home.css',
 })
 export class Home {
+  protected readonly install = inject(AppInstall);
   private readonly screen = window.matchMedia('(max-width: 1023px)');
   protected readonly mobile = signal(this.screen.matches);
   protected readonly role = signal<Role>('customer');
@@ -42,6 +45,17 @@ export class Home {
       void router.navigate(['/customer/shops', shop], { replaceUrl: true });
     }
     const destroy = inject(DestroyRef);
+    // Scroll after Angular restores the viewport and the mobile drawer closes.
+    // Back and forward navigation keep their saved scroll positions.
+    router.events.pipe(takeUntilDestroyed(destroy)).subscribe(event => {
+      if (event instanceof Scroll && event.anchor && !event.position) {
+        const target = document.getElementById(event.anchor);
+        queueMicrotask(() => {
+          target?.scrollIntoView({ block: 'start' });
+          target?.focus({ preventScroll: true });
+        });
+      }
+    });
     const updateViewport = (event: MediaQueryListEvent) => this.mobile.set(event.matches);
     this.screen.addEventListener('change', updateViewport);
     destroy.onDestroy(() => this.screen.removeEventListener('change', updateViewport));

@@ -9,7 +9,7 @@ import { RequestFeedback } from '../../shared/request-feedback';
 @Component({
   imports: [ReactiveFormsModule, RouterLink, RequestFeedback],
   template: `
-    <section class="wrap max-w-lg py-10"><div class="panel grid gap-4">
+    <section class="partner partner-access wrap max-w-lg py-10"><div class="panel grid gap-4">
       <h1 class="page-title">Shop invitation</h1>
       @if (invite(); as item) {
         <p>Join {{ item.shop_name }} as {{ item.role }}.</p>
