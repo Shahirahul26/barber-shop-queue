@@ -142,6 +142,42 @@ def estimated_waits(db: Session, shop_id: int) -> dict[int, int]:
     return {entry_id: values["wait"] for entry_id, values in metrics.items()}
 
 
+def estimated_new_join_wait(db: Session, shop_id: int, barber_id: int | None = None) -> int:
+    """Return estimated wait in minutes before a newly joining customer can start service."""
+    entries = active_queue(db, shop_id)
+    barber_ids = list(db.scalars(select(Barber.id).where(
+        Barber.shop_id == shop_id, Barber.is_active.is_(True)
+    ).order_by(Barber.id)).all())
+    if not barber_ids:
+        barber_ids = [0]
+    workloads = {bid: 0 for bid in barber_ids}
+    now = datetime.now(timezone.utc)
+    for entry in entries:
+        dur = entry_duration(entry)
+        if entry.status == QueueStatus.SERVING:
+            if entry.started_at:
+                started = entry.started_at if entry.started_at.tzinfo else entry.started_at.replace(tzinfo=timezone.utc)
+                elapsed = max(0, int((now - started).total_seconds() // 60))
+                rem = max(1, dur - elapsed)
+            else:
+                rem = dur
+            target = entry.barber_id if entry.barber_id in workloads else barber_ids[0]
+            workloads[target] += rem
+        elif entry.status == QueueStatus.WAITING:
+            if entry.source == "appointment":
+                entry_time = entry.joined_at if entry.joined_at.tzinfo else entry.joined_at.replace(tzinfo=timezone.utc)
+                if entry_time > now:
+                    continue
+            if entry.barber_id in workloads:
+                workloads[entry.barber_id] += dur
+            else:
+                least_busy = min(barber_ids, key=lambda bid: (workloads[bid], bid))
+                workloads[least_busy] += dur
+    if barber_id is not None and barber_id in workloads:
+        return workloads[barber_id]
+    return min(workloads.values()) if workloads else 0
+
+
 def _format_queue_entry(
     entry: QueueEntry,
     waiting_pos_map: dict[int, int],

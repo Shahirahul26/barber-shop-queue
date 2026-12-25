@@ -37,7 +37,7 @@ from .database import Base, SessionLocal, engine, get_db
 from .models import Appointment, AuditEvent, Barber, BarberAvailabilityException, BarberMembershipRequest, BarberPortfolioImage, BarberProfile, BarberServiceAssignment, BarberWeeklyAvailability, CustomerUser, MediaAsset, Offer, OfferCampaign, OfferTemplate, PlatformAlert, PlatformSetting, PushSubscription, QueueEntry, QueueStatus, Rating, Service, ServicePackage, Shop, ShopBarberMembership, ShopClosedDate, StaffPushSubscription, StaffUser, TeamInvitation, TrustedDeviceSession, WalletTransaction
 from .media_service import save_media_asset
 from .notifications import notify_queue_milestones, notify_shop_new_visit, send_offer_push_notifications
-from .queue_service import active_queue, estimated_waits, queue_metrics, queue_view, queue_views_batch
+from .queue_service import active_queue, estimated_new_join_wait, estimated_waits, queue_metrics, queue_view, queue_views_batch
 from .realtime import manager
 from .schemas import (
     AdminShopCreate, AppointmentAction, AppointmentCreate, AppointmentOut, ApprovalUpdate, BannerUpdate, CampaignBroadcastCreate, CampaignOut, CustomerOtpRequest, CustomerOtpVerify, CustomerMpinComplete, CustomerProfileUpdate, CustomerSocialCompleteIn, CustomerSocialGoogleIn, CustomerWalletOut, DeviceCheckRequest, FirebasePhoneVerify, ForgotPasswordRequest, GoogleLoginRequest, MpinLoginRequest, MpinSetRequest, PlatformAlertOut, ReferralApplyIn, ShopCancelQuotaOut, StaffPushSubscribeIn, WalletTransactionOut, age_from_dob,
@@ -2398,6 +2398,43 @@ async def join_queue(shop_id: int, payload: QueueJoin, request: Request, db: Ses
     closed_today = db.scalar(select(ShopClosedDate).where(ShopClosedDate.shop_id == shop_id, ShopClosedDate.closed_date == queue_day))
     if closed_today:
         raise HTTPException(status_code=409, detail=_shop_closed_notice(closed_today))
+    opening_time = dt_time.fromisoformat(shop.opens_at)
+    closing_time = dt_time.fromisoformat(shop.closes_at)
+    opening_at = datetime.combine(queue_day, opening_time, tzinfo=shop_timezone)
+    closing_at = datetime.combine(queue_day, closing_time, tzinfo=shop_timezone)
+    if closing_at <= opening_at:
+        closing_at += timedelta(days=1)
+        if local_now < opening_at:
+            opening_at -= timedelta(days=1)
+            closing_at -= timedelta(days=1)
+    closes_label = closing_at.strftime("%I:%M %p").lstrip("0")
+    opens_label = opening_at.strftime("%I:%M %p").lstrip("0")
+    if local_now >= closing_at:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Shop closing time is {closes_label}. The shop is closed right now — please come tomorrow (opens at {opens_label}) or book an appointment for tomorrow.",
+        )
+    current_wait = estimated_new_join_wait(db, shop_id, barber.id if barber else None)
+    service_minutes = total_duration or 20
+    if local_now + timedelta(minutes=current_wait + service_minutes) > closing_at:
+        remaining_mins = max(0, int((closing_at - local_now).total_seconds() // 60))
+        if current_wait > 0:
+            total_needed = current_wait + service_minutes
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Shop closing time is {closes_label} ({remaining_mins} min left). "
+                    f"Current queue wait is approx. {current_wait} min and this service takes approx. {service_minutes} min "
+                    f"(total ~{total_needed} min), so it cannot fit before closing today. Please come tomorrow or book an appointment for tomorrow."
+                ),
+            )
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Shop closing time is {closes_label} ({remaining_mins} min left) and this service takes approx. {service_minutes} min, "
+                f"so it cannot fit before closing today. Please come tomorrow or book an appointment for tomorrow."
+            ),
+        )
     next_token_number = (db.scalar(select(func.max(QueueEntry.daily_token_number)).where(
         QueueEntry.shop_id == shop_id, QueueEntry.queue_day == queue_day
     )) or 0) + 1
@@ -3259,7 +3296,15 @@ async def create_appointment(shop_id: int, payload: AppointmentCreate, request: 
     service_finishes_at = local_appointment + timedelta(minutes=total_duration + buffer_minutes)
     within_hours = opening_at <= local_appointment and service_finishes_at <= closing_at
     if not within_hours:
-        raise HTTPException(status_code=409, detail=f"Please select an appointment during shop opening hours: {shop.opens_at} to {shop.closes_at} ({shop.timezone}).")
+        closes_label = closing_at.strftime("%I:%M %p").lstrip("0")
+        opens_label = opening_at.strftime("%I:%M %p").lstrip("0")
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Shop closing time is {closes_label} and this service takes approx. {total_duration} min, "
+                f"so it cannot finish before closing. Please choose an earlier slot or book for tomorrow (opens at {opens_label})."
+            ),
+        )
     if barber and (barber.shop_id != shop_id or not barber.is_active):
         raise HTTPException(status_code=400, detail="Selected barber is unavailable")
     available = available_barbers_for_slot(db, shop_id, payload.scheduled_at.astimezone(timezone.utc), total_duration, promo_service_ids, payload.barber_id, buffer_minutes=buffer_minutes)
