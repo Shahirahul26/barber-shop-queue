@@ -88,8 +88,8 @@ export class CustomerAuth {
   }
 
   protected methodColor(method: SignInMethod): string {
-    return this.method() === method ? 'bg-surface-card text-on-surface border border-outline' :
-      'text-on-surface-variant hover:text-on-surface';
+    return this.method() === method ? 'bg-surface-card text-on-surface border border-outline shadow-xs' :
+      'border border-transparent text-on-surface-variant hover:text-on-surface';
   }
 
   protected choose(mode: 'signin' | 'signup'): void {
