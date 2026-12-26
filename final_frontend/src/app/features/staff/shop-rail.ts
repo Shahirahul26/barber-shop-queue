@@ -12,10 +12,13 @@ export type ShopTab = 'queue' | 'appointments' | 'walkIn';
   template: `
       <div class="shop-brand">
         <a routerLink="/" aria-label="GroomNize home"><img src="/static/groomnize-icon.png" alt="" width="38" height="38"></a>
-        <div>
+        <div class="min-w-0 flex-1">
           <span>GroomNize · Partner</span>
           <a routerLink="/staff/dashboard">{{ shopName() || 'My Salon' }}</a>
         </div>
+        <button type="button" class="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-white/30 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white lg:hidden" (click)="logout.emit()" aria-label="Log out">
+          <span class="material-symbols-outlined text-base!" aria-hidden="true">logout</span>Logout
+        </button>
       </div>
       <nav class="operations" aria-label="Shop operations" (click)="menu.open = false">
         @for (item of operations; track item.id) {

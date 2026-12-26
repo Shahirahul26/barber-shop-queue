@@ -999,7 +999,13 @@ def customer_google_login(payload: CustomerSocialGoogleIn, db: Session = Depends
         raise HTTPException(status_code=401, detail="Google account details are incomplete")
 
     customer = db.scalar(select(CustomerUser).where(or_(CustomerUser.google_sub == google_sub, func.lower(CustomerUser.email) == email)))
-    if customer and customer.name and (customer.age is not None or customer.date_of_birth is not None):
+    is_registered = bool(customer and customer.is_verified and customer.terms_accepted_at is not None and customer.name)
+    if payload.mode == "signin" and not is_registered:
+        raise HTTPException(
+            status_code=403,
+            detail="User is not authorized. Please register first, then sign in.",
+        )
+    if is_registered and customer is not None and (customer.age is not None or customer.date_of_birth is not None):
         if not customer.google_sub:
             customer.google_sub = google_sub
         customer.is_verified = True
@@ -1021,6 +1027,8 @@ def customer_google_login(payload: CustomerSocialGoogleIn, db: Session = Depends
         "social_token": social_token,
         "prefill_name": (customer.name if customer and customer.name else full_name) or "",
         "prefill_email": email,
+        "prefill_age": (customer.age if customer and customer.age else 25),
+        "prefill_gender": (customer.gender if customer and customer.gender else "prefer_not_to_say"),
     }
 
 
@@ -1059,6 +1067,8 @@ def customer_social_complete(payload: CustomerSocialCompleteIn, db: Session = De
 
     customer.name = payload.name.strip()
     customer.age = payload.age
+    if payload.gender:
+        customer.gender = payload.gender
     if payload.phone and not customer.phone:
         normalized = normalize_phone(payload.phone)
         if normalized and not db.scalar(select(CustomerUser.id).where(CustomerUser.phone == normalized, CustomerUser.id != customer.id)):

@@ -26,7 +26,11 @@ export class Profile {
   protected hidePhoto(id: number): void {
     this.photoFailed.update(ids => new Set(ids).add(id));
   }
-  protected readonly profile = signal<CustomerProfile | null>(null);
+  private cachedProfile(): CustomerProfile | null {
+    const session = this.sessions.customer();
+    return session && session.kind === 'customer' ? session.profile : null;
+  }
+  protected readonly profile = signal<CustomerProfile | null>(this.cachedProfile());
   protected readonly request = new RequestState();
   protected readonly savedRequest = new RequestState();
   protected readonly walletRequest = new RequestState();
@@ -44,10 +48,16 @@ export class Profile {
   });
 
   constructor() {
-    void this.request.run(async () => {
-      const profile = await this.auth.customerProfile();
-      this.profile.set(profile);
+    if (this.profile()) {
       this.resetDetails();
+    }
+    void this.auth.customerProfile().then(profile => {
+      this.profile.set(profile);
+      if (!this.form.dirty) this.resetDetails();
+      const session = this.sessions.customer();
+      if (session) this.sessions.acceptCustomer({ access_token: session.token, customer: profile });
+    }).catch(() => {
+      if (!this.profile()) this.request.error.set('Could not load profile details.');
     });
     // Phase 1 Wallet & Referrals disabled for now
     // void this.walletRequest.run(async () => this.wallet.set(await this.shops.customerWallet()));

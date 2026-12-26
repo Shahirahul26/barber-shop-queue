@@ -83,8 +83,9 @@ dd { margin-top: 4px; font-size: .93rem; font-weight: 600; }
 .shop-preview img:last-child { transform: rotate(12deg); }
 .shop-preview img:nth-child(2) { margin: 0 -12px; z-index: 1; transform: translateY(-7px); }
 .sign-out {
-  justify-content: center; min-height: 46px; color: var(--color-error);
-  border-radius: 14px; font-size: .9rem; font-weight: 600;
+  justify-content: center; width: 100%; min-height: 48px; color: var(--color-error);
+  background: #fff5f4; border: 1px solid #f4c7c3;
+  border-radius: 14px; font-size: .95rem; font-weight: 600;
 }
 @media (max-width: 850px) {
   .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }

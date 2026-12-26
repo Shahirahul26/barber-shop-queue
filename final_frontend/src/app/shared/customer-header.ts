@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { SessionService } from '../core/auth/session.service';
 
 @Component({
@@ -28,6 +28,9 @@ import { SessionService } from '../core/auth/session.service';
         @if (customer()) {
           <a routerLink="/customer/activity" routerLinkActive="current" ariaCurrentWhenActive="page"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></svg>My visits</a>
           <a routerLink="/customer/profile" routerLinkActive="current" ariaCurrentWhenActive="page"><span>{{ initials() }}</span>Profile</a>
+          <button type="button" class="inline-flex min-h-9 items-center gap-1 rounded-xl border border-error/30 bg-red-50 px-2.5 py-1 text-xs font-semibold text-error hover:bg-red-100" (click)="signOut()" aria-label="Log out">
+            <span class="material-symbols-outlined text-base!" aria-hidden="true">logout</span><span>Logout</span>
+          </button>
         } @else {
           <a class="guest-login" routerLink="/customer/auth">Sign in</a>
         }
@@ -37,10 +40,17 @@ import { SessionService } from '../core/auth/session.service';
 })
 export class CustomerHeader {
   readonly shopName = input<string>();
+  private readonly sessions = inject(SessionService);
+  private readonly router = inject(Router);
   protected readonly shopInitials = computed(() =>
     this.shopName()?.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)
       ?.slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase() || '•'
   );
-  protected readonly customer = inject(SessionService).customer;
+  protected readonly customer = this.sessions.customer;
   protected readonly initials = computed(() => this.customer()?.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'C');
+
+  protected signOut(): void {
+    this.sessions.clear('customer');
+    void this.router.navigate(['/customer/auth']);
+  }
 }

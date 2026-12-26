@@ -38,7 +38,7 @@ export class CustomerAuth {
   protected readonly mode = signal<'signin' | 'signup'>(this.route.snapshot.queryParamMap.get('auth') === 'signup' ? 'signup' : 'signin');
   private readonly viewport = window.matchMedia('(max-width: 767px)');
   protected readonly mobile = signal(this.viewport.matches);
-  protected readonly method = signal<SignInMethod>('otp');
+  protected readonly method = signal<SignInMethod>('mpin');
   protected readonly otpBoxes = [0, 1, 2, 3, 4, 5];
   protected readonly step = signal<Step>('identity');
   protected readonly request = new RequestState();
@@ -70,12 +70,17 @@ export class CustomerAuth {
   });
   private verificationToken = '';
   private profile?: CustomerSignup;
+  private carriedError = '';
+  private redirectTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     const destroy = inject(DestroyRef);
     const onViewportChange = (event: MediaQueryListEvent) => this.mobile.set(event.matches);
     this.viewport.addEventListener('change', onViewportChange);
-    destroy.onDestroy(() => this.viewport.removeEventListener('change', onViewportChange));
+    destroy.onDestroy(() => {
+      this.viewport.removeEventListener('change', onViewportChange);
+      if (this.redirectTimer) clearTimeout(this.redirectTimer);
+    });
     this.route.queryParamMap.pipe(takeUntilDestroyed(destroy)).subscribe(params => {
       const mode = params.get('auth') === 'signup' ? 'signup' : 'signin';
       if (this.mode() !== mode) this.choose(mode);
@@ -88,15 +93,20 @@ export class CustomerAuth {
   }
 
   protected choose(mode: 'signin' | 'signup'): void {
+    if (this.redirectTimer) {
+      clearTimeout(this.redirectTimer);
+      this.redirectTimer = undefined;
+    }
     this.mode.set(mode);
     this.step.set('identity');
-    this.method.set('otp');
+    this.method.set('mpin');
     this.profile = undefined;
     this.verificationToken = '';
     this.code.reset();
     this.mpin.reset();
     this.notice.set('');
-    this.request.error.set('');
+    this.request.error.set(mode === 'signup' ? this.carriedError : '');
+    this.carriedError = '';
   }
 
   protected registrationError(field: RegistrationField): string | null {
@@ -136,6 +146,10 @@ export class CustomerAuth {
       if (this.mode() !== mode) return;
       this.notice.set(response.message + (response.development_otp ? ' Development code: ' + response.development_otp : ''));
       this.step.set('otp');
+    }).then(() => {
+      if (mode === 'signin' && this.isUnregisteredError(this.request.error())) {
+        this.redirectToCreateAccount(this.request.error());
+      }
     });
   }
 
@@ -157,7 +171,41 @@ export class CustomerAuth {
       this.request.error.set('Enter your email or mobile number and your 6-digit MPIN.');
       return;
     }
-    void this.request.run(async () => this.finish(await this.auth.signInCustomerMpin(identifier.trim(), pin)));
+    const trimmed = identifier.trim();
+    void this.request.run(async () => this.finish(await this.auth.signInCustomerMpin(trimmed, pin))).then(() => {
+      if (this.isUnregisteredError(this.request.error())) {
+        if (trimmed.includes('@')) this.identity.controls.email.setValue(trimmed);
+        this.redirectToCreateAccount(this.request.error());
+      }
+    });
+  }
+
+  protected onRegistrationRequired(message: string): void {
+    this.redirectToCreateAccount(message);
+  }
+
+  private isUnregisteredError(message: string): boolean {
+    const lower = (message || '').toLowerCase();
+    return lower.includes('not authorized')
+      || lower.includes('not registered')
+      || lower.includes('register first')
+      || lower.includes('sign up first')
+      || lower.includes('account not found');
+  }
+
+  private redirectToCreateAccount(message: string): void {
+    if (this.mode() === 'signup') return;
+    const clean = message.trim() || 'Account not found. Please create an account first.';
+    this.carriedError = clean;
+    this.request.error.set(`${clean} Redirecting to Create Account...`);
+    if (this.redirectTimer) clearTimeout(this.redirectTimer);
+    this.redirectTimer = setTimeout(() => {
+      this.redirectTimer = undefined;
+      void this.router.navigate(['/customer/auth'], {
+        queryParams: { auth: 'signup' },
+        queryParamsHandling: 'merge',
+      });
+    }, 1500);
   }
 
   protected saveMpin(): void {

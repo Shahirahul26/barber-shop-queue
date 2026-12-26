@@ -112,7 +112,7 @@
             </p>
           </div>
 
-          <app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
+          <app-google-customer-btn [mode]="mode()" (authenticated)="onGoogleAuthenticated()" (registrationRequired)="onRegistrationRequired($event)" />
 
           <div class="grid grid-cols-2 p-1 rounded-[12px] bg-surface-container-low border border-outline" role="group" aria-label="Sign-in method">
             <button type="button" id="m-method-otp" class="py-1.5 rounded-[8px] font-label text-label-sm" (click)="method.set('otp')" [disabled]="request.pending()" [attr.aria-pressed]="method() === 'otp'" [class]="methodColor('otp')">
@@ -285,7 +285,7 @@
                 </p>
               </div>
 
-              <app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
+              <app-google-customer-btn [mode]="mode()" (authenticated)="onGoogleAuthenticated()" (registrationRequired)="onRegistrationRequired($event)" />
 
               <!-- Sign-In Method Toggle (Email OTP vs 6-Digit MPIN) -->
               <div class="inline-flex p-1 rounded-[12px] bg-surface-container-low border border-outline self-start" role="group" aria-label="Sign-in method">
@@ -391,7 +391,7 @@
     <!-- Registration Form Card -->
     <section class="bg-surface-card border border-outline rounded-[24px] p-gutter-md shadow-[0_14px_30px_-10px_rgba(15,38,31,0.1)] flex flex-col gap-gutter-md">
       @if (step() === 'identity') {
-<app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
+<app-google-customer-btn [mode]="mode()" (authenticated)="onGoogleAuthenticated()" (registrationRequired)="onRegistrationRequired($event)" />
 <form class="flex flex-col gap-gutter-md" [formGroup]="signup" (ngSubmit)="sendCode()">
         <div class="flex flex-col gap-1.5">
           <label for="m-reg-name" class="block font-label text-label-lg text-on-surface">
@@ -569,7 +569,7 @@
           </div>
 
           @if (step() === 'identity') {
-<app-google-customer-btn (authenticated)="onGoogleAuthenticated()" />
+<app-google-customer-btn [mode]="mode()" (authenticated)="onGoogleAuthenticated()" (registrationRequired)="onRegistrationRequired($event)" />
 <form class="flex flex-col gap-gutter-md" [formGroup]="signup" (ngSubmit)="sendCode()">
             <!-- Full Name & Email -->
             <div class="grid grid-cols-2 gap-gutter-md">

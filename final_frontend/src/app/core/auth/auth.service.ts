@@ -97,7 +97,7 @@ export class AuthService {
     }>('/api/customer-auth/social/config'));
   }
 
-  customerGoogleLogin(credential: string, referral_code?: string | null) {
+  customerGoogleLogin(credential: string, mode: 'signin' | 'signup' = 'signup', referral_code?: string | null) {
     return firstValueFrom(this.http.post<{
       needs_profile: boolean;
       access_token?: string;
@@ -105,10 +105,12 @@ export class AuthService {
       social_token?: string;
       prefill_name?: string;
       prefill_email?: string;
-    }>('/api/customer-auth/social/google', { credential, referral_code: referral_code || null }));
+      prefill_age?: number;
+      prefill_gender?: string;
+    }>('/api/customer-auth/social/google', { credential, mode, referral_code: referral_code || null }));
   }
 
-  customerSocialComplete(payload: { social_token: string; name: string; age: number; phone?: string | null; referral_code?: string | null }) {
+  customerSocialComplete(payload: { social_token: string; name: string; age: number; gender?: string | null; phone?: string | null; referral_code?: string | null }) {
     return firstValueFrom(this.http.post<CustomerToken>('/api/customer-auth/social/complete', payload));
   }
 }

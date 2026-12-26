@@ -365,23 +365,23 @@ def build_presentation_pdf(output_path: Path):
     # ==========================================
     # SLIDE 8: 7-Day Pilot & Action
     # ==========================================
-    story.append(Paragraph("07 · ZERO RISK TRIAL", badge_style))
-    story.append(Paragraph("Try It This Weekend. Pay ₹0.", title_style))
-    story.append(Paragraph("We set up your custom QR standee, staff logins, and digital service for free.", subtitle_style))
+    story.append(Paragraph("07 · 100% FREE SOFTWARE", badge_style))
+    story.append(Paragraph("100% Free for Customers & Barbers.", title_style))
+    story.append(Paragraph("Zero subscription fees, zero booking charges — completely free for both salons and customers.", subtitle_style))
 
     t8_data = [
         [
-            Paragraph("<b>WHAT YOU RECEIVE IN 24 HOURS (FREE):</b><br/><br/>"
+            Paragraph("<b>WHAT YOU RECEIVE (100% FREE):</b><br/><br/>"
                       "✓ <b>1 Custom Acrylic QR Standee</b> for your counter / reception desk<br/>"
                       "✓ <b>Mirror QR Stickers</b> for styling stations<br/>"
                       "✓ <b>Staff & Barber Tablet / Mobile Login accounts</b> with 1-tap MPIN<br/>"
-                      "✓ <b>Digital Service</b> with duration & price configuration<br/>"
+                      "✓ <b>Digital Service & Package Menu</b> with duration & price configuration<br/>"
                       "✓ <b>10-Minute Staff Training</b> by our dedicated onboarding specialist<br/><br/>"
-                      "<b>OUR GUARANTEE:</b> If you don't save at least 5 walk-away customers this weekend, you pay nothing.", card_body_style),
+                      "<b>100% FREE FOREVER:</b> No hidden fees, no commission, and ₹0 cost for both barbers and customers.", card_body_style),
             Paragraph("<b>GET STARTED TODAY:</b><br/><br/>"
                       "📞 <b>Phone / WhatsApp:</b> 7210859958 · 9910376604 · 7039152302<br/><br/>"
-                      "🌐 <b>Live Web Demo:</b> groomnize.in / localhost:8000<br/><br/>"
-                      "📧 <b>Email:</b> get@groomnize.in<br/><br/>"
+                      "🌐 <b>Live Platform:</b> https://groomnize.in<br/><br/>"
+                      "📧 <b>Email:</b> support@groomnize.in<br/><br/>"
                       "<i>Scan the QR code on the visiting card to test the live customer queue right now!</i>", card_body_style)
         ]
     ]
@@ -501,7 +501,7 @@ def build_visiting_card_pdf(output_path: Path):
     c.roundRect(w - 76, h - 21, 62, 11, 5, fill=True, stroke=True)
     c.setFont("Helvetica-Bold", 5)
     c.setFillColor(DARK_PINE)
-    c.drawCentredString(w - 45, h - 17.5, "Free 7-Day Pilot")
+    c.drawCentredString(w - 45, h - 17.5, "100% Free Forever")
 
     # Divider line
     c.setStrokeColor(BORDER_LIGHT)
@@ -518,9 +518,9 @@ def build_visiting_card_pdf(output_path: Path):
     c.drawString(18, h - 35, "💈 FOR SALON OWNERS:")
     c.setFont("Helvetica", 4.8)
     c.setFillColor(TEXT_DARK)
-    c.drawString(18, h - 45, "✓ Zero walk-away losses")
-    c.drawString(18, h - 54, "✓ Fills 20-min empty gaps")
-    c.drawString(18, h - 63, "✓ +₹30k–₹60k monthly profit")
+    c.drawString(18, h - 45, "✓ 100% Free for barbers")
+    c.drawString(18, h - 54, "✓ Zero walk-away losses")
+    c.drawString(18, h - 63, "✓ Fills 20-min empty gaps")
     c.drawString(18, h - 72, "✓ Real-time staff analytics")
 
     # Right Box: For Customers
@@ -531,9 +531,9 @@ def build_visiting_card_pdf(output_path: Path):
     c.drawString(26 + box_w, h - 35, "👤 FOR CUSTOMERS:")
     c.setFont("Helvetica", 4.8)
     c.setFillColor(TEXT_DARK)
-    c.drawString(26 + box_w, h - 45, "✓ Live mobile wait clock")
-    c.drawString(26 + box_w, h - 54, "✓ Zero sofa waiting")
-    c.drawString(26 + box_w, h - 63, "✓ 1-tap 6-digit MPIN login")
+    c.drawString(26 + box_w, h - 45, "✓ 100% Free to join & book")
+    c.drawString(26 + box_w, h - 54, "✓ Live mobile wait clock")
+    c.drawString(26 + box_w, h - 63, "✓ 1-tap Google & MPIN login")
     c.drawString(26 + box_w, h - 72, "✓ Book favourite stylist")
 
     # Bottom Divider
@@ -562,7 +562,7 @@ def build_visiting_card_pdf(output_path: Path):
     c.drawCentredString(w - 44, 25, "Watch Demo ▶")
     c.setFont("Helvetica", 4.2)
     c.setFillColor(LIME)
-    c.drawCentredString(w - 44, 17, "Book Free Pilot")
+    c.drawCentredString(w - 44, 17, "100% Free · Join")
 
     c.showPage()
     c.save()

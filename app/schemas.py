@@ -655,6 +655,7 @@ class StaffPushSubscribeIn(BaseModel):
 
 class CustomerSocialGoogleIn(BaseModel):
     credential: str = Field(min_length=20)
+    mode: str = Field(default="signup", pattern="^(signin|signup)$")
     referral_code: str | None = Field(default=None, max_length=24)
 
 
@@ -662,6 +663,7 @@ class CustomerSocialCompleteIn(BaseModel):
     social_token: str = Field(min_length=20)
     name: str = Field(min_length=2, max_length=100)
     age: int = Field(ge=5, le=110)
+    gender: str | None = Field(default=None, pattern="^(male|female|non_binary|prefer_not_to_say)$")
     phone: str | None = Field(default=None, max_length=20)
     referral_code: str | None = Field(default=None, max_length=24)
 
