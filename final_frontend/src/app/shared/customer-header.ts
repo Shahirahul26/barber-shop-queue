@@ -21,16 +21,16 @@ import { SessionService } from '../core/auth/session.service';
         </a>
       }
       <nav aria-label="Customer navigation" [class.signed-in]="customer()">
-        <a routerLink="/customer" routerLinkActive="current" ariaCurrentWhenActive="page"
+        <!-- <a routerLink="/customer" routerLinkActive="current" ariaCurrentWhenActive="page"
            [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }">
           <svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6"/></svg>Explore
-        </a>
+        </a> -->
         @if (customer()) {
           <a routerLink="/customer/activity" routerLinkActive="current" ariaCurrentWhenActive="page"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></svg>My visits</a>
           <a routerLink="/customer/profile" routerLinkActive="current" ariaCurrentWhenActive="page"><span>{{ initials() }}</span>Profile</a>
-          <button type="button" class="inline-flex min-h-9 items-center gap-1 rounded-xl border border-error/30 bg-red-50 px-2.5 py-1 text-xs font-semibold text-error hover:bg-red-100" (click)="signOut()" aria-label="Log out">
+          <!-- <button type="button" class="inline-flex min-h-9 items-center gap-1 rounded-xl border border-error/30 bg-red-50 px-2.5 py-1 text-xs font-semibold text-error hover:bg-red-100" (click)="signOut()" aria-label="Log out">
             <span class="material-symbols-outlined text-base!" aria-hidden="true">logout</span><span>Logout</span>
-          </button>
+          </button> -->
         } @else {
           <a class="guest-login" routerLink="/customer/auth">Sign in</a>
         }

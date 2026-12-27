@@ -1,5 +1,6 @@
 .profile-page {
-  padding-block: 28px 48px;
+  padding-top: 28px;
+  padding-bottom: calc(48px + var(--guest-bottom, 0px) + env(safe-area-inset-bottom));
   color: var(--color-primary);
   overflow-wrap: anywhere;
 }
@@ -91,7 +92,10 @@ dd { margin-top: 4px; font-size: .93rem; font-weight: 600; }
   .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
 }
 @media (max-width: 640px) {
-  .profile-page { padding-block: 16px 28px; }
+  .profile-page {
+    padding-top: 16px;
+    padding-bottom: calc(36px + var(--guest-bottom, 0px) + env(safe-area-inset-bottom));
+  }
   .identity { grid-template-columns: auto minmax(0,1fr); gap: 12px 16px; padding: 22px; border-radius: 18px; }
   .identity > svg { width: 80%; opacity: .6; }
   .monogram { width: 54px; font-size: 1.3rem; outline-offset: 3px; }

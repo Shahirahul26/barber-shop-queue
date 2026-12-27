@@ -19,13 +19,43 @@
     }
     <app-request-feedback [error]="location.error()" />
     <div class="categories" role="group" aria-label="Shop categories">
+      @if (session()) {
+        <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline px-3 py-1.5 text-label-lg"
+          [class]="showMyVisits() ? 'bg-primary text-white' : 'bg-white text-primary'" [attr.aria-pressed]="showMyVisits()" (click)="toggleMyVisits()">
+          @if (activeTicketCount() > 0) { <span class="live-dot" aria-hidden="true"></span> }
+          <span>My visits</span>
+          @if (activeTicketCount() > 0) {
+            <span class="rounded-full px-1.5 py-0.5 text-xs font-bold leading-none"
+              [class]="showMyVisits() ? 'bg-accent text-on-accent' : 'bg-primary text-white'">{{ activeTicketCount() }}</span>
+          }
+        </button>
+      }
       @for (item of categories; track item.value) {
         <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-outline px-3 py-1.5 text-label-lg"
-          [class]="category() === item.value ? 'bg-primary text-white' : 'bg-white text-primary'" [attr.aria-pressed]="category() === item.value" (click)="category.set(item.value)">
+          [class]="category() === item.value ? 'bg-primary text-white' : 'bg-white text-primary'" [attr.aria-pressed]="category() === item.value" (click)="selectCategory(item.value)">
           {{ item.shortLabel }}
         </button>
       }
     </div>
+    @if (session() && showMyVisits()) {
+      <section class="mt-4 mb-6 grid gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-headline text-headline-md">My visits</h2>
+            <p class="text-body-sm text-on-surface-variant">Current live queue &amp; upcoming appointments</p>
+          </div>
+          <button type="button" class="button-outline" [disabled]="tickets.pending()" (click)="refreshTickets()">Refresh</button>
+        </div>
+        <app-request-feedback [pending]="tickets.pending()" [error]="tickets.error()" />
+        @if (activeTicketCount() > 0) {
+          <app-customer-tickets [busy]="tickets.pending()" [queues]="activeQueues()" [appointments]="activeAppointments()" [shopNames]="shopNames()" (cancel)="cancel($event)" />
+        } @else if (!tickets.pending() && !tickets.error()) {
+          <div class="panel flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-body-sm text-on-surface-variant">
+            <span>No active live queue ticket or upcoming appointment right now.</span>
+          </div>
+        }
+      </section>
+    }
     <app-request-feedback [pending]="request.pending()" [error]="request.error()" />
     @if (!request.pending() && !request.error()) {
       <h2 class="result-heading">{{ nearbyOnly() ? 'Within 25 km' : 'Explore shops' }} <span aria-live="polite">{{ visible().length }}</span></h2>
@@ -39,7 +69,9 @@
             <div class="absolute inset-x-3 top-3 flex flex-wrap justify-between gap-2">
               <div class="flex flex-wrap gap-1.5">
                 <span class="rounded-full bg-white/90 px-3 py-1 text-label-sm backdrop-blur-md">{{ categoryLabel(shop) }}</span>
-                @if (visitedShopIds().includes(shop.id)) {
+                @if (activeTicketShopIds().has(shop.id)) {
+                  <span class="rounded-full bg-primary px-2.5 py-1 text-label-sm text-white shadow-sm">Active ticket</span>
+                } @else if (visitedShopIds().includes(shop.id)) {
                   <span class="rounded-full bg-accent px-2.5 py-1 text-label-sm text-on-accent shadow-sm">Visited</span>
                 }
               </div>
@@ -56,6 +88,32 @@
                 <span class="rounded-full bg-surface-container-low px-2.5 py-1" [class.paused]="shop.queue_paused">{{ shop.queue_paused ? 'Queue paused' : shop.estimated_wait_minutes + ' min wait (est.)' }}</span>
               }
             </p>
+            @if (activeTicketsByShop()[shop.id]; as myTickets) {
+              <div class="grid gap-1.5 rounded-xl border border-primary/20 bg-primary/5 p-2.5 text-xs">
+                @for (q of myTickets.queues; track q.id) {
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 font-semibold text-primary">
+                      <span class="rounded-md bg-primary px-1.5 py-0.5 font-mono text-[11px] text-white">{{ q.token }}</span>
+                      <span>Your queue</span>
+                    </span>
+                    <span class="font-semibold text-primary">
+                      @if (q.status === 'serving') { In chair now }
+                      @else if (q.estimated_wait_minutes > 0) { ~{{ q.estimated_wait_minutes }} min · {{ q.people_ahead ?? 0 }} ahead }
+                      @else { Next up }
+                    </span>
+                  </div>
+                }
+                @for (a of myTickets.appointments; track a.id) {
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 font-semibold text-primary">
+                      <span class="rounded-md bg-accent px-1.5 py-0.5 font-mono text-[11px] text-on-accent">{{ a.token }}</span>
+                      <span>Booked</span>
+                    </span>
+                    <span class="font-semibold text-primary">{{ a.scheduled_at | date:'MMM d, h:mm a' }}</span>
+                  </div>
+                }
+              </div>
+            }
             <ul class="service-preview grid gap-1 text-body-sm">
               @for (service of shop.services.slice(0, 3); track service.id) { <li class="flex justify-between gap-2"><span>{{ service.name }}</span><span>₹{{ service.price_rupees }}</span></li> }
             </ul>
