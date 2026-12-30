@@ -17,7 +17,7 @@
       </div>
       <label>Shop name<input formControlName="name" required></label>
       <div class="grid gap-3 sm:grid-cols-2">
-        <label>Shop category<select formControlName="gender_type"><option value="unisex">Unisex</option><option value="women">Women</option><option value="men">Men</option></select></label>
+        <label>Shop type (genders served)<select formControlName="gender_type"><option value="unisex">Unisex (Men &amp; Women)</option><option value="women">Women / Ladies’ Parlour</option><option value="men">Men’s Barber</option></select></label>
         <label>Phone<input type="tel" formControlName="phone"></label>
         <label>GST number<input formControlName="gst" maxlength="15"></label>
       </div>
@@ -45,8 +45,8 @@
         </div>
       </div>
       <div class="grid gap-3 sm:grid-cols-2">
-        <label>Opening time<input formControlName="opens_at" type="time" required></label>
-        <label>Closing time<input formControlName="closes_at" type="time" required></label>
+        <label>Opening time ({{ form.controls.opens_at.value | time12h }})<input formControlName="opens_at" type="time" required></label>
+        <label>Closing time ({{ form.controls.closes_at.value | time12h }})<input formControlName="closes_at" type="time" required></label>
       </div>
       <label>Timezone<input formControlName="timezone" required></label>
       <button class="button !bg-accent !text-on-accent" [disabled]="request.pending() || location.pending()">Save shop details</button>
@@ -65,9 +65,12 @@
       </article>
       <article class="panel grid gap-3">
         <h2 class="font-headline text-headline-md">Closed dates &amp; holidays</h2>
-        <p class="text-body-sm text-on-surface-variant">Close the shop for a specific date while keeping other days open for bookings.</p>
+        <p class="text-body-sm text-on-surface-variant">Close the shop for a single day or a date range while keeping other days open for bookings.</p>
         <form class="grid gap-3" [formGroup]="closedDateForm" (ngSubmit)="addClosedDate()">
-          <label>Closed date<input type="date" [min]="todayDate" formControlName="closed_date" required></label>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label>From date<input type="date" [min]="todayDate" formControlName="closed_date" required></label>
+            <label>To date (optional)<input type="date" [min]="closedDateForm.controls.closed_date.value || todayDate" formControlName="closed_to"></label>
+          </div>
           <label>Reason (optional)<input formControlName="reason" maxlength="200" placeholder="e.g. Shop closed for festival"></label>
           <button class="button !bg-accent !text-on-accent justify-self-start" [disabled]="request.pending()">Mark closed</button>
         </form>

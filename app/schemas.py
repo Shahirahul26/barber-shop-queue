@@ -369,6 +369,7 @@ class QueueEntryOut(BaseModel):
 
 class ShopClosedDateCreate(BaseModel):
     closed_date: date
+    closed_to: date | None = None
     reason: str | None = Field(default=None, max_length=200)
 
 
@@ -675,6 +676,11 @@ class CustomerSocialCompleteIn(BaseModel):
 
 class AppointmentAction(BaseModel):
     status: str = Field(pattern="^(booked|confirmed|serving|completed|cancelled|no_show)$")
+
+
+class VisitServicesUpdate(BaseModel):
+    service_ids: list[int] = Field(default_factory=list)
+    package_ids: list[int] = Field(default_factory=list)
 
 
 class RatingCreate(BaseModel):

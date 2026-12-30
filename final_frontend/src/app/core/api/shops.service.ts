@@ -114,6 +114,18 @@ export class ShopsService {
   appointmentAction(id: number, status: AppointmentStatus) {
     return firstValueFrom(this.http.patch<Appointment>(`/api/appointments/${id}`, { status }, authenticated('staff')));
   }
+  updateQueueServices(id: number, service_ids: number[], package_ids: number[]) {
+    return firstValueFrom(this.http.patch<QueueEntry>(`/api/queue-entries/${id}/services`, { service_ids, package_ids }, authenticated('staff')));
+  }
+  updateAppointmentServices(id: number, service_ids: number[], package_ids: number[]) {
+    return firstValueFrom(this.http.patch<Appointment>(`/api/appointments/${id}/services`, { service_ids, package_ids }, authenticated('staff')));
+  }
+  customerUpdateQueueServices(public_token: string, service_ids: number[], package_ids: number[]) {
+    return firstValueFrom(this.http.patch<QueueEntry>(`/api/customer-auth/queue-entries/${public_token}/services`, { service_ids, package_ids }, authenticated('customer')));
+  }
+  customerUpdateAppointmentServices(public_token: string, service_ids: number[], package_ids: number[]) {
+    return firstValueFrom(this.http.patch<Appointment>(`/api/customer-auth/appointments/${public_token}/services`, { service_ids, package_ids }, authenticated('customer')));
+  }
   pauseQueue(id: number, queue_paused: boolean) {
     return firstValueFrom(this.http.patch<Shop>(`/api/shops/${id}/state`, { queue_paused }, authenticated('staff')));
   }

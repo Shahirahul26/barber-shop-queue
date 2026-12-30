@@ -43,6 +43,7 @@ export class Dashboard {
   protected readonly assignment = signal<Record<number, number>>({});
   protected readonly walkInAttempted = signal(false);
   protected readonly walkInCatalogTab = signal<'services' | 'packages'>('services');
+  protected readonly editingVisit = signal<{ kind: 'queue' | 'appointment'; id: number; service_ids: number[]; package_ids: number[] } | null>(null);
   protected readonly activeServices = computed(() => (this.shop()?.services ?? []).filter(service => service.is_active));
   protected readonly activePackages = computed(() => (this.shop()?.packages ?? []).filter(item => item.is_active));
   protected readonly queueForm = inject(FormBuilder).nonNullable.group({
@@ -74,24 +75,37 @@ export class Dashboard {
     if (!this.soundMuted()) this.playChime();
   }
 
+  protected toggleSound(): void {
+    const nextMuted = !this.soundMuted();
+    this.soundMuted.set(nextMuted);
+    if (!nextMuted) this.playChime();
+  }
+
   private playChime(): void {
     try {
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate?.([180, 80, 180]);
+      }
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') void ctx.resume();
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.connect(ctx.destination);
       const now = ctx.currentTime;
-      [880, 1174.66].forEach((freq, idx) => {
+      [987.77, 1318.51, 1567.98].forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'sine';
+        const start = now + idx * 0.14;
+        osc.type = 'triangle';
         osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.85, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
         osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.14);
-        osc.stop(now + idx * 0.14 + 0.26);
+        gain.connect(compressor);
+        osc.start(start);
+        osc.stop(start + 0.44);
       });
     } catch {}
   }
@@ -163,6 +177,47 @@ export class Dashboard {
   protected status(entry: Appointment, status: AppointmentStatus): void {
     void this.request.run(async () => {
       await this.api.appointmentAction(entry.id, status);
+      await this.reload();
+    });
+  }
+
+  protected openServiceEditor(kind: 'queue' | 'appointment', entry: QueueEntry | Appointment): void {
+    const cur = this.editingVisit();
+    if (cur && cur.kind === kind && cur.id === entry.id) {
+      this.editingVisit.set(null);
+      return;
+    }
+    this.editingVisit.set({
+      kind,
+      id: entry.id,
+      service_ids: [...(entry.service_ids ?? [])],
+      package_ids: [...(entry.package_ids ?? [])],
+    });
+  }
+
+  protected toggleEditService(kind: 'service_ids' | 'package_ids', id: number): void {
+    this.editingVisit.update(cur => {
+      if (!cur) return null;
+      const list = cur[kind];
+      return { ...cur, [kind]: list.includes(id) ? list.filter(x => x !== id) : [...list, id] };
+    });
+  }
+
+  protected saveEditedServices(): void {
+    const cur = this.editingVisit();
+    if (!cur || (!cur.service_ids.length && !cur.package_ids.length)) {
+      this.request.error.set('Select at least one service or package.');
+      return;
+    }
+    this.notice.set('');
+    void this.request.run(async () => {
+      if (cur.kind === 'queue') {
+        await this.api.updateQueueServices(cur.id, cur.service_ids, cur.package_ids);
+      } else {
+        await this.api.updateAppointmentServices(cur.id, cur.service_ids, cur.package_ids);
+      }
+      this.editingVisit.set(null);
+      this.notice.set('Services updated and synced.');
       await this.reload();
     });
   }

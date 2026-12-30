@@ -6,10 +6,11 @@ import { SessionService } from '../../core/auth/session.service';
 import { Shop } from '../../core/api/shop.models';
 import { RequestFeedback } from '../../shared/request-feedback';
 import { RequestState } from '../../shared/request-state';
+import { Time12hPipe } from '../../shared/time-12h.pipe';
 import { ShopManagement } from './shop-management';
 import { ShopPage } from './shop-page';
 
-@Component({ imports: [DatePipe, ShopPage, ReactiveFormsModule, RequestFeedback], templateUrl: './details.html' })
+@Component({ imports: [DatePipe, ShopPage, ReactiveFormsModule, RequestFeedback, Time12hPipe], templateUrl: './details.html' })
 export class Details {
   private readonly api = inject(ShopManagement);
   private readonly sessions = inject(SessionService);
@@ -24,6 +25,7 @@ export class Details {
   protected readonly todayDate = new Date().toLocaleDateString('en-CA');
   protected readonly closedDateForm = inject(FormBuilder).nonNullable.group({
     closed_date: [this.todayDate, Validators.required],
+    closed_to: [this.todayDate],
     reason: ['', Validators.maxLength(200)],
   });
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -92,16 +94,21 @@ export class Details {
   }
 
   protected addClosedDate(): void {
-    const { closed_date, reason } = this.closedDateForm.getRawValue();
+    const { closed_date, closed_to, reason } = this.closedDateForm.getRawValue();
+    const endDate = closed_to || closed_date;
     if (!closed_date || closed_date < this.todayDate) {
-      this.request.error.set('Choose today or a future date to mark closed.');
+      this.request.error.set('Choose today or a future start date to mark closed.');
+      return;
+    }
+    if (endDate < closed_date) {
+      this.request.error.set('End date must be on or after the start date.');
       return;
     }
     this.notice.set('');
     void this.request.run(async () => {
-      this.shop.set(await this.api.addClosedDate(closed_date, reason.trim() || null));
+      this.shop.set(await this.api.addClosedDate(closed_date, reason.trim() || null, endDate));
       this.closedDateForm.patchValue({ reason: '' });
-      this.notice.set('Closed date saved.');
+      this.notice.set(endDate === closed_date ? 'Closed date saved.' : 'Closed date range saved.');
     });
   }
 

@@ -43,7 +43,7 @@ export class CustomerAuth {
   protected readonly step = signal<Step>('identity');
   protected readonly request = new RequestState();
   protected readonly notice = signal('');
-  protected readonly identity = this.forms.group({ email: ['', (control: AbstractControl<string>) => {
+  protected readonly identity = this.forms.group({ email: [this.sessions.lastIdentifier('customer'), (control: AbstractControl<string>) => {
     const email = control.value.trim();
     if (!email) return { required: true };
     return email.length <= 255 && emailPattern.test(email) ? null : { email: true };
@@ -64,7 +64,7 @@ export class CustomerAuth {
   });
   protected readonly code = this.forms.group({ otp: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]] });
   protected readonly mpin = this.forms.group({
-    identifier: [''],
+    identifier: [this.sessions.lastIdentifier('customer')],
     pin: ['', [Validators.required, Validators.pattern(/^[0-9]{6}$/)]],
     confirmation: ['', Validators.pattern(/^[0-9]{6}$/)],
   });
@@ -103,7 +103,9 @@ export class CustomerAuth {
     this.profile = undefined;
     this.verificationToken = '';
     this.code.reset();
-    this.mpin.reset();
+    const savedId = this.sessions.lastIdentifier('customer');
+    this.mpin.reset({ identifier: savedId, pin: '', confirmation: '' });
+    if (savedId && savedId.includes('@')) this.identity.controls.email.setValue(savedId);
     this.notice.set('');
     this.request.error.set(mode === 'signup' ? this.carriedError : '');
     this.carriedError = '';
@@ -144,6 +146,7 @@ export class CustomerAuth {
       }
       const response = await this.auth.requestOtp(this.email(), mode);
       if (this.mode() !== mode) return;
+      this.sessions.saveLastIdentifier('customer', this.email());
       this.notice.set(response.message + (response.development_otp ? ' Development code: ' + response.development_otp : ''));
       this.step.set('otp');
     }).then(() => {
@@ -172,7 +175,11 @@ export class CustomerAuth {
       return;
     }
     const trimmed = identifier.trim();
-    void this.request.run(async () => this.finish(await this.auth.signInCustomerMpin(trimmed, pin))).then(() => {
+    void this.request.run(async () => {
+      const token = await this.auth.signInCustomerMpin(trimmed, pin);
+      this.sessions.saveLastIdentifier('customer', trimmed);
+      await this.finish(token);
+    }).then(() => {
       if (this.isUnregisteredError(this.request.error())) {
         if (trimmed.includes('@')) this.identity.controls.email.setValue(trimmed);
         this.redirectToCreateAccount(this.request.error());

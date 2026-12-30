@@ -12,8 +12,9 @@ import { QuickCustomerAuth } from '../../shared/quick-customer-auth';
 import { Appointment, QueueEntry } from '../../core/api/shop.models';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
+import { Time12hPipe } from '../../shared/time-12h.pipe';
 
-@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets, QuickCustomerAuth], templateUrl: './shop-detail.html', styleUrl: './shop-detail.css' })
+@Component({ imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets, QuickCustomerAuth, Time12hPipe], templateUrl: './shop-detail.html', styleUrl: './shop-detail.css' })
 export class ShopDetail {
   private readonly api = inject(ShopsService);
   private readonly sessions = inject(SessionService);
@@ -230,6 +231,17 @@ export class ShopDetail {
 
   protected cancelTicket({token, kind}: {token: string; kind: 'queue' | 'appointment'}): void {
     void this.ticketRequest.run(async () => { await this.api.cancelVisit(token, kind); await this.loadTickets(); });
+  }
+
+  protected updateTicketServices({token, kind, service_ids, package_ids}: {token: string; kind: 'queue' | 'appointment'; service_ids: number[]; package_ids: number[]}): void {
+    void this.ticketRequest.run(async () => {
+      if (kind === 'queue') {
+        await this.api.customerUpdateQueueServices(token, service_ids, package_ids);
+      } else {
+        await this.api.customerUpdateAppointmentServices(token, service_ids, package_ids);
+      }
+      await this.loadTickets();
+    });
   }
 
   private async loadTickets(): Promise<void> {

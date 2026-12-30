@@ -57,7 +57,9 @@ export class StaffAuth {
   protected readonly notice = signal('');
   protected readonly request = new RequestState();
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    identifier: ['', Validators.minLength(3)], password: ['', Validators.minLength(8)], mpin: [''],
+    identifier: [this.sessions.lastIdentifier('staff'), Validators.minLength(3)],
+    password: ['', Validators.minLength(8)],
+    mpin: [''],
   });
 
   constructor() {
@@ -99,6 +101,7 @@ export class StaffAuth {
       if (this.adminLogin && !response.is_platform_admin) {
         throw new Error('Sign in with a platform administrator account to access this page.');
       }
+      this.sessions.saveLastIdentifier('staff', identifier.trim());
       this.sessions.acceptStaff(response);
       const session = this.sessions.staff();
       if (session?.kind === 'staff') await this.router.navigate([staffHome(session)]);

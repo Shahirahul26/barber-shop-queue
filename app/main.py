@@ -44,7 +44,7 @@ from .schemas import (
     AvailabilityExceptionCreate, BarberCreate, BarberInvitationCreate, BarberOut, BarberProfileUpdate, BarberServicesUpdate, BarberUpdate, CustomerAction, LoginRequest, MembershipRequestAction, OfferCreate, OfferOut, OfferTemplateCreate, OfferTemplateOut, OfferUpdate, PromoValidateOut, QueueEntryOut, QueueJoin, ShopAppointmentsFeatureUpdate, WeeklyAvailabilityUpdate,
     PasswordChange, PasswordResetConfirm, PushSubscriptionIn, RatingCreate, ServiceCreate, ServiceOut, ServicePackageCreate, ServicePackageOut, ServicePackageUpdate, ServiceUpdate, ShopClosedDateCreate, ShopClosedDateOut, ShopOut,
     ShopStateUpdate, ShopUpdate, StaffAction, StaffCreate, StaffOut, StaffPasswordReset,
-    StaffProfileUpdate, StaffSelfUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut,
+    StaffProfileUpdate, StaffSelfUpdate, StaffStatusUpdate, TeamInvitationCreate, TeamInvitationOut, TeamInvitationRespond, TokenOut, VisitServicesUpdate,
 )
 from .security import create_access_token, create_customer_token, create_mpin_verification_token, current_staff, decode_access_token, hash_password, verify_password
 from .scheduling import appointment_buffer_minutes, barber_provides_services, calculate_available_slots_fast, eligible_barbers, next_reservation, scheduled_windows, shop_window, shop_zone
@@ -575,6 +575,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if settings.environment == "production" and request.headers.get("x-forwarded-proto") == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
+
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 ANGULAR_INDEX = ANGULAR_DIR / "index.html"
 SERVE_ANGULAR = ANGULAR_INDEX.is_file()
@@ -2953,21 +2964,35 @@ async def add_shop_closed_date(shop_id: int, payload: ShopClosedDateCreate, staf
     if shop is None:
         raise HTTPException(status_code=404, detail="Shop not found")
     local_today = datetime.now(shop_zone(shop)).date()
-    if payload.closed_date < local_today:
+    start_date = payload.closed_date
+    end_date = payload.closed_to or start_date
+    if start_date < local_today:
         raise HTTPException(status_code=422, detail="Closed date cannot be in the past")
+    if end_date < start_date:
+        raise HTTPException(status_code=422, detail="End date must be on or after start date")
+    if (end_date - start_date).days > 60:
+        raise HTTPException(status_code=422, detail="Select a closed date range of 60 days or fewer")
     reason = payload.reason.strip() if payload.reason and payload.reason.strip() else None
-    existing = db.scalar(select(ShopClosedDate).where(ShopClosedDate.shop_id == shop_id, ShopClosedDate.closed_date == payload.closed_date))
-    if existing:
-        existing.reason = reason
-    else:
-        db.add(ShopClosedDate(shop_id=shop_id, closed_date=payload.closed_date, reason=reason))
-    emergency = handle_emergency_closed_date(db, shop, payload.closed_date, reason, staff)
+    total_affected = 0
+    total_refunded = 0
+    cur = start_date
+    while cur <= end_date:
+        existing = db.scalar(select(ShopClosedDate).where(ShopClosedDate.shop_id == shop_id, ShopClosedDate.closed_date == cur))
+        if existing:
+            existing.reason = reason
+        else:
+            db.add(ShopClosedDate(shop_id=shop_id, closed_date=cur, reason=reason))
+        emergency = handle_emergency_closed_date(db, shop, cur, reason, staff)
+        total_affected += emergency["affected_count"]
+        total_refunded += emergency["refunded_rupees"]
+        cur += timedelta(days=1)
+    date_label = start_date.isoformat() if end_date == start_date else f"{start_date.isoformat()}..{end_date.isoformat()}"
     audit(
         db,
         "shop.closed_date_added",
         staff,
         shop_id,
-        f"{payload.closed_date.isoformat()}: {reason or ''} (affected={emergency['affected_count']}, refunded=₹{emergency['refunded_rupees']})",
+        f"{date_label}: {reason or ''} (affected={total_affected}, refunded=₹{total_refunded})",
     )
     db.commit()
     await manager.queue_changed(shop_id)
@@ -3526,6 +3551,146 @@ def staff_appointments(shop_id: int, staff: StaffUser = Depends(current_staff), 
         statement = statement.where(Appointment.barber_id == staff.barber_id)
     items = db.scalars(statement.order_by(Appointment.scheduled_at)).all()
     return [appointment_view(item) for item in items]
+
+
+def _resolve_visit_selection_totals(db: Session, shop_id: int, service_ids: list[int], package_ids: list[int]) -> dict:
+    clean_sids = list(dict.fromkeys(service_ids or []))
+    clean_pids = list(dict.fromkeys(package_ids or []))
+    services = list(db.scalars(select(Service).where(Service.id.in_(clean_sids), Service.shop_id == shop_id, Service.is_active.is_(True))).all()) if clean_sids else []
+    packages = list(db.scalars(select(ServicePackage).where(ServicePackage.id.in_(clean_pids), ServicePackage.shop_id == shop_id, ServicePackage.is_active.is_(True))).all()) if clean_pids else []
+    if len(services) != len(clean_sids) or len(packages) != len(clean_pids) or (not services and not packages):
+        raise HTTPException(status_code=400, detail="Select at least one active service or package for this shop")
+    s_by_id = {s.id: s for s in services}
+    p_by_id = {p.id: p for p in packages}
+    ordered_services = [s_by_id[sid] for sid in clean_sids if sid in s_by_id]
+    ordered_packages = [p_by_id[pid] for pid in clean_pids if pid in p_by_id]
+    name_parts = [s.name for s in ordered_services] + [f"📦 {p.name}" for p in ordered_packages]
+    total_duration = sum(s.duration_minutes for s in ordered_services) + sum(p.total_duration_minutes for p in ordered_packages)
+    subtotal_price = sum(s.price_rupees for s in ordered_services) + sum(p.offer_price_rupees for p in ordered_packages)
+    all_service_ids = list(dict.fromkeys(
+        [s.id for s in ordered_services] + [int(it["service_id"]) for p in ordered_packages for it in (p.items or []) if it.get("service_id")]
+    ))
+    return {
+        "primary_service": ordered_services[0] if ordered_services else None,
+        "service_ids": all_service_ids,
+        "package_ids": clean_pids,
+        "service_names": ", ".join(name_parts),
+        "total_duration": total_duration,
+        "subtotal_price": subtotal_price,
+    }
+
+
+def _apply_visit_services_to_queue(db: Session, entry: QueueEntry, resolved: dict) -> None:
+    subtotal = resolved["subtotal_price"]
+    discount = 0
+    if entry.promo_code:
+        offer = db.scalar(select(Offer).where(Offer.shop_id == entry.shop_id, Offer.promo_code == entry.promo_code))
+        if offer:
+            discount = min(subtotal, int(round(subtotal * offer.discount_value / 100)) if offer.discount_type == "percent" else offer.discount_value)
+    entry.service_id = resolved["primary_service"].id if resolved["primary_service"] else None
+    entry.service_ids = resolved["service_ids"]
+    entry.service_names = resolved["service_names"]
+    entry.total_duration_minutes = resolved["total_duration"]
+    entry.discount_rupees = discount
+    entry.total_price_rupees = max(0, subtotal - discount)
+    entry.service = resolved["primary_service"]
+
+
+def _apply_visit_services_to_appointment(db: Session, item: Appointment, resolved: dict) -> None:
+    subtotal = resolved["subtotal_price"]
+    discount = 0
+    if item.promo_code:
+        offer = db.scalar(select(Offer).where(Offer.shop_id == item.shop_id, Offer.promo_code == item.promo_code))
+        if offer:
+            discount = min(subtotal, int(round(subtotal * offer.discount_value / 100)) if offer.discount_type == "percent" else offer.discount_value)
+    item.service_id = resolved["primary_service"].id if resolved["primary_service"] else None
+    item.service_ids = resolved["service_ids"]
+    item.package_ids = resolved["package_ids"] or None
+    item.service_names = resolved["service_names"]
+    item.total_duration_minutes = resolved["total_duration"]
+    item.discount_rupees = discount
+    item.total_price_rupees = max(0, subtotal - discount)
+    item.service = resolved["primary_service"]
+    linked_entry = db.scalar(select(QueueEntry).where(
+        QueueEntry.appointment_id == item.id,
+        QueueEntry.status.in_((QueueStatus.WAITING, QueueStatus.SERVING, QueueStatus.SKIPPED)),
+    ))
+    if linked_entry:
+        _apply_visit_services_to_queue(db, linked_entry, resolved)
+
+
+@app.patch("/api/queue-entries/{entry_id}/services", response_model=QueueEntryOut)
+async def staff_update_queue_services(entry_id: int, payload: VisitServicesUpdate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    entry = db.scalar(select(QueueEntry).where(QueueEntry.id == entry_id).with_for_update())
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Queue entry not found")
+    require_shop(staff, entry.shop_id)
+    if entry.status not in (QueueStatus.WAITING, QueueStatus.SERVING, QueueStatus.SKIPPED):
+        raise HTTPException(status_code=409, detail="Cannot edit services on a finished or cancelled visit")
+    resolved = _resolve_visit_selection_totals(db, entry.shop_id, payload.service_ids, payload.package_ids)
+    _apply_visit_services_to_queue(db, entry, resolved)
+    if entry.appointment_id:
+        appt = db.get(Appointment, entry.appointment_id)
+        if appt and appt.status in ("booked", "confirmed", "queued", "serving"):
+            _apply_visit_services_to_appointment(db, appt, resolved)
+    audit(db, "queue.services_updated", staff, entry.shop_id, f"{entry.id}:{resolved['service_names']}")
+    db.commit()
+    await manager.queue_changed(entry.shop_id)
+    return queue_view(db, entry)
+
+
+@app.patch("/api/appointments/{appointment_id}/services", response_model=AppointmentOut)
+async def staff_update_appointment_services(appointment_id: int, payload: VisitServicesUpdate, staff: StaffUser = Depends(current_staff), db: Session = Depends(get_db)):
+    item = db.scalar(select(Appointment).options(joinedload(Appointment.service), joinedload(Appointment.barber)).where(Appointment.id == appointment_id))
+    if item is None:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+    require_shop(staff, item.shop_id)
+    if item.status not in ("booked", "confirmed", "queued", "serving"):
+        raise HTTPException(status_code=409, detail="Cannot edit services on a finished or cancelled appointment")
+    resolved = _resolve_visit_selection_totals(db, item.shop_id, payload.service_ids, payload.package_ids)
+    _apply_visit_services_to_appointment(db, item, resolved)
+    audit(db, "appointment.services_updated", staff, item.shop_id, f"{item.id}:{resolved['service_names']}")
+    db.commit()
+    await manager.queue_changed(item.shop_id)
+    return appointment_view(item)
+
+
+@app.patch("/api/customer-auth/queue-entries/{public_token}/services", response_model=QueueEntryOut)
+async def customer_update_queue_services(public_token: str, payload: VisitServicesUpdate, request: Request, db: Session = Depends(get_db)):
+    customer = optional_customer(request, db)
+    if customer is None:
+        raise HTTPException(status_code=401, detail="Sign in required")
+    entry = db.scalar(select(QueueEntry).where(QueueEntry.public_token == public_token, QueueEntry.customer_id == customer.id).with_for_update())
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Queue entry not found")
+    if entry.status not in (QueueStatus.WAITING, QueueStatus.SERVING, QueueStatus.SKIPPED):
+        raise HTTPException(status_code=409, detail="Cannot edit services on a finished or cancelled visit")
+    resolved = _resolve_visit_selection_totals(db, entry.shop_id, payload.service_ids, payload.package_ids)
+    _apply_visit_services_to_queue(db, entry, resolved)
+    if entry.appointment_id:
+        appt = db.get(Appointment, entry.appointment_id)
+        if appt and appt.status in ("booked", "confirmed", "queued", "serving"):
+            _apply_visit_services_to_appointment(db, appt, resolved)
+    db.commit()
+    await manager.queue_changed(entry.shop_id)
+    return queue_view(db, entry)
+
+
+@app.patch("/api/customer-auth/appointments/{public_token}/services", response_model=AppointmentOut)
+async def customer_update_appointment_services(public_token: str, payload: VisitServicesUpdate, request: Request, db: Session = Depends(get_db)):
+    customer = optional_customer(request, db)
+    if customer is None:
+        raise HTTPException(status_code=401, detail="Sign in required")
+    item = db.scalar(select(Appointment).options(joinedload(Appointment.service), joinedload(Appointment.barber)).where(Appointment.public_token == public_token, Appointment.customer_id == customer.id))
+    if item is None:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+    if item.status not in ("booked", "confirmed", "queued", "serving"):
+        raise HTTPException(status_code=409, detail="Cannot edit services on a finished or cancelled appointment")
+    resolved = _resolve_visit_selection_totals(db, item.shop_id, payload.service_ids, payload.package_ids)
+    _apply_visit_services_to_appointment(db, item, resolved)
+    db.commit()
+    await manager.queue_changed(item.shop_id)
+    return appointment_view(item)
 
 
 @app.patch("/api/appointments/{appointment_id}", response_model=AppointmentOut)

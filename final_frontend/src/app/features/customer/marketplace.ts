@@ -12,9 +12,10 @@ import { CustomerHeader } from '../../shared/customer-header';
 import { CustomerTickets } from '../../shared/customer-tickets';
 import { RequestState } from '../../shared/request-state';
 import { RequestFeedback } from '../../shared/request-feedback';
+import { Time12hPipe } from '../../shared/time-12h.pipe';
 
 @Component({
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, RequestFeedback, CustomerHeader, CustomerTickets, Time12hPipe],
   templateUrl: './marketplace.html',
 })
 export class Marketplace {

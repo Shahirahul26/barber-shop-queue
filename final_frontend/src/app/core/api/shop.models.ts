@@ -77,6 +77,8 @@ export interface Visit {
   shop_name?: string | null;
   customer_name: string;
   service_name: string;
+  service_ids?: number[];
+  package_ids?: number[];
   barber_name: string | null;
   barber_id: number | null;
   promo_code?: string | null;

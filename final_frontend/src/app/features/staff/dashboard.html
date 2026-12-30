@@ -22,7 +22,7 @@
         @if (shop() && !shop()?.appointments_enabled) { <span>Bookings paused</span> }
       </summary>
       <div>
-        <button type="button" class="button-outline !px-3" (click)="soundMuted.set(!soundMuted())" [attr.aria-pressed]="!soundMuted()">
+        <button type="button" class="button-outline !px-3" (click)="toggleSound()" [attr.aria-pressed]="!soundMuted()">
           {{ soundMuted() ? '🔇 Muted' : '🔔 Chime on' }}
         </button>
         @if (!pushEnabled()) {
@@ -79,7 +79,39 @@
               @for (action of actions(entry); track action) {
                 <button type="button" [attr.data-action]="action" [class]="action === 'start' || action === 'complete' ? 'button !bg-accent !text-on-accent' : 'button-outline'" [disabled]="request.pending()" (click)="updateQueue(entry, action)">{{ action | titlecase }}</button>
               }
+              @if (entry.status === 'waiting' || entry.status === 'serving' || entry.status === 'skipped') {
+                <button type="button" class="button-outline" [disabled]="request.pending()" (click)="openServiceEditor('queue', entry)">
+                  {{ editingVisit()?.kind === 'queue' && editingVisit()?.id === entry.id ? 'Close services' : '+ Add / edit services' }}
+                </button>
+              }
             </div>
+            @if (editingVisit(); as edit) {
+              @if (edit.kind === 'queue' && edit.id === entry.id) {
+                <div class="grid gap-3 rounded-xl border border-primary/25 bg-surface-container-low p-3">
+                  <p class="text-label-md font-semibold text-primary">Update services / packages for {{ entry.customer_name }}</p>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    @for (service of activeServices(); track service.id) {
+                      <label class="flex items-center gap-2 rounded-lg border border-outline bg-white p-2 text-body-sm">
+                        <input type="checkbox" class="h-4 w-4" [checked]="edit.service_ids.includes(service.id)" (change)="toggleEditService('service_ids', service.id)">
+                        <span class="flex-1">{{ service.name }} ({{ service.duration_minutes }}m)</span>
+                        <span class="font-semibold">₹{{ service.price_rupees }}</span>
+                      </label>
+                    }
+                    @for (pkg of activePackages(); track pkg.id) {
+                      <label class="flex items-center gap-2 rounded-lg border border-outline bg-white p-2 text-body-sm">
+                        <input type="checkbox" class="h-4 w-4" [checked]="edit.package_ids.includes(pkg.id)" (change)="toggleEditService('package_ids', pkg.id)">
+                        <span class="flex-1">📦 {{ pkg.name }} ({{ pkg.total_duration_minutes }}m)</span>
+                        <span class="font-semibold">₹{{ pkg.offer_price_rupees }}</span>
+                      </label>
+                    }
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="saveEditedServices()">Save &amp; sync</button>
+                    <button type="button" class="button-outline" [disabled]="request.pending()" (click)="editingVisit.set(null)">Cancel</button>
+                  </div>
+                </div>
+              }
+            }
             @if (!barber && entry.status === 'waiting') {
               <label class="border-t border-outline pt-3 sm:max-w-xs">Assign stylist or barber
                 <select aria-label="Assign stylist or barber" [value]="assignment()[entry.id] || 0" (change)="assign(entry.id, $event)" [disabled]="request.pending()">
@@ -221,8 +253,40 @@
                 <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="status(item, 'serving')">Check in &amp; start</button>
               }
               @if (item.status === 'serving') { <button class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="status(item, 'completed')">Complete</button> }
+              @if (item.status === 'booked' || item.status === 'confirmed' || item.status === 'queued' || item.status === 'serving') {
+                <button type="button" class="button-outline" [disabled]="request.pending()" (click)="openServiceEditor('appointment', item)">
+                  {{ editingVisit()?.kind === 'appointment' && editingVisit()?.id === item.id ? 'Close services' : '+ Add / edit services' }}
+                </button>
+              }
               @if (!barber && item.status !== 'no_show') { <button class="button-outline !text-error" [disabled]="request.pending() || (!staff.admin && cancelQuota()?.remaining_today === 0)" (click)="status(item, 'cancelled')">Cancel appointment</button> }
             </div>
+            @if (editingVisit(); as edit) {
+              @if (edit.kind === 'appointment' && edit.id === item.id) {
+                <div class="grid gap-3 rounded-xl border border-primary/25 bg-surface-container-low p-3">
+                  <p class="text-label-md font-semibold text-primary">Update services / packages for {{ item.customer_name }}</p>
+                  <div class="grid gap-2 sm:grid-cols-2">
+                    @for (service of activeServices(); track service.id) {
+                      <label class="flex items-center gap-2 rounded-lg border border-outline bg-white p-2 text-body-sm">
+                        <input type="checkbox" class="h-4 w-4" [checked]="edit.service_ids.includes(service.id)" (change)="toggleEditService('service_ids', service.id)">
+                        <span class="flex-1">{{ service.name }} ({{ service.duration_minutes }}m)</span>
+                        <span class="font-semibold">₹{{ service.price_rupees }}</span>
+                      </label>
+                    }
+                    @for (pkg of activePackages(); track pkg.id) {
+                      <label class="flex items-center gap-2 rounded-lg border border-outline bg-white p-2 text-body-sm">
+                        <input type="checkbox" class="h-4 w-4" [checked]="edit.package_ids.includes(pkg.id)" (change)="toggleEditService('package_ids', pkg.id)">
+                        <span class="flex-1">📦 {{ pkg.name }} ({{ pkg.total_duration_minutes }}m)</span>
+                        <span class="font-semibold">₹{{ pkg.offer_price_rupees }}</span>
+                      </label>
+                    }
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" class="button !bg-accent !text-on-accent" [disabled]="request.pending()" (click)="saveEditedServices()">Save &amp; sync</button>
+                    <button type="button" class="button-outline" [disabled]="request.pending()" (click)="editingVisit.set(null)">Cancel</button>
+                  </div>
+                </div>
+              }
+            }
           </article>
         } @empty {
           @if (!request.pending() && !request.error()) { <p class="text-body-md text-on-surface-variant">No appointments yet.</p> }

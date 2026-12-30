@@ -4,7 +4,7 @@
   @if (shop(); as shop) {
     <div class="shop-contact">
       <p class="info-line"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22Q4 14 4 10a8 8 0 0 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>{{ shop.address }}</p>
-      <p class="info-line"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2"/></svg>{{ shop.opens_at }} – {{ shop.closes_at }}</p>
+      <p class="info-line"><svg class="guest-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2"/></svg>{{ shop.opens_at | time12h }} – {{ shop.closes_at | time12h }}</p>
     </div>
     @let fallback = '/stitch/home/' + (shop.gender_type === 'men' ? 'barber_grooming.jpg' : shop.gender_type === 'women' ? 'parlour_styling.jpg' : 'hero_salon_editorial.jpg');
     <section class="shop-banner">
@@ -287,7 +287,7 @@
           <h2 class="font-headline text-headline-md">Your live tickets</h2>
           <app-request-feedback [pending]="ticketRequest.pending()" [error]="ticketRequest.error()" />
           @if (queue().length || appointments().length) {
-            <app-customer-tickets [queues]="queue()" [appointments]="appointments()" [shopNames]="shopNames()" [busy]="ticketRequest.pending()" (cancel)="cancelTicket($event)" />
+            <app-customer-tickets [queues]="queue()" [appointments]="appointments()" [shopNames]="shopNames()" [services]="shop.services" [packages]="shop.packages" [busy]="ticketRequest.pending()" (cancel)="cancelTicket($event)" (updateServices)="updateTicketServices($event)" />
           } @else if (!ticketRequest.pending() && !ticketRequest.error()) { <p class="text-body-md text-on-surface-variant">No active tickets at this shop.</p> }
         </section>
         @if (unratedVisits().length) {
